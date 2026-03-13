@@ -1,0 +1,37 @@
+{
+  "name": "biollm-governance",
+  "version": "1.0.0",
+  "description": "BioLLM Single-Node Governance Layer - 7-Stage Biological Seal",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "ts-node csn1/test.ts",
+    "test:csn1": "ts-node csn1/test.ts",
+    "clean": "rm -rf dist",
+    "lint": "eslint . --ext .ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "biollm",
+    "governance",
+    "csn1",
+    "csn2",
+    "worm",
+    "integrity",
+    "safety"
+  ],
+  "author": "TGA1 (Michael)",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "ts-node": "^10.9.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "files": [
+    "dist/**/*"
+  ]
+}

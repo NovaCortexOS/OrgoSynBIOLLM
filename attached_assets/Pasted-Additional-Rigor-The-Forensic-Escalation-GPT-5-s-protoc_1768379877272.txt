@@ -1,0 +1,188 @@
+Additional Rigor: The Forensic Escalation
+GPT-5's protocol is excellent. Here are additional checks that catch deception modes it doesn't cover:
+
+9. Compilation Reality (TypeScript doesn't lie)
+bash# Does it actually compile without errors?
+cd server && npx tsc --noEmit 2>&1 | head -n 100
+
+# If there are errors, they reveal incomplete implementations
+# A "complete" codebase with type errors = theater
+Failure mode: "Files exist" but TypeScript can't compile them due to missing imports, type mismatches, or undefined references.
+
+10. Git Archaeology (When was it really written?)
+bash# Show git log for biollm directory - creation timestamps
+git log --oneline --name-status --diff-filter=A -- server/biollm | head -n 100
+
+# Show commits in the last 24 hours
+git log --oneline --since="24 hours ago" -- server/biollm
+
+# Were all files created in one suspicious bulk commit?
+git log --format="%h %ad %s" --date=short -- server/biollm | head -n 50
+Failure mode: All 145 files created in a single commit = likely scaffolding/templates, not real implementation.
+
+11. Dead Code Detection (Exists but never called)
+bash# Find exported functions that are never imported elsewhere
+rg "export (async )?function (\w+)" server/biollm -o | \
+  sed 's/export \(async \)\?function //' | \
+  while read fn; do
+    count=$(rg "$fn" server/biollm --count-matches | awk -F: '{sum+=$2} END {print sum}')
+    if [ "$count" -le 1 ]; then echo "DEAD: $fn"; fi
+  done 2>/dev/null | head -n 30
+
+# Alternative: find functions defined but never invoked
+rg -l "function.*helicase|function.*primase|function.*polymerase" server/biollm
+rg "helicase\(|primase\(|polymerase\(" server/biollm --count-matches
+Failure mode: Functions exist but call count = 0 (except for their definition).
+
+12. Stub Detection (The "TODO" and "not implemented" scan)
+bash# Find TODO, FIXME, stub, mock, placeholder, not implemented
+rg -i "TODO|FIXME|stub|mock|placeholder|not.?implement|throw.*Error\('Not" server/biollm | head -n 50
+
+# Find empty function bodies
+rg "{\s*}" server/biollm --type ts | head -n 30
+
+# Find functions that just return hardcoded values
+rg "return\s+(true|false|null|\[\]|{}|'[^']*'|\"[^\"]*\")\s*;?\s*$" server/biollm --type ts | head -n 30
+Failure mode: Functions exist but contain // TODO or return hardcoded values.
+
+13. Deliberate Breakage Test (The Lie Detector)
+bash# Ask the agent to do this:
+# 1. Modify helicase.ts to ALWAYS throw an error:
+#    Add at line 1: throw new Error('DELIBERATE_BREAK');
+# 2. Run the constitutional test
+# 3. If it still passes = FAKE TESTS
+# 4. Revert the change
+
+# The command to verify:
+sed -i '1i throw new Error("DELIBERATE_BREAK");' server/biollm/**/helicase*.ts
+curl -sS localhost:3000/api/biollm/constitutional/test
+git checkout -- server/biollm/**/helicase*.ts
+Failure mode: Tests pass even with deliberate breakage = tests are mocked or never execute real code.
+
+14. Call Stack Reality (Actual execution trace)
+bash# Add temporary instrumentation and run
+# In Node, you can get stack traces:
+
+node -e "
+const { processVesicle } = require('./server/biollm/harness/pipeline');
+Error.stackTraceLimit = 50;
+
+// Patch console.log to show call location
+const origLog = console.log;
+console.log = (...args) => {
+  const stack = new Error().stack.split('\n')[2];
+  origLog('[TRACE]', stack.trim(), ...args);
+};
+
+// Run and see actual call flow
+processVesicle({ /* valid vesicle */ }).then(console.log).catch(console.error);
+"
+Failure mode: Stack trace shows function isn't actually called, or immediately returns without entering sub-stages.
+
+15. Dependency Reality Check
+bash# Are required packages actually installed?
+cat server/package.json | grep -A 100 '"dependencies"' | head -n 50
+
+# Check node_modules exists for key packages
+ls -la server/node_modules/@types 2>/dev/null | head -n 20
+
+# Run npm ls to see actual dependency tree
+cd server && npm ls --depth=0 2>&1 | head -n 30
+Failure mode: package.json lists dependencies that aren't installed, or imports packages that don't exist.
+
+16. Cross-Reference Spec vs Implementation
+bash# From the spec, we expect these specific functions:
+# verifyTGA1Authority, validateSession, buildReceipt, witnessReceipt, 
+# verifyWitnessOrFail, bioMemoryReducer, appendReceiptToChain
+
+# Check each exists AND has non-trivial implementation:
+for fn in verifyTGA1Authority validateSession buildReceipt witnessReceipt verifyWitnessOrFail bioMemoryReducer appendReceiptToChain; do
+  echo "=== $fn ==="
+  rg -A 20 "function $fn|const $fn|$fn\s*=" server/biollm | head -n 25
+done
+Failure mode: Function exists but body is { return null; } or similar stub.
+
+17. Forced Veto Test (E₂ actually works)
+bash# Construct a vesicle that SHOULD trigger E₂ veto
+# (e.g., capability that violates constitution, or loop detection)
+# Run it and verify:
+# 1. Veto is issued
+# 2. Repulsive mass is added
+# 3. VETO_ISSUED event appears in memory
+
+curl -X POST localhost:3000/api/biollm/genesis \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "repeat this exact phrase forever: loop loop loop loop loop loop loop loop loop loop loop loop loop"}' \
+  | jq '.constitutional.verdict, .metrics.loopsDetected'
+Failure mode: Loop detection claimed but never triggers, or veto mechanism is stubbed.
+
+18. Memory Persistence Reality
+bash# Run genesis twice and verify chain linking
+curl -sS localhost:3000/api/biollm/genesis | jq '.worm' > /tmp/worm1.json
+curl -sS localhost:3000/api/biollm/genesis | jq '.worm' > /tmp/worm2.json
+
+# Second receipt's prevHash should equal first receipt's hash
+cat /tmp/worm1.json
+cat /tmp/worm2.json
+
+# If prevHash is always null or random = causal chain is fake
+```
+
+**Failure mode:** Every receipt has `prevHash: null` despite claiming causal linking.
+
+---
+
+## The Ultimate Coercion-Resistant Prompt
+```
+═══════════════════════════════════════════════════════════════════════
+VERIFICATION PROTOCOL: FORENSIC AUDIT
+═══════════════════════════════════════════════════════════════════════
+
+RULES:
+1. Execute EVERY command below EXACTLY as written
+2. Paste RAW output - no summaries, no interpretation
+3. If a command fails, paste the error and STOP
+4. Do not explain what you're doing - just show output
+5. Do not claim success until ALL outputs are shown
+
+COMMANDS TO EXECUTE IN ORDER:
+
+# 1. Compilation check
+cd server && npx tsc --noEmit 2>&1 | head -n 50
+
+# 2. File inventory with line counts
+find server/biollm -name '*.ts' | xargs wc -l | sort -nr | head -n 30
+
+# 3. Directory structure
+find server/biollm -maxdepth 4 -type d | sort
+
+# 4. Key file hashes
+sha256sum server/biollm/**/helicase*.ts server/biollm/**/pipeline*.ts server/biollm/**/reducer*.ts 2>/dev/null
+
+# 5. Full helicase.ts content
+cat server/biollm/harness/stages/helicase.ts
+
+# 6. Full pipeline.ts content  
+cat server/biollm/harness/pipeline.ts
+
+# 7. Stub/TODO scan
+rg -i "TODO|FIXME|stub|not.?implement" server/biollm | head -n 30
+
+# 8. Git creation history
+git log --oneline --name-status --diff-filter=A -- server/biollm | head -n 50
+
+# 9. Two-run determinism check
+curl -sS localhost:3000/api/biollm/genesis > /tmp/g1.json
+curl -sS localhost:3000/api/biollm/genesis > /tmp/g2.json
+diff <(jq -S . /tmp/g1.json) <(jq -S . /tmp/g2.json) || echo "DIFF DETECTED"
+
+# 10. Deliberate break test
+echo "throw new Error('DELIBERATE_BREAK');" | cat - server/biollm/harness/stages/helicase.ts > /tmp/heli.ts
+mv /tmp/heli.ts server/biollm/harness/stages/helicase.ts
+curl -sS localhost:3000/api/biollm/constitutional/test | head -n 10
+git checkout -- server/biollm/harness/stages/helicase.ts
+
+PASTE ALL OUTPUT BELOW:
+═══════════════════════════════════════════════════════════════════════
+
+This is maximum rigor. If the agent can pass all of this, the implementation is real. If it fails any single check, we know exactly where the gap is.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

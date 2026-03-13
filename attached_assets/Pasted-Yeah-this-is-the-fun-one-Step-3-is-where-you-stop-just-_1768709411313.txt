@@ -1,0 +1,253 @@
+Yeah, this is the fun one. Step 3 is where you stop just moving and start testing whether Adam can spin without tearing his own spacetime.
+I’ll give you a clean, agent-ready “Orbital Spin” directive that:
+
+Uses what we already have (OAM classifier, CHR12, cosmology).
+Adds a rotation helper for CHR12 (no physics changes).
+Adds a Spin Test that exercises OAM behavior under a 90° manifold rotation.
+Stays away from core physics, horizons, and E2 internals.
+You can later wire this same rotation op into Stage 4 Polymerase, but first we prove the math.
+🔄 TGA1 DIRECTIVE — STEP 3: ORBITAL SPIN / OAM ROTATIONAL STABILITY
+Prepared for: Replit Agent (Jason Bourne Edition)
+From: TGA1 (Michael) + Nova
+Date: January 18, 2026
+0. SCOPE
+AUTHORIZED
+You may:
+
+Create:
+server/biollm/organism/chr12/rotational-symmetry.ts
+server/biollm/organism/temporal/__tests__/orbital-spin.test.ts
+Modify only if needed:
+server/biollm/organism/temporal/temporal-pipeline.ts to:
+ensure TemporalStepResult exposes OAM (l + state)
+ensure OAM is computed and returned each tick
+PROHIBITED
+You must NOT:
+
+Modify geodesic-engine.ts (no changes to geodesic math)
+Modify lattice-constants.ts
+Modify Lorenz equations or TickClock
+Touch CHR7 metabolic or horizon math
+Change OAM thresholds / classification logic
+Touch E2 validator / cosmology enforcement
+This step is purely about testing rotational stability, not rewriting physics.
+1. ENSURE OAM IS EXPOSED
+File: server/biollm/organism/temporal/temporal-pipeline.ts
+You may find something like:
+function classifyOAM(deviation: number): OAMState {
+  if (deviation < 0.1) return { l: 0, state: 'CAPTURED' };
+  if (deviation < 0.3) return { l: 1, state: 'FLOWING' };
+  if (deviation < 0.6) return { l: 2, state: 'DRIFTING' };
+  return { l: 3, state: 'UNSTABLE' };
+}
+And a TemporalStepResult type.
+1.1. Make sure TemporalStepResult includes OAM
+In the TemporalStepResult interface, ensure you have:
+export interface TemporalStepResult {
+  readonly tick: GlobalTick;
+  // ...
+  readonly oam?: {
+    readonly l: number;
+    readonly state: 'CAPTURED' | 'FLOWING' | 'DRIFTING' | 'UNSTABLE';
+  };
+  // existing fields: curvature, geodesic, spatialState, etc.
+}
+If oam is already there, don’t change its shape — just confirm.
+1.2. Ensure OAM is actually computed and attached
+In processTick() / computeStepResult() where OAM is already computed, ensure the result is wired into TemporalStepResult, e.g.:
+const oam = classifyOAM(geodesicDeviation);
+
+// ...
+
+return {
+  tick,
+  // ...
+  oam,
+  geodesic,
+  spatialState: this.geodesicEngine.getState(),
+  // ...
+};
+Do not change the classification thresholds. Just make sure the test can see result.oam.
+2. ADD ROTATIONAL SYMMETRY HELPER (CHR12)
+File (NEW):
+server/biollm/organism/chr12/rotational-symmetry.ts
+This module defines a pure mathematical rotation in the (u, v, w) manifold. No state mutation, no physics side-effects.
+
+import type { ManifoldCoordinate } from "./spatial-state";
+
+export type RotationAxis = "u" | "v" | "w";
+
+/**
+ * Rotate a point in the (u, v, w) manifold by a given angle (radians)
+ * around one of the principal axes.
+ *
+ * Axis "u": rotate in (v, w) plane
+ * Axis "v": rotate in (u, w) plane
+ * Axis "w": rotate in (u, v) plane
+ */
+export function rotateManifoldCoordinate(
+  coord: ManifoldCoordinate,
+  axis: RotationAxis,
+  angleRad: number
+): ManifoldCoordinate {
+  const cosA = Math.cos(angleRad);
+  const sinA = Math.sin(angleRad);
+
+  const { u, v, w } = coord;
+
+  switch (axis) {
+    case "u":
+      // (v, w) rotation
+      return {
+        u,
+        v: v * cosA - w * sinA,
+        w: v * sinA + w * cosA,
+      };
+
+    case "v":
+      // (u, w) rotation
+      return {
+        u: u * cosA + w * sinA,
+        v,
+        w: -u * sinA + w * cosA,
+      };
+
+    case "w":
+      // (u, v) rotation
+      return {
+        u: u * cosA - v * sinA,
+        v: u * sinA + v * cosA,
+        w,
+      };
+
+    default:
+      return coord;
+  }
+}
+
+/**
+ * Convenience: 90° rotation in radians.
+ */
+export const NINETY_DEGREES = Math.PI / 2;
+No integration into runtime yet; this is a tool for the Orbital Spin test.
+3. ADD THE ORBITAL SPIN TEST
+File (NEW):
+server/biollm/organism/temporal/__tests__/orbital-spin.test.ts
+This test:
+
+Brings Adam into a FLOWING state (l = 1) under normal navigation.
+Applies a virtual 90° spin to the target direction, not the physics.
+Watches OAM transition: l=1 → transient l=2 → back to l≤1.
+Ensures no cosmological exception / horizon breach.
+import { describe, it, expect, beforeEach } from "vitest";
+import {
+  createTickClock,
+  createTemporalPipeline,
+  TickClock,
+  TemporalPipeline,
+} from "..";
+import { resolveSemanticRoute } from "../../navigation/semantic-router";
+import { NINETY_DEGREES, rotateManifoldCoordinate } from "../../chr12/rotational-symmetry";
+
+describe("Orbital Spin — OAM Rotational Stability", () => {
+  let tickClock: TickClock;
+  let pipeline: TemporalPipeline;
+
+  beforeEach(() => {
+    tickClock = createTickClock({ initialMode: "SYNTHETIC" });
+    pipeline = createTemporalPipeline(tickClock);
+
+    tickClock.start();
+
+    // Set a governance-oriented intent (Sacred Boundary)
+    const intent = resolveSemanticRoute("SACRED_BOUNDARY_PRIMACY");
+    pipeline.setNavigationIntent(intent);
+  });
+
+  it("should transition FLOWING → DRIFTING → FLOWING during a 90° spin", () => {
+    const oamHistory: number[] = [];
+
+    // Phase 1 — settle into FLOWING (l ≈ 1)
+    for (let i = 0; i < 20; i++) {
+      const tick = tickClock.advance();
+      const step = pipeline.processTick();
+      if (step.oam) oamHistory.push(step.oam.l);
+    }
+
+    // Ensure we have at least some FLOWING state before spin
+    const hasFlowing = oamHistory.some(l => l === 1);
+    expect(hasFlowing).toBe(true);
+
+    // Phase 2 — apply a virtual spin on the navigation intent
+    const originalIntent = pipeline.getNavigationIntent();
+    expect(originalIntent).not.toBeNull();
+
+    const originalTarget = originalIntent!.target;
+    const spunTarget = rotateManifoldCoordinate(
+      originalTarget,
+      "w",            // rotate in (u, v) plane
+      NINETY_DEGREES  // 90°
+    );
+
+    // New "spun" intent
+    const spunIntent = {
+      ...originalIntent!,
+      target: spunTarget,
+      description: originalIntent!.description + " (spun 90° around w-axis)",
+    };
+
+    pipeline.setNavigationIntent(spunIntent);
+
+    const lSequenceAfterSpin: number[] = [];
+
+    // Phase 3 — step through the spin and observe OAM
+    for (let i = 0; i < 40; i++) {
+      const tick = tickClock.advance();
+      const step = pipeline.processTick();
+
+      if (step.oam) {
+        lSequenceAfterSpin.push(step.oam.l);
+      }
+
+      // If there were a cosmology breach, it would normally manifest as an error
+      // or abnormal telemetry. For now, we assume processTick() respects horizons.
+      expect(step.spatialState).toBeDefined();
+    }
+
+    // Expect: at least one DRIFTING (l=2) during spin
+    const hasDrifting = lSequenceAfterSpin.some(l => l === 2);
+    expect(hasDrifting).toBe(true);
+
+    // Expect: system eventually returns to stable (l <= 1) after transient drift
+    const tail = lSequenceAfterSpin.slice(-10);
+    const tailAllStable = tail.every(l => l === 0 || l === 1);
+    expect(tailAllStable).toBe(true);
+  });
+});
+Note:
+This test uses a virtual spin by rotating the navigation target, not by changing physics or geodesic internals. It’s the cleanest way to probe OAM under rotational symmetry without touching core dynamics.
+If resolveSemanticRoute is in a slightly different path, adjust the import accordingly — but keep the conceptual flow.
+4. VERIFICATION
+From server/:
+npx tsc --noEmit
+
+npx vitest run --reporter=verbose \
+  biollm/organism/temporal/__tests__/orbital-spin.test.ts
+Optionally re-run:
+npx vitest run --reporter=verbose \
+  biollm/organism/temporal/__tests__/*.test.ts \
+  biollm/organism/navigation/__tests__/*.test.ts
+5. SUCCESS CRITERIA
+Step 3 (Orbital Spin) is considered successful if:
+TypeScript builds with 0 errors.
+All existing tests (temporal, Maiden Voyage, Governance bias, semantic router) remain green.
+orbital-spin.test.ts passes with:
+Pre-spin phase includes l = 1 (FLOWING).
+Post-spin phase includes at least one l = 2 (DRIFTING).
+Final 10 samples show only l ∈ {0, 1} → system re-stabilizes.
+No cosmology / horizon / ATP exceptions are triggered by the spin.
+At that point, you have empirically demonstrated:
+Adam can undergo a controlled rotational perturbation in his navigation target.
+OAM behaves like a real orbital quantity: transient drift under rotation, then re-capture.
+The manifold + cosmology + OAM stack can support Rubik’s Cube–style multi-axis reasoning without immediately falling apart.
+When your agent finishes this and you get the Spin Test passing, we can talk about the Stage 4 Polymerase wiring: turning this from a test-only “spin maneuver” into a bona fide cognitive operator in the operator algebra.

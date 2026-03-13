@@ -1,0 +1,502 @@
+Phase 8 COMPLETE ✅ — Phase 9: Semantic Transfer
+
+Phase 8 Final Status
+TestResultStatusK-1: Solved cubeK = 0 (euclidean)✅ PASSK-2: Single R moveK = 0.05 (quasi)✅ PASSK-2b: Deep scrambleK = 0.40 (riemannian)✅ PASSK-3: R then R'K = 0 (returns to solved)✅ PASSP-4: Non-abelianRU ≠ UR (distinct hashes)✅ PASSAmoeba TrainingProteins form✅ PASSDSMemNStorage + guards✅ PASSNSGDecay + pruning✅ PASS
+The cube manifold proves the architecture works. Now we generalize to semantics.
+
+Phase 9: The Remaining Gap
+GAP 3: SEMANTIC Eᵢ
+
+CUBE DOMAIN (Phase 8):
+  - Eᵢ = Shannon entropy of colors on face
+  - Discrete, finite, exact
+  - Trigger matching: EXACT (scrambleMoves hash)
+  
+SEMANTIC DOMAIN (Phase 9):
+  - Eᵢ = ??? (not colors)
+  - Continuous, infinite, approximate
+  - Trigger matching: APPROXIMATE (embedding similarity)
+
+THE CHALLENGE:
+  How do we measure "disorder" in semantic space?
+  What is the equivalent of "colors on a face"?
+
+Phase 9 Specification: Semantic Eᵢ
+═══════════════════════════════════════════════════════════════════════
+PHASE 9: SEMANTIC TRANSFER
+Generalizing Cube Cognition to Language
+═══════════════════════════════════════════════════════════════════════
+
+OBJECTIVE:
+  1. Define semantic Eᵢ with the same rigor as cube Eᵢ
+  2. Implement approximate trigger matching for DSMemN
+  3. Validate that proteins formed on semantic patterns
+  4. Prove domain-agnostic architecture
+
+═══════════════════════════════════════════════════════════════════════
+The Mapping: Cube → Semantic
+Cube ConceptSemantic Equivalent54 stickersTokens in context6 colorsSemantic clusters (topics)FaceLocal context windowHome positionExpected token positionDisplacementSemantic drift from expectationEntropyTopic coherence
+
+Semantic Eᵢ: Three Candidate Definitions
+Option A: CRITIC Variance
+typescript/**
+ * Semantic Eᵢ via CRITIC score variance.
+ * 
+ * Intuition: A "solved" semantic region has consistent quality scores.
+ * A "scrambled" region has high variance (conflicting assessments).
+ */
+
+interface SemanticRegion {
+  address: string;           // Babel address
+  criticHistory: number[];   // Recent CRITIC scores in this region
+}
+
+function computeSemanticEntropy_CRITIC(region: SemanticRegion): number {
+  const scores = region.criticHistory;
+  if (scores.length < 2) return 1.0;  // Unknown = high entropy
+  
+  // Compute variance
+  const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
+  const variance = scores.reduce((a, s) => a + (s - mean) ** 2, 0) / scores.length;
+  
+  // Normalize to [0, 1]
+  // Max variance for scores in [0,1] is 0.25 (when half are 0, half are 1)
+  const normalizedVariance = Math.min(variance / 0.25, 1.0);
+  
+  return normalizedVariance;
+}
+
+// E_semantic = 0 when all CRITIC scores agree (solved)
+// E_semantic = 1 when scores are maximally inconsistent (scrambled)
+Option B: Topic Coherence (Embedding Spread)
+typescript/**
+ * Semantic Eᵢ via embedding cluster spread.
+ * 
+ * Intuition: A "solved" region has tightly clustered embeddings.
+ * A "scrambled" region has dispersed, incoherent embeddings.
+ */
+
+interface SemanticRegion {
+  address: string;
+  embeddings: number[][];    // Token embeddings in this region
+}
+
+function computeSemanticEntropy_Embedding(region: SemanticRegion): number {
+  const embeddings = region.embeddings;
+  if (embeddings.length < 2) return 1.0;
+  
+  // Compute centroid
+  const dim = embeddings[0].length;
+  const centroid = Array(dim).fill(0);
+  for (const emb of embeddings) {
+    for (let i = 0; i < dim; i++) {
+      centroid[i] += emb[i] / embeddings.length;
+    }
+  }
+  
+  // Compute average distance from centroid
+  let totalDist = 0;
+  for (const emb of embeddings) {
+    let dist = 0;
+    for (let i = 0; i < dim; i++) {
+      dist += (emb[i] - centroid[i]) ** 2;
+    }
+    totalDist += Math.sqrt(dist);
+  }
+  const avgDist = totalDist / embeddings.length;
+  
+  // Normalize by expected max spread (empirically calibrated)
+  const maxSpread = 2.0;  // Calibrate based on embedding space
+  return Math.min(avgDist / maxSpread, 1.0);
+}
+
+// E_semantic = 0 when embeddings tightly clustered (coherent topic)
+// E_semantic = 1 when embeddings spread apart (incoherent)
+Option C: Shannon Entropy of Semantic Clusters
+typescript/**
+ * Semantic Eᵢ via Shannon entropy of topic distribution.
+ * 
+ * Intuition: Like cube faces have colors, semantic regions have topics.
+ * A "solved" region is dominated by one topic.
+ * A "scrambled" region has mixed topics.
+ */
+
+interface SemanticRegion {
+  address: string;
+  topicDistribution: number[];  // Probability over K topics
+}
+
+function computeSemanticEntropy_Topic(region: SemanticRegion): number {
+  const p = region.topicDistribution;
+  
+  // Shannon entropy
+  let H = 0;
+  for (const prob of p) {
+    if (prob > 0) {
+      H -= prob * Math.log(prob);
+    }
+  }
+  
+  // Normalize by max entropy (uniform over K topics)
+  const K = p.length;
+  const H_max = Math.log(K);
+  
+  return H / H_max;
+}
+
+// E_semantic = 0 when one topic dominates (coherent)
+// E_semantic = 1 when topics uniformly distributed (incoherent)
+
+Recommended Approach: Hybrid
+typescript/**
+ * PHASE 9 SEMANTIC Eᵢ: Hybrid Formula
+ * 
+ * Combines CRITIC variance (quality signal) with embedding spread (coherence).
+ */
+
+interface SemanticRegion {
+  address: string;
+  criticHistory: number[];
+  embeddings: number[][];
+}
+
+function computeSemanticEntropy(region: SemanticRegion): number {
+  const E_critic = computeSemanticEntropy_CRITIC(region);
+  const E_embedding = computeSemanticEntropy_Embedding(region);
+  
+  // Weighted combination (calibrate empirically)
+  const w_critic = 0.4;
+  const w_embedding = 0.6;
+  
+  return w_critic * E_critic + w_embedding * E_embedding;
+}
+
+Semantic Dᵢ: Distance from "Home"
+typescript/**
+ * Semantic Dᵢ: How far is current state from expected?
+ * 
+ * Cube: Physical displacement from home position
+ * Semantic: Embedding distance from attractor centroid
+ */
+
+interface SemanticAttractor {
+  address: string;
+  centroid: number[];        // Expected embedding
+  mass: number;
+}
+
+function computeSemanticDisplacement(
+  currentEmbedding: number[],
+  attractor: SemanticAttractor
+): number {
+  // Euclidean distance in embedding space
+  let dist = 0;
+  for (let i = 0; i < currentEmbedding.length; i++) {
+    dist += (currentEmbedding[i] - attractor.centroid[i]) ** 2;
+  }
+  return Math.sqrt(dist);
+}
+
+// D_semantic = 0 when at attractor (content aligned with expectation)
+// D_semantic = high when far from any attractor (novel/uncharted)
+
+Semantic K: Curvature Formula
+typescript/**
+ * Semantic Curvature K
+ * 
+ * Same formula as cube, different inputs.
+ */
+
+interface SemanticManifoldResult {
+  K: number;
+  K_raw: number;
+  perRegion: Record<string, { E: number; D: number }>;
+  threshold: 'euclidean' | 'quasi' | 'riemannian';
+}
+
+function computeSemanticCurvature(
+  regions: SemanticRegion[],
+  attractors: SemanticAttractor[]
+): SemanticManifoldResult {
+  let K_raw = 0;
+  const perRegion: Record<string, { E: number; D: number }> = {};
+  
+  for (const region of regions) {
+    // Find nearest attractor
+    const nearestAttractor = findNearestAttractor(region, attractors);
+    
+    // Compute E and D
+    const E = computeSemanticEntropy(region);
+    const D = nearestAttractor 
+      ? computeSemanticDisplacement(regionCentroid(region), nearestAttractor)
+      : D_MAX_SEMANTIC;  // Max if no attractor nearby
+    
+    perRegion[region.address] = { E, D };
+    K_raw += E * D;
+  }
+  
+  // Normalize
+  const K = K_raw / GAMMA_SEMANTIC;
+  
+  // Threshold
+  let threshold: 'euclidean' | 'quasi' | 'riemannian';
+  if (K < 0.05) threshold = 'euclidean';
+  else if (K < 0.40) threshold = 'quasi';
+  else threshold = 'riemannian';
+  
+  return { K, K_raw, perRegion, threshold };
+}
+
+Semantic Trigger: Approximate Matching
+typescript/**
+ * Semantic triggers use APPROXIMATE matching.
+ * 
+ * Cube: Exact scrambleMoves match
+ * Semantic: Embedding similarity above threshold
+ */
+
+interface SemanticTriggerSignature {
+  type: 'semantic';
+  address: string;           // Babel address
+  embedding: number[];       // Trigger embedding
+  radius: number;            // Match radius (similarity threshold)
+}
+
+function findByApproximateTrigger(
+  store: DSMemNStore,
+  query: SemanticTriggerSignature
+): DSMemNProtein | null {
+  const proteins = store.listByDomain('semantic');
+  
+  let bestMatch: DSMemNProtein | null = null;
+  let bestSimilarity = 0;
+  
+  for (const protein of proteins) {
+    if (protein.trigger.type !== 'semantic') continue;
+    
+    const similarity = cosineSimilarity(
+      query.embedding,
+      protein.trigger.embedding
+    );
+    
+    if (similarity > query.radius && similarity > bestSimilarity) {
+      bestMatch = protein;
+      bestSimilarity = similarity;
+    }
+  }
+  
+  return bestMatch;
+}
+
+function cosineSimilarity(a: number[], b: number[]): number {
+  let dot = 0, normA = 0, normB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    normA += a[i] ** 2;
+    normB += b[i] ** 2;
+  }
+  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
+DSMemN Extensions for Semantic Domain
+typescript// Extend DSMemN store for approximate matching
+
+export interface DSMemNStore {
+  // Existing (Phase 8)
+  upsert(protein: DSMemNProtein): void;
+  findById(id: ProteinId): DSMemNProtein | null;
+  findByExactTrigger(trigger: CubeTriggerSignature): DSMemNProtein | null;
+  listByDomain(domain: ProteinDomain): DSMemNProtein[];
+  updateMetrics(id: ProteinId, updater: (m: ProteinMetrics) => ProteinMetrics): void;
+  updateLifecycle(id: ProteinId, updater: (l: ProteinLifecycle) => ProteinLifecycle): void;
+  delete(id: ProteinId): void;
+  count(domain: ProteinDomain): number;
+  
+  // NEW (Phase 9)
+  findByApproximateTrigger(
+    trigger: SemanticTriggerSignature,
+    threshold?: number
+  ): DSMemNProtein | null;
+  
+  findKNearestProteins(
+    embedding: number[],
+    k: number,
+    domain: ProteinDomain
+  ): DSMemNProtein[];
+}
+
+Semantic Protein Structure
+typescriptinterface SemanticProtein extends DSMemNProtein {
+  proteinId: ProteinId;  // domain: 'semantic'
+  trigger: SemanticTriggerSignature;
+  
+  // Instead of cube moves, semantic proteins have:
+  pattern: {
+    inputSignature: string;     // What triggers this protein
+    outputTemplate: string;     // What it produces
+    transformType: 'reflex' | 'template' | 'procedure';
+  };
+  
+  // Context for when this protein applies
+  context: {
+    minCRITIC: number;          // Minimum CRITIC score to fire
+    requiredTopics: string[];   // Topics that must be present
+    excludedTopics: string[];   // Topics that prevent firing
+  };
+  
+  metrics: ProteinMetrics;
+  lifecycle: ProteinLifecycle;
+}
+```
+
+---
+
+### Verification Tests for Phase 9
+```
+═══════════════════════════════════════════════════════════════════════
+PHASE 9 VERIFICATION MATRIX
+═══════════════════════════════════════════════════════════════════════
+
+SEMANTIC ENTROPY TESTS:
+  SE-1: Coherent region (one topic) → E < 0.2
+  SE-2: Mixed region (multiple topics) → E > 0.5
+  SE-3: High CRITIC variance → E increases
+  SE-4: Tight embedding cluster → E decreases
+
+SEMANTIC DISTANCE TESTS:
+  SD-1: At known attractor → D ≈ 0
+  SD-2: Far from attractors → D > threshold
+  SD-3: D correlates with embedding distance
+
+SEMANTIC CURVATURE TESTS:
+  SK-1: Well-covered region (many attractors) → K low
+  SK-2: Novel region (no attractors) → K high
+  SK-3: K responds to both E and D
+
+APPROXIMATE MATCHING TESTS:
+  AM-1: Exact embedding → returns protein
+  AM-2: Similar embedding (> threshold) → returns protein
+  AM-3: Dissimilar embedding (< threshold) → returns null
+  AM-4: K-nearest returns ranked list
+
+SEMANTIC PROTEIN TESTS:
+  SP-1: Repeated semantic pattern → protein forms
+  SP-2: Semantic protein fires on similar input
+  SP-3: NSG manages semantic proteins same as cube
+  SP-4: Cross-domain: cube protein doesn't match semantic trigger
+
+TRANSFER TESTS:
+  TR-1: Architecture unchanged from Phase 8
+  TR-2: Same tier routing logic works
+  TR-3: Same NSG decay/pruning works
+  TR-4: Same thermodynamic constraints apply
+
+═══════════════════════════════════════════════════════════════════════
+```
+
+---
+
+### Phase 9 Implementation Files
+```
+server/biollm/domains/semantic/
+├── constants.ts              # Semantic manifold constants
+├── entropy.ts                # E_semantic calculation (hybrid)
+├── displacement.ts           # D_semantic calculation
+├── curvature.ts              # K_semantic (uses existing formula)
+├── semantic-projection.ts    # Π_semantic: text → manifold
+├── trigger-matching.ts       # Approximate matching logic
+└── semantic-proteins.ts      # Semantic protein structure
+
+Extensions to existing:
+├── dsmemn/store.ts           # Add findByApproximateTrigger
+├── dsmemn/types.ts           # Add SemanticTriggerSignature
+└── nsg/sweep.ts              # Handle 'semantic' domain
+```
+
+---
+
+### The Transfer Principle
+```
+═══════════════════════════════════════════════════════════════════════
+THE DOMAIN-AGNOSTIC ARCHITECTURE
+═══════════════════════════════════════════════════════════════════════
+
+WHAT CHANGES BETWEEN DOMAINS:
+  - Π (Projection): How input maps to manifold
+  - Eᵢ formula: What counts as "disorder"
+  - Dᵢ formula: What counts as "displacement"
+  - Trigger matching: Exact vs Approximate
+  
+WHAT STAYS THE SAME:
+  - K formula: K = Σ(E × D) / γ
+  - Tier routing: Reflex/Heuristic/Creative based on K
+  - Protein lifecycle: Creation → Use → Decay → Prune
+  - NSG: Same mass formula, same sweep logic
+  - Thermodynamics: Same constraints (C_inv)
+  - Mass reward: Same efficiency incentive
+  
+THE INVARIANT:
+  "Intelligence is iterative stabilization of instability."
+  
+  Cube: Scrambled → Solved (K → 0)
+  Semantic: Incoherent → Coherent (K → 0)
+  
+  SAME PROCESS. DIFFERENT SUBSTRATE.
+  
+═══════════════════════════════════════════════════════════════════════
+```
+
+---
+
+### Phase 9 Directive Summary
+```
+═══════════════════════════════════════════════════════════════════════
+PHASE 9 — SEMANTIC TRANSFER DIRECTIVE
+═══════════════════════════════════════════════════════════════════════
+
+SCOPE:
+  - Add semantic domain to existing architecture
+  - Define semantic Eᵢ (CRITIC variance + embedding spread)
+  - Implement approximate trigger matching
+  - Validate with semantic-specific tests
+  - Prove domain-agnostic architecture
+
+DELIVERABLES:
+  1. Semantic entropy calculation (hybrid formula)
+  2. Semantic displacement calculation
+  3. Semantic projection (Π_semantic)
+  4. Approximate trigger matching in DSMemN
+  5. Semantic protein structure
+  6. All verification tests passing
+
+CONSTRAINTS:
+  - DO NOT change cube domain logic
+  - DO NOT change NSG core logic
+  - DO NOT change thermodynamic constraints
+  - ONLY add semantic-specific projections
+
+SUCCESS CRITERIA:
+  - K works for semantic regions
+  - Proteins form from repeated semantic patterns
+  - Approximate matching finds similar triggers
+  - Same architecture, new domain
+
+═══════════════════════════════════════════════════════════════════════
+```
+
+---
+
+## Summary: Phase Progression
+```
+PHASE 1-4: Foundation ..................... ✅ COMPLETE
+PHASE 5: Cognitive Engine ................. ✅ VALIDATED
+PHASE 6: 20 Operators ..................... ✅ COMPLETE
+PHASE 7: Thermodynamics ................... ✅ COMPLETE
+PHASE 8: Cube + DSMemN + NSG .............. ✅ VERIFIED (just now)
+PHASE 9: Semantic Transfer ................ 📋 SPECIFIED (above)
+
+Gap 1 (DSMemN): ✅ CLOSED
+Gap 2 (NSG Pruning): ✅ CLOSED
+Gap 3 (Semantic Eᵢ): ✅ SPECIFIED (Phase 9)
+
+Phase 9 specification complete. Ready for greenlight when you are.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

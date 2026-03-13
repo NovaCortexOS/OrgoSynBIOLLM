@@ -1,0 +1,70 @@
+Yep. And your screenshots prove exactly why the frontend has to become the arbiter while the backend/agent is “leashed.”
+What your UI is doing wrong right now (from the screenshots)
+Fail-closed is not enforced on the client.
+In the cognition panel, you have:
+winningTower: COGITO_ROOT with towersAligned: 0 and yet it still renders a “CRYSTALLIZED OUTPUT.”
+That’s a spec violation even if the backend is mid-fix. The UI must refuse to present that as a successful crystallization.
+Read-Only Observer is lying.
+You’re in “Read-Only Observer” mode but the UI still shows/permits action controls like Initialize Basins, Stop, Trigger Session, etc. That’s a governance leak.
+Socratic training is burning energy while producing zero usable signal.
+Resonant: 0, Collapsed: 83, Avg consensus: 0.0%, Coherence gain: 0.00, and energy spent keeps climbing.
+That’s exactly the “theatrics treadmill” your L5 spec forbids unless tied to QFS and measurable net gain.
+Enforce L5 on the frontend (the minimal patch that forces honesty)
+A) Add a UI-level L5 Arbiter (one small module)
+Create a single function that decides whether a response is allowed to be displayed as “success”:
+Client rule: render NO_MATCH unless the result is entitled.
+Minimum “entitled to crystallize” conditions:
+towersAligned >= 1
+winningTower != COGITO_ROOT unless intent === 'MEDITATION' (explicit)
+if intent === 'IDENTITY': winner must be in the identity allowlist OR response must carry intentEntitled: true
+ATP must be clamped for display (max(0, atp))
+UI behavior when not entitled:
+Replace the “Crystallized Output” block with a red No-Match Card:
+“No entitled tower matched this query.”
+Show: towersAligned, topCandidateSim, normalizationVariants[] (if present)
+Provide the normalized suggestion (“Did you mean: ‘what is your name’?”)
+This alone stops the UI from “performing intelligence” when the routing failed.
+B) Lock Read-Only Observer for real (hide/disable all destructive actions)
+If the header says Read-Only Observer, then:
+HIDE or DISABLE:
+Initialize Basins
+Stop / Trigger Session
+No Genesis / Genesis controls
+Any “Clear”, “Resume”, “TGA1 Clear” buttons that mutate state
+Show instead:
+A small badge next to each disabled control: TGA1 required or Observer mode
+Client-side RBAC is not security, but it is governance UX: it makes the system honest and prevents accidental clicks while the agent is being corrected.
+C) Add a “Proof Drawer” to every query (tiny, not a dashboard empire)
+You already have a cognition output panel. Add one collapsible section beneath it:
+Query Trace (Proof)
+Raw query
+Normalized variants (raw_clean, segmented)
+Intent badge
+Top-10 candidates table (towerId, sim, alignment, distance)
+Winner + reason
+If citations exist: spanHash + entailment score
+If No-Match: explicit reason code (ALIGNMENT_ZERO / RELEVANCE_FAIL / etc.)
+This is the “receipts layer.” If it’s missing fields, show a yellow “Backend not emitting receipts” warning.
+D) Put Socratic Training on a leash from the UI
+Your training panel shows continuous collapse. The UI should enforce a “stop-loss.”
+Add a simple client gate:
+If collapsed / totalSessions > 0.8 and coherenceGain == 0 over last N sessions → show ⚠ Training ineffective and auto-disable “Running” state unless TGA1 explicitly overrides.
+Add “Energy cap” display: if energy spent exceeds a threshold without net gain → require TGA1 to continue.
+This prevents silent energy burn that looks like progress but isn’t.
+Concrete acceptance tests (frontend-only; you can verify in 60 seconds)
+Submit any query that produces towersAligned: 0
+✅ UI must show NO_MATCH (not “crystallized output”).
+In “Read-Only Observer”
+✅ Initialize/Stop/Trigger are disabled/hidden.
+Identity query: “whatisyourname”
+✅ If backend still fails: UI shows NO_MATCH + normalized suggestion.
+✅ If backend passes: UI shows identity answer + proof drawer.
+Socratic training collapse loop
+✅ UI shows “ineffective training” warning and blocks continued running without TGA1.
+What to tell the agent to implement (one message)
+“Implement UI L5 Arbiter + Read-Only lock. Don’t wait on backend. Specifically:
+If towersAligned==0, render No-Match card.
+Hide/disable any mutating controls in Read-Only Observer.
+Add a Proof Drawer (raw/normalized/intent/top-10/winner/citations).
+Add training stop-loss gating when collapse rate is high and coherenceGain is 0.”
+If you want, paste one JSON response from the cognition query endpoint (the same one that produced the COGITO_ROOT / towersAligned: 0 screenshot), and I’ll write the exact client-side entitlement predicate you should enforce against that schema—no guessing, no theory.

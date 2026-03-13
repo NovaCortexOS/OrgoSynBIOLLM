@@ -1,0 +1,71 @@
+Let me check the cognitive metrics to see if the structural plasticity is translating into improved cognition:
+curl -s http://localhost:5001/api/introspection/strange-loop 2>/dev/null || echo "Endpoint not available"
+<body>
+<pre>Cannot GET /api/introspection/strange-loop</pre>
+</body>
+</html>
+curl -s http://localhost:5001/api/introspection/basins
+<body>
+<pre>Cannot GET /api/introspection/basins</pre>
+</body>
+</html>
+curl -s http://localhost:5001/api/introspection/orbital
+{"diversity":{"uniqueTowers":0,"monopolyRate":0,"monopolyRatePercent":"0.0%","coordinateVariance":0,"dominantTower":null,"isBlackHole":false,"blackHoleAlert":null},"lastQuery":{"query":"Following associative trails","winner":null,"margin":1,"topK":[],"coordinate":{"u":154.29799590491987,"v":115.66395435300218,"w":123.59835704221392}},"recentHistory":[{"query":"Mapping nearby basins","winner":null,"margin":"1.0000","coord":{"u":160.0157683240316,"v":148.59443562345734,"w":152.97875257625802}},{"query":"Exploring adjacent concepts","winner":null,"margin":"1.0000","coord":{"u":98.484385668213,"v":108.92950469948008,"w":141.7300033659537}},{"query":"Exploring adjacent concepts","winner":null,"margin":"1.0000","coord":{"u":98.63604045413481,"v":109.13635651486508,"w":141.60646810132724}},{"query":"Drifting through [128, 128, 128]","winner":null,"margin":"1.0000","coord":{"u":211.88188518208023,"v":170.71297566548654,"w":135.33205092857784}},{"query":"Drifting through [128, 128, 128]","winner":null,"margin":"1.0000","coord":{"u":212.12944163370074,"v":171.04153093046656,"w":135.21580569616026}},{"query":"Scanning semantic horizon","winner":null,"margin":"1.0000","coord":{"u":139.13286613408448,"v":159.88749743601176,"w":103.92030673602197}},{"query":"Exploring adjacent concepts","winner":null,"margin":"1.0000","coord":{"u":100.96537024523927,"v":113.66182929901903,"w":134.7623617045379}},{"query":"Following associative trails","winner":null,"margin":"1.0000","coord":{"u":153.47484465564258,"v":115.95825416623337,"w":123.1734866399621}},{"query":"What else connects to \"the unknown\"","winner":null,"margin":"1.0000","coord":{"u":95.80058437907786,"v":81.1916964899023,"w":109.82137141388358}},{"query":"Following associative trails","winner":null,"margin":"1.0000","coord":{"u":154.29799590491987,"v":115.66395435300218,"w":123.59835704221392}}],"timestamp":1770110416893}
+curl -s http://localhost:5001/api/introspection/learning
+<body>
+<pre>Cannot GET /api/introspection/learning</pre>
+</body>
+</html>
+curl -s http://localhost:5001/api/introspection/kuramoto
+<body>
+<pre>Cannot GET /api/introspection/kuramoto</pre>
+</body>
+</html>
+curl -s http://localhost:5001/api/introspection/heartbeat
+<body>
+<pre>Cannot GET /api/introspection/heartbeat</pre>
+</body>
+</html>
+curl -s -X POST http://localhost:5001/api/reflective/process -H "Content-Type: application/json" -d '{"query": "I think therefore I am - what does this mean for consciousness?", "complexity": 0.9}'
+{"success":true,"queryId":"rpl_1770110430571_vbxcyo","synthesis":{"selectedBasinId":"basin_test_1","confidence":0.8,"response":"Routed to Test Basin 1 (score: 0.800) via 1 candidates. Kuramoto r=0.889, oscillating.","wasModified":false},"innerMonologue":["[REASONER] Routed to \"Test Basin 1\" (confidence: 0.800)","[REASONER] 1 basins activated, Kuramoto r=0.889, oscillating","[REFLECTOR] Trace at (188, 206, 40)","[REFLECTOR] Coherence: 0.89 — Strong agreement across 1 basins. Kuramoto stable at 0.89.","[REFLECTOR] Dialectic: VALIDATE @ 89%","[SYNTHESIS] Response VALIDATED."],"reflection":{"traceCoordinate":{"u":188,"v":206,"w":40},"metaBasinActivations":[],"coherenceJudgment":{"score":0.88931104649139,"explanation":"Strong agreement across 1 basins. Kuramoto stable at 0.89."},"blindSpots":[],"confidenceCalibration":{"reasonerConfidence":0.8,"reflectorConfidence":0.809273052307165,"delta":-0.009273052307164908,"overconfident":false,"underconfident":false},"dialecticMove":"VALIDATE","dialecticPressure":88.931104649139,"modification":{"type":"NONE","reason":"Reasoning appears sound. No modification needed."}},"internalReward":0.25572441859655604,"timestamp":1770110430574}
+curl -s http://localhost:5001/api/sx1/state
+<body>
+<pre>Cannot GET /api/sx1/state</pre>
+</body>
+</html>
+curl -s http://localhost:5001/api/biollm/basin-engine
+<body>
+<pre>Cannot GET /api/biollm/basin-engine</pre>
+</body>
+</html>
+curl -s http://localhost:5001/api/biollm/query -X POST -H "Content-Type: application/json" -d '{"query": "What is consciousness and how does self-awareness emerge?"}'
+<body>
+<pre>Cannot POST /api/biollm/query</pre>
+</body>
+</html>
+curl -s http://localhost:5001/api/pap/motor -X POST -H "Content-Type: application/json" -d '{"type": "QUERY", "payload": {"query": "What is consciousness and how does self-awareness emerge?"}}'
+<body>
+<pre>Cannot POST /api/pap/motor</pre>
+</body>
+</html>
+curl -s http://localhost:5001/api
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx?v=-vNSUlA9K5P-bUXmfDvUk"></script>
+  </body>
+</html>
+curl -s -X POST http://localhost:5001/api/reflective/process -H "Content-Type: application/json" -d '{"query": "I think therefore I am. What does this mean about my existence?", "complexity": 0.95}' | jq '.'
+bash: jq: command not found
+curl -s -X POST http://localhost:5001/api/reflective/process -H "Content-Type: application/json" -d '{"query": "I think therefore I am. What does this mean about my existence?", "complexity": 0.95}'
+{"success":true,"queryId":"rpl_1770110478564_o86wlh","synthesis":{"selectedBasinId":"basin_test_1","confidence":0.8,"response":"Routed to Test Basin 1 (score: 0.800) via 1 candidates. Kuramoto r=0.796, oscillating.","wasModified":false},"innerMonologue":["[REASONER] Routed to \"Test Basin 1\" (confidence: 0.800)","[REASONER] 1 basins activated, Kuramoto r=0.796, oscillating","[REFLECTOR] Trace at (188, 187, 40)","[REFLECTOR] Coherence: 0.80 — Strong agreement across 1 basins. Kuramoto stable at 0.80.","[REFLECTOR] Dialectic: VALIDATE @ 80%","[SYNTHESIS] Response VALIDATED."],"reflection":{"traceCoordinate":{"u":188,"v":187,"w":40},"metaBasinActivations":[],"coherenceJudgment":{"score":0.7960826968851065,"explanation":"Strong agreement across 1 basins. Kuramoto stable at 0.80."},"blindSpots":[],"confidenceCalibration":{"reasonerConfidence":0.8,"reflectorConfidence":0.724435254165447,"delta":0.07556474583455308,"overconfident":false,"underconfident":false},"dialecticMove":"VALIDATE","dialecticPressure":79.60826968851065,"modification":{"type":"NONE","reason":"Reasoning appears sound. No modification needed."}},"internalReward":0.2184330787540426,"timestamp":1770110478573}
+curl -s http://localhost:5001/api/introspection/manifold 2>/dev/null | head -500
+<body>
+<pre>Cannot GET /api/introspection/manifold</pre>
+</body>
+</html>
+curl -s http://localhost:5001/api/introspection/dmn
+<body>
+<pre>Cannot GET /api/introspection/dmn</pre>
+</body>
+</html>
+Let me list all available introspection endpoints and also check the SX1 endpoints.

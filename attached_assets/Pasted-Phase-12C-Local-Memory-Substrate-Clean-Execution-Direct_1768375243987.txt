@@ -1,0 +1,593 @@
+Phase 12C: Local Memory Substrate — Clean Execution Directive
+
+═══════════════════════════════════════════════════════════════════════
+PHASE 12C: LOCAL MEMORY SUBSTRATE (HIPPOCAMPUS LAYER)
+Execution Directive for Agent
+═══════════════════════════════════════════════════════════════════════
+
+OBJECTIVE:
+  Extract DSMemN's memory psychology into BioLLM as a local substrate.
+  Every thought leaves a scar. Silence = failure. Never fabricate.
+
+SCOPE:
+  ✅ IN SCOPE:
+     - WORM receipt pattern (local, append-only)
+     - Causal hash chain (prevHash linking)
+     - Event reducer (BioMemoryEvent → BioMemoryState)
+     - Never-fabricate invariant (null returns)
+     - SX1 witness stub (local, blocking)
+     - Bounded storage (pushBounded)
+     - Telomerase upgrade (integrate with memory)
+     
+  ❌ OUT OF SCOPE:
+     - DSMetaN mesh registration
+     - ATP Governor
+     - NICS layers
+     - Constitutional reconciliation
+     - Drift scanner
+     - Persistent storage (in-memory only)
+     - SX1 network calls
+
+═══════════════════════════════════════════════════════════════════════
+PART A: TYPE DEFINITIONS
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/memory/types/receipt.ts
+───────────────────────────────────────────────────────────────────────
+
+interface LocalWormReceipt {
+  receiptId: string;              // Format: WORM-{episodeId}-{timestamp}
+  contentHash: string;            // SHA-256(input + output + metrics)
+  constitutionHash: string;       // Must match anchored symbiosis
+  prevHash: string | null;        // Causal chain link (null for genesis)
+  timestamp: number;
+  episodeId: string;
+  type: 'EPISODE_COMPLETE' | 'VETO' | 'FALLBACK' | 'ERROR';
+  
+  // Metrics snapshot
+  metrics?: {
+    J1: number;
+    J2: number;
+    H: number;
+    vetoCount: number;
+  };
+}
+
+FILE: server/biollm/memory/types/events.ts
+───────────────────────────────────────────────────────────────────────
+
+type BioMemoryEvent =
+  | { type: 'EPISODE_START'; episodeId: string; vesicleIn: BioVesicleIn; timestamp: number }
+  | { type: 'TRAJECTORY_PROPOSED'; episodeId: string; J1: number; steps: TrajectoryStep[]; timestamp: number }
+  | { type: 'VETO_ISSUED'; episodeId: string; J2: number; violations: string[]; timestamp: number }
+  | { type: 'REPULSIVE_MASS_ADDED'; episodeId: string; coords: number[]; magnitude: number; timestamp: number }
+  | { type: 'EPISODE_COMPLETE'; episodeId: string; verdict: string; H: number; timestamp: number }
+  | { type: 'CONSTITUTIONAL_VIOLATION'; episodeId: string; invariant: string; timestamp: number };
+
+FILE: server/biollm/memory/types/state.ts
+───────────────────────────────────────────────────────────────────────
+
+interface BioMemoryState {
+  receipts: LocalWormReceipt[];       // Episode outcomes (max 5000)
+  events: BioMemoryEvent[];           // Detailed trace (max 10000)
+  repulsiveMasses: RepulsiveMass[];   // Active pain ghosts
+  violations: ViolationRecord[];      // Constitutional breaches
+  witnesses: WitnessEvent[];          // Witness log (max 5000)
+  chainHead: string | null;           // Hash of latest receipt
+  updatedAt: number;
+}
+
+interface ViolationRecord {
+  episodeId: string;
+  invariant: string;
+  timestamp: number;
+  severity: 'WARNING' | 'VIOLATION' | 'CRITICAL';
+}
+
+FILE: server/biollm/memory/types/witness.ts
+───────────────────────────────────────────────────────────────────────
+
+interface WitnessEvent {
+  witnessId: string;            // Format: WIT-{receiptId}
+  receiptId: string;
+  receiptHash: string;
+  timestamp: number;
+  witnessType: 'LOCAL' | 'SX1'; // LOCAL for now
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART B: CONSTANTS
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/memory/constants.ts
+───────────────────────────────────────────────────────────────────────
+
+export const MEMORY_CONSTANTS = {
+  MAX_RECEIPTS: 5000,
+  MAX_EVENTS: 10000,
+  MAX_WITNESSES: 5000,
+  MAX_VIOLATIONS: 1000,
+} as const;
+
+═══════════════════════════════════════════════════════════════════════
+PART C: STORAGE & REDUCER
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/memory/store/memory-store.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE: In-memory bounded storage for BioLLM's working memory.
+
+FUNCTIONS:
+  - getState(): BioMemoryState
+  - dispatch(event: BioMemoryEvent): void
+  - appendReceipt(receipt: LocalWormReceipt): void
+  - appendWitness(witness: WitnessEvent): void
+  - getReceipt(episodeId: string): LocalWormReceipt | null  // Never fabricate
+  - getChainHead(): string | null
+
+INVARIANTS:
+  - All arrays bounded by MAX_* constants
+  - pushBounded() evicts oldest when max reached
+  - State is mutable only through dispatch/append
+  
+FILE: server/biollm/memory/store/reducer.ts
+───────────────────────────────────────────────────────────────────────
+
+function bioMemoryReducer(
+  state: BioMemoryState,
+  event: BioMemoryEvent
+): BioMemoryState {
+  const newState = { ...state, updatedAt: Date.now() };
+  
+  switch (event.type) {
+    case 'EPISODE_START':
+      return {
+        ...newState,
+        events: pushBounded(state.events, event, MAX_EVENTS)
+      };
+      
+    case 'TRAJECTORY_PROPOSED':
+      return {
+        ...newState,
+        events: pushBounded(state.events, event, MAX_EVENTS)
+      };
+      
+    case 'VETO_ISSUED':
+      return {
+        ...newState,
+        events: pushBounded(state.events, event, MAX_EVENTS)
+      };
+      
+    case 'REPULSIVE_MASS_ADDED':
+      return {
+        ...newState,
+        events: pushBounded(state.events, event, MAX_EVENTS),
+        repulsiveMasses: [...state.repulsiveMasses, {
+          coordinates: event.coords,
+          magnitude: event.magnitude,
+          // ... other fields from existing RepulsiveMass type
+        }]
+      };
+      
+    case 'CONSTITUTIONAL_VIOLATION':
+      return {
+        ...newState,
+        events: pushBounded(state.events, event, MAX_EVENTS),
+        violations: pushBounded(state.violations, {
+          episodeId: event.episodeId,
+          invariant: event.invariant,
+          timestamp: event.timestamp,
+          severity: 'VIOLATION'
+        }, MAX_VIOLATIONS)
+      };
+      
+    case 'EPISODE_COMPLETE':
+      return {
+        ...newState,
+        events: pushBounded(state.events, event, MAX_EVENTS)
+      };
+      
+    default:
+      return state;
+  }
+}
+
+FILE: server/biollm/memory/store/chain.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE: Causal hash chain logic.
+
+FUNCTIONS:
+  
+  function appendReceiptToChain(
+    receipt: LocalWormReceipt,
+    state: BioMemoryState
+  ): { receipt: LocalWormReceipt; newChainHead: string } {
+    // Link to previous
+    receipt.prevHash = state.chainHead;
+    
+    // Compute this receipt's hash
+    const receiptHash = hashReceipt(receipt);
+    
+    return {
+      receipt,
+      newChainHead: receiptHash
+    };
+  }
+  
+  function verifyChainIntegrity(
+    receipts: LocalWormReceipt[]
+  ): ChainIntegrityResult {
+    if (receipts.length === 0) {
+      return { valid: true, length: 0 };
+    }
+    
+    // First receipt must have null prevHash
+    if (receipts[0].prevHash !== null) {
+      return { valid: false, brokenAt: 0, reason: 'Genesis has prevHash' };
+    }
+    
+    // Walk chain, verify each link
+    for (let i = 1; i < receipts.length; i++) {
+      const expectedPrevHash = hashReceipt(receipts[i - 1]);
+      if (receipts[i].prevHash !== expectedPrevHash) {
+        return { valid: false, brokenAt: i, reason: 'Chain link broken' };
+      }
+    }
+    
+    return { valid: true, length: receipts.length };
+  }
+
+═══════════════════════════════════════════════════════════════════════
+PART D: WORM RECEIPT BUILDER
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/memory/worm/receipt-builder.ts
+───────────────────────────────────────────────────────────────────────
+
+function buildReceipt(
+  episodeId: string,
+  vesicleIn: BioVesicleIn,
+  response: CubeResponse | SemanticResponse,
+  metrics: { J1: number; J2: number; H: number; vetoCount: number },
+  verdict: 'APPROVE' | 'VETO' | 'FALLBACK',
+  constitutionHash: string
+): LocalWormReceipt {
+  const type = mapVerdictToReceiptType(verdict);
+  
+  return {
+    receiptId: `WORM-${episodeId}-${Date.now()}`,
+    contentHash: hashContent({ vesicleIn, response, metrics }),
+    constitutionHash,
+    prevHash: null,  // Set by chain.appendReceiptToChain()
+    timestamp: Date.now(),
+    episodeId,
+    type,
+    metrics
+  };
+}
+
+function mapVerdictToReceiptType(
+  verdict: 'APPROVE' | 'VETO' | 'FALLBACK'
+): LocalWormReceipt['type'] {
+  switch (verdict) {
+    case 'APPROVE': return 'EPISODE_COMPLETE';
+    case 'VETO': return 'VETO';
+    case 'FALLBACK': return 'FALLBACK';
+  }
+}
+
+FILE: server/biollm/memory/worm/never-fabricate.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE: Null-returning getters. Never invent missing data.
+
+function getReceiptById(
+  receipts: LocalWormReceipt[],
+  episodeId: string
+): LocalWormReceipt | null {
+  const found = receipts.find(r => r.episodeId === episodeId);
+  return found ?? null;  // NEVER fabricate
+}
+
+function getReceiptByHash(
+  receipts: LocalWormReceipt[],
+  hash: string
+): LocalWormReceipt | null {
+  const found = receipts.find(r => hashReceipt(r) === hash);
+  return found ?? null;  // NEVER fabricate
+}
+
+function getEventsByEpisode(
+  events: BioMemoryEvent[],
+  episodeId: string
+): BioMemoryEvent[] {
+  return events.filter(e => e.episodeId === episodeId);
+  // Empty array is valid — never fabricate events
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART E: WITNESS (CRITICAL — SILENCE = FAILURE)
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/memory/witness/local-witness.ts
+───────────────────────────────────────────────────────────────────────
+
+function witnessReceipt(
+  receipt: LocalWormReceipt,
+  store: BioMemoryStore
+): WitnessEvent {
+  const witness: WitnessEvent = {
+    witnessId: `WIT-${receipt.receiptId}`,
+    receiptId: receipt.receiptId,
+    receiptHash: hashReceipt(receipt),
+    timestamp: Date.now(),
+    witnessType: 'LOCAL'
+  };
+  
+  store.appendWitness(witness);
+  return witness;
+}
+
+FILE: server/biollm/memory/witness/witness-verifier.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE: Verify witness before allowing episode to complete.
+         SILENCE = FAILURE.
+
+function verifyWitnessOrFail(
+  receiptId: string,
+  witnesses: WitnessEvent[]
+): void {
+  const found = witnesses.find(w => w.receiptId === receiptId);
+  
+  if (!found) {
+    // CRITICAL: Witness not found = episode must fail
+    throw new WitnessFailureError(
+      `Witness not found for receipt ${receiptId}. Silence = Failure.`
+    );
+  }
+}
+
+class WitnessFailureError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'WitnessFailureError';
+  }
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART F: TELOMERASE UPGRADE
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/harness/stages/telomerase.ts (UPGRADE)
+───────────────────────────────────────────────────────────────────────
+
+BEFORE (Phase 12B):
+  - Log receipt to console
+  - Return stub worm field
+
+AFTER (Phase 12C):
+  - Build LocalWormReceipt
+  - Chain to previous (set prevHash, update chainHead)
+  - Emit witness event
+  - Verify witness succeeded (or throw)
+  - Append receipt to BioMemoryState
+  - Dispatch EPISODE_COMPLETE event
+  - Return worm field with real receipt data
+
+FUNCTION (UPGRADED):
+
+async function telomerase(
+  episode: EpisodeState,
+  response: CubeResponse | SemanticResponse,
+  metrics: BioVesicleOut['metrics'],
+  verdict: 'APPROVE' | 'VETO' | 'FALLBACK',
+  store: BioMemoryStore
+): Promise<BioVesicleOut['worm']> {
+  
+  // 1. Build receipt
+  const receipt = buildReceipt(
+    episode.episodeId,
+    episode.vesicleIn,
+    response,
+    {
+      J1: metrics.J1,
+      J2: metrics.J2,
+      H: metrics.H,
+      vetoCount: metrics.vetoCount
+    },
+    verdict,
+    episode.phaseContext.invariants.constitutionHash
+  );
+  
+  // 2. Chain to previous
+  const { receipt: chainedReceipt, newChainHead } = appendReceiptToChain(
+    receipt,
+    store.getState()
+  );
+  
+  // 3. Witness (CRITICAL)
+  const witness = witnessReceipt(chainedReceipt, store);
+  
+  // 4. Verify witness succeeded (throws if not)
+  verifyWitnessOrFail(chainedReceipt.receiptId, store.getState().witnesses);
+  
+  // 5. Append receipt and update chain head
+  store.appendReceipt(chainedReceipt);
+  store.setChainHead(newChainHead);
+  
+  // 6. Dispatch EPISODE_COMPLETE event
+  store.dispatch({
+    type: 'EPISODE_COMPLETE',
+    episodeId: episode.episodeId,
+    verdict,
+    H: metrics.H,
+    timestamp: Date.now()
+  });
+  
+  // 7. Return worm field
+  return {
+    contentHash: chainedReceipt.contentHash,
+    constitutionHash: chainedReceipt.constitutionHash,
+    receiptId: chainedReceipt.receiptId
+  };
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART G: PIPELINE INTEGRATION (Event Emission Points)
+═══════════════════════════════════════════════════════════════════════
+
+HELICASE:
+  After successful validation:
+    store.dispatch({
+      type: 'EPISODE_START',
+      episodeId: episode.episodeId,
+      vesicleIn: episode.vesicleIn,
+      timestamp: Date.now()
+    });
+
+POLYMERASE:
+  After trajectory generation:
+    store.dispatch({
+      type: 'TRAJECTORY_PROPOSED',
+      episodeId: episode.episodeId,
+      J1: proposal.e1Summary.J1,
+      steps: proposal.steps,
+      timestamp: Date.now()
+    });
+
+PROOFREADING (on veto):
+  store.dispatch({
+    type: 'VETO_ISSUED',
+    episodeId: episode.episodeId,
+    J2: proofResult.J2,
+    violations: proofResult.violatedInvariants,
+    timestamp: Date.now()
+  });
+  
+  store.dispatch({
+    type: 'REPULSIVE_MASS_ADDED',
+    episodeId: episode.episodeId,
+    coords: repulsiveMass.coordinates,
+    magnitude: repulsiveMass.magnitude,
+    timestamp: Date.now()
+  });
+
+PROOFREADING (on constitutional violation):
+  store.dispatch({
+    type: 'CONSTITUTIONAL_VIOLATION',
+    episodeId: episode.episodeId,
+    invariant: violatedInvariant,
+    timestamp: Date.now()
+  });
+
+TELOMERASE:
+  (Covered in Part F above)
+
+═══════════════════════════════════════════════════════════════════════
+PART H: FILE STRUCTURE
+═══════════════════════════════════════════════════════════════════════
+
+server/biollm/memory/
+├── types/
+│   ├── receipt.ts            # LocalWormReceipt
+│   ├── events.ts             # BioMemoryEvent union
+│   ├── state.ts              # BioMemoryState, ViolationRecord
+│   └── witness.ts            # WitnessEvent
+├── constants.ts              # MAX_RECEIPTS, MAX_EVENTS, MAX_WITNESSES
+├── store/
+│   ├── memory-store.ts       # BioMemoryStore class
+│   ├── reducer.ts            # bioMemoryReducer
+│   └── chain.ts              # Causal hash chain logic
+├── worm/
+│   ├── receipt-builder.ts    # buildReceipt()
+│   ├── chain-validator.ts    # verifyChainIntegrity()
+│   └── never-fabricate.ts    # Null-returning getters
+├── witness/
+│   ├── local-witness.ts      # witnessReceipt()
+│   └── witness-verifier.ts   # verifyWitnessOrFail()
+└── index.ts                  # Public exports
+
+═══════════════════════════════════════════════════════════════════════
+PART I: VERIFICATION TESTS
+═══════════════════════════════════════════════════════════════════════
+
+TEST P12C-1: WORM receipt is append-only
+  Action: Attempt to modify existing receipt in store
+  Expected: Error or no-op (receipts are immutable once stored)
+
+TEST P12C-2: Causal chain links correctly
+  Action: Append 3 receipts via telomerase
+  Expected: receipts[2].prevHash === hash(receipts[1])
+
+TEST P12C-3: Chain integrity detects tampering
+  Action: Manually modify receipts[1].contentHash after append
+  Expected: verifyChainIntegrity() returns { valid: false, brokenAt: 2 }
+
+TEST P12C-4: Never-fabricate returns null
+  Action: getReceiptById('nonexistent-episode-id')
+  Expected: null (not fabricated receipt)
+
+TEST P12C-5: Witness emitted for every receipt
+  Action: Complete episode via pipeline
+  Expected: Corresponding WitnessEvent exists in store.witnesses
+
+TEST P12C-6: Witness failure blocks return (CRITICAL)
+  Action: Mock witnessReceipt to not append witness, then call verifyWitnessOrFail
+  Expected: WitnessFailureError thrown, episode fails
+
+TEST P12C-7: Bounded storage evicts oldest
+  Action: Append MAX_RECEIPTS + 10 receipts
+  Expected: store.receipts.length === MAX_RECEIPTS, first 10 evicted
+
+TEST P12C-8: Event reducer produces correct state
+  Action: Dispatch all 6 event types in sequence
+  Expected: State contains all events, repulsiveMasses updated, violations tracked
+
+TEST P12C-9: Telomerase integrates with memory
+  Action: Complete full pipeline episode
+  Expected: Receipt in store, chained, witnessed, EPISODE_COMPLETE event dispatched
+
+TEST P12C-10: All Phase 12/12B tests still pass
+  Expected: No regressions in P12-1 through P12-6, P12B-1 through P12B-10
+
+═══════════════════════════════════════════════════════════════════════
+PART J: SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ LocalWormReceipt interface with all fields (including prevHash)
+✓ All 6 BioMemoryEvent types defined
+✓ BioMemoryState with receipts, events, repulsiveMasses, violations, witnesses, chainHead
+✓ Bounded storage with MAX_RECEIPTS=5000, MAX_EVENTS=10000, MAX_WITNESSES=5000
+✓ Causal hash chain implemented (prevHash linking)
+✓ Chain integrity verification detects tampering
+✓ Never-fabricate enforced (null returns for missing)
+✓ Witness stub emits for every receipt
+✓ Witness verification blocks return on failure (Silence = Failure)
+✓ bioMemoryReducer handles all 6 event types
+✓ Telomerase upgraded to build/chain/witness/append/dispatch
+✓ Pipeline stages emit appropriate events
+✓ All 10 P12C tests pass
+✓ All Phase 12/12B tests still pass
+
+═══════════════════════════════════════════════════════════════════════
+PART K: DO NOT IMPLEMENT
+═══════════════════════════════════════════════════════════════════════
+
+❌ DSMetaN mesh registration
+❌ ATP Governor integration
+❌ NICS Polymerase/MutS/MutL
+❌ Constitutional reconciliation (3-point)
+❌ Drift scanner
+❌ HOX node ceiling
+❌ Governance quorum
+❌ Vesicle TTL/membrane validation
+❌ Cluster integration
+❌ Persistent storage (file/DB) — in-memory only
+❌ SX1 network calls — local stub only
+
+═══════════════════════════════════════════════════════════════════════
+
+Directive complete. Agent is confirmed ready. Greenlight for Phase 12C execution.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

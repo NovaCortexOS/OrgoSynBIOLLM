@@ -1,0 +1,19 @@
+{
+  "testName": "V5_C4_DETERMINISM_NEGATIVE_CONTROL",
+  "timestamp": "2026-02-04T22:29:21.438Z",
+  "purpose": "Prove harness can detect non-deterministic behavior",
+  "expectedOutcome": "FAIL (proven: false)",
+  "actualOutcome": "EXPECTED_FAIL",
+  "validatorValidation": "HARNESS_VALIDATED",
+  "result": {
+    "proven": false,
+    "eventCount": 5,
+    "mismatchCount": 3,
+    "stateHashMatch": false,
+    "receiptChainMatch": false,
+    "sessionId": "replay_1770244161437_zcq69p",
+    "timestamp": 1770244161438,
+    "isNegativeControl": true,
+    "perturbationType": "RANDOM_SCORE_INJECTION_AT_BASIN_MATCH"
+  }
+}

@@ -1,0 +1,295 @@
+Short answer: the agent’s framing is correct. The only thing that matters now is scope discipline and one clean entrypoint. Here’s what I’d tell it before it touches anything:
+
+1. Scope Lock: What You Are and Are Not Doing
+
+You ARE implementing Phase 12B as an internal harness only.
+
+Add a Neuro-CVTPR harness around existing Phase 8/9/12 logic:
+
+helicase
+
+ssb
+
+primase
+
+polymeraseAdapter (E₁)
+
+proofreadingAdapter (E₂ + NGCN)
+
+ligase
+
+telomeraseAdapter (local WORM only)
+
+You are NOT:
+
+Adding new HTTP endpoints, WebSockets, background daemons, or anything that talks to the outside world.
+
+Touching DSMetaN, CSN1, CSN2, CVTPR mesh, or any infra that can incur cost.
+
+Spinning up any new DB tables, migrations, or external services.
+
+Modifying the core Phase 12 substrate (constitution file, hash, bootstrap gate, capability lock).
+
+Treat Phase 12B as a pure internal orchestration layer, not a network feature.
+
+2. Single Entrypoint: The Whole Harness as One Function
+
+Define exactly one “front door” for cognition:
+
+runNeuroCVTPREpisode(bioVesicleIn) -> BioVesicleOut
+
+
+Internally, it should only do:
+
+helicase(bioVesicleIn)
+
+ssb(helicaseResult)
+
+primase(episodeState)
+
+polymeraseAdapter(episodeState) // E₁ + NovaPhysics
+
+proofreadingAdapter(episodeState, trajectory) // E₂ + NGCN
+
+ligase(episodeState, verdict)
+
+telomeraseAdapter(bioVesicleOut) // local WORM, no DSMemN network
+
+Everything else in BioLLM should eventually call this function, not E₁/E₂ directly.
+
+3. Hard Ordering Invariants
+
+Inside that entrypoint, enforce these invariants:
+
+Bootstrap FIRST, or no cognition.
+
+In helicase:
+
+Call preCognitiveBootstrapGate(ctx)
+
+Verify:
+
+capabilityId ∈ allowed set (Phase 12 capability lock)
+
+constitutionHash == anchored hash from symbiosis file
+
+If any fail → return a constitutional failure without ever calling E₁.
+
+E₁ never runs without constitutional context.
+
+primase must inject:
+
+loop windows (12 / 12 / 64)
+
+semantic position threshold (0.08)
+
+repulsive config (decayPerStep = 0.02, lifetimeSteps = 50)
+
+gamma_repulsiveCoupling = 0.5
+
+snapshot of the 4 invariants
+
+Only after that may polymeraseAdapter call the existing E₁ pipeline.
+
+E₂/NGCN are the only path to execution.
+
+proofreadingAdapter must be the sole caller of E₂/NGCN.
+
+Any constitutional violation → J2 = 0, VETO, repulsive mass update.
+
+NGCN verdict decides: APPROVE, VETO, or FALLBACK.
+
+H must expose repulsive coupling.
+
+Don’t change the internals; just ensure that whatever H is already computing:
+
+𝐻
+(
+𝜏
+)
+=
+𝑐
+(
+𝑢
+𝑡
+)
++
+∥
+𝑟
+𝑡
+∥
+2
++
+𝜆
+Ω
++
+𝛾
+𝑅
+(
+𝜏
+)
+H(τ)=c(u
+t
+	​
+
+)+∥r
+t
+	​
+
+∥
+2
++λΩ+γR(τ)
+
+is surfaced clearly in BioVesicleOut.metrics.H along with:
+
+J1, J2
+
+vetoCount
+
+repulsiveMassApplied
+
+violatedInvariants[]
+
+4. BioVesicle Contracts (Keep Them Minimal and Rigid)
+
+For implementation, the contracts can be small and strict:
+
+BioVesicleIn must contain:
+
+id: string
+
+domain: "cube" | "semantic"
+
+payload: { ... } (domain-specific)
+
+capabilityId: AllowedCapability
+
+constitutionHash: string
+
+ringLevel: 0 | 1 | 2 | 3
+
+timestamp: number
+
+No optional weirdness. If any of these are missing or invalid, helicase fails closed.
+
+BioVesicleOut must contain:
+
+id: string (same as input)
+
+response: { moves?; text? } (depending on domain)
+
+metrics:
+
+J1: number
+
+J2: number
+
+H: number
+
+vetoCount: number
+
+loopsDetected: number
+
+repulsiveMassApplied: boolean
+
+constitutional:
+
+violatedInvariants: string[]
+
+fallbackMode: boolean
+
+worm? (for later DSMemN wiring):
+
+contentHash?: string
+
+receiptId?: string
+
+Nothing else. No transport-layer noise, no infra metadata.
+
+5. Telomerase: Stay Local for Now
+
+For Phase 12B:
+
+telomeraseAdapter must not call DSMetaN, CVTPR, or any external DSMemN.
+
+It may:
+
+call the existing local WORM store you already have, or
+
+just compute a contentHash and stash it in BioVesicleOut.worm as a stub.
+
+The only requirement is:
+
+Every episode has the option to be written immutably later, but we do not wake up a distributed system here.
+
+6. Cost & Safety Guardrails
+
+While implementing Phase 12B:
+
+No new servers
+Do not add new listeners, ports, or background loops.
+
+No new migrations
+Don’t touch the DB schema; reuse existing tables if you log anything.
+
+No extra network calls
+Do not hit DSMetaN, CSN1, CSN2, or any other node. All harness logic must be in-process.
+
+No deviation from Phase 12 invariants
+Layer −1, Layer 0, Layer 1, Layer 2 stay exactly as they are; you only wrap them.
+
+7. Minimal Sanity Tests (No Heavy Framework Needed)
+
+After implementing, run lightweight, purely local harness tests:
+
+Semantic “hello” test
+
+BioVesicleIn with domain "semantic", capability in allowed set, valid hash.
+
+Expect:
+
+J1 > 0
+
+J2 > 0
+
+violatedInvariants empty
+
+nonzero H
+
+Deliberate constitutional violation
+
+Pass a capabilityId that is not in the allowed 7.
+
+Expect:
+
+harness to reject in helicase
+
+no E₁/E₂/NGCN called
+
+violatedInvariants set appropriately
+
+response in fallback / refusal mode.
+
+Loop / repulsive sanity
+
+(Even trivially) run two trajectories that obviously repeat.
+
+Confirm:
+
+vetoCount increments
+
+repulsiveMassApplied = true
+
+H increases on repeated bad paths.
+
+All of this can be done without spinning up infra.
+
+If the agent follows those constraints, Phase 12B will:
+
+give BioLLM a coherent, constitutional episode lifecycle,
+
+keep all the heavy mesh and cost-bearing systems asleep,
+
+and avoid entangling Neuro-CVTPR with network transport before we’re ready.
+
+That’s exactly what we want at this stage.

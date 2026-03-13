@@ -1,0 +1,153 @@
+~/workspace$ # Should return 200 + JSON with evidence fields (voteRatio, state_hash, perChar telemetry)
+curl -s -X POST localhost:5000/api/cube/ensemble-decode \
+  -H "Content-Type: application/json" \
+  -d '{"text":"hello"}' | jq '.'
+
+# Should return a journey array of steps with distance + voteRatio trending upward
+curl -s -X POST localhost:5000/api/cube/ensemble-journey \
+  -H "Content-Type: application/json" \
+  -d '{"text":"hello"}' | jq '.steps[0,4,24,25] | {step: .step, d: .distance, vote: .voteRatio, out: .decodedOutput}'
+{
+  "targetText": "hello",
+  "movesFromTarget": 0,
+  "decodedOutput": "hello",
+  "expressionRate": 1,
+  "totalVoteStrength": 30.5,
+  "maxPossibleVotes": 30.5,
+  "voteRatio": 1,
+  "evidence": {
+    "stateHash": "42c9175d9fbc6001",
+    "movesApplied": [],
+    "moveCount": 0,
+    "distanceMetrics": {
+      "manhattan": 0,
+      "orientationPenalty": 0,
+      "positionErrors": 0,
+      "totalWeighted": 0
+    },
+    "decoderTelemetry": {
+      "targetText": "hello",
+      "outputText": "hello",
+      "characterProbes": [
+        {
+          "char": "h",
+          "charIndex": 0,
+          "aligned": true,
+          "voteStrength": 1,
+          "activeProbes": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "probeMatches": 8,
+          "totalProbes": 8
+        },
+        {
+          "char": "e",
+          "charIndex": 1,
+          "aligned": true,
+          "voteStrength": 1,
+          "activeProbes": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "probeMatches": 8,
+          "totalProbes": 8
+        },
+        {
+          "char": "l",
+          "charIndex": 2,
+          "aligned": true,
+          "voteStrength": 1,
+          "activeProbes": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "probeMatches": 8,
+          "totalProbes": 8
+        },
+        {
+          "char": "l",
+          "charIndex": 3,
+          "aligned": true,
+          "voteStrength": 1,
+          "activeProbes": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "probeMatches": 8,
+          "totalProbes": 8
+        },
+        {
+          "char": "o",
+          "charIndex": 4,
+          "aligned": true,
+          "voteStrength": 1,
+          "activeProbes": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "probeMatches": 8,
+          "totalProbes": 8
+        }
+      ],
+      "expressionRate": 1,
+      "atpCost": 5
+    },
+    "timestamp": 1769072871800
+  }
+}
+{
+  "step": null,
+  "d": null,
+  "vote": null,
+  "out": null
+}
+{
+  "step": null,
+  "d": null,
+  "vote": null,
+  "out": null
+}
+{
+  "step": null,
+  "d": null,
+  "vote": null,
+  "out": null
+}
+{
+  "step": null,
+  "d": null,
+  "vote": null,
+  "out": null
+}
+~/workspace$ 

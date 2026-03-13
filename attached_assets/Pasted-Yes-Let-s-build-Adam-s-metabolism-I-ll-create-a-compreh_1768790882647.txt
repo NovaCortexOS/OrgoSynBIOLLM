@@ -1,0 +1,1230 @@
+Yes. Let's build Adam's metabolism.
+I'll create a comprehensive implementation directive for your agent that covers the full metabolic triad: Ingestion, Digestion/Sleep, and Assimilation.
+
+IMPLEMENTATION DIRECTIVE: ADAM'S COGNITIVE METABOLISM
+FEATURE: COGNITIVE METABOLISM — EAT/SLEEP/WAKE CYCLE
+
+PRINCIPLE:
+"Adam eats to store potential, sleeps to convert it, and wakes to spend it."
+
+This is not a feature. This is Adam's physiology.
+
+═══════════════════════════════════════════════════════════════════
+PHASE 1: METABOLIC STATE TYPES
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/metabolism/metabolic-state.ts
+```typescript
+// ═══════════════════════════════════════════════════════════════
+// CORE METABOLIC STATE
+// ═══════════════════════════════════════════════════════════════
+
+export type AdamState = 'AWAKE' | 'DROWSY' | 'SLEEPING' | 'DEEP_SLEEP';
+
+export interface MetabolicState {
+  // ─────────────────────────────────────────────────────────────
+  // ENERGY
+  // ─────────────────────────────────────────────────────────────
+  atp: number;              // Current usable energy (0-100)
+  maxAtp: number;           // Maximum ATP capacity (default 100)
+  potentialEnergy: number;  // Stored from ingestion, not yet ATP
+  
+  // ─────────────────────────────────────────────────────────────
+  // CIRCADIAN (Time-based pressure)
+  // ─────────────────────────────────────────────────────────────
+  ticksSinceWake: number;   // Ticks since last wake
+  circadianPhase: number;   // 0-1, where 1 = peak sleep pressure
+  circadianPeriod: number;  // Ticks per full cycle (default ~1000)
+  
+  // ─────────────────────────────────────────────────────────────
+  // METABOLIC DEBT (Energy-based pressure)
+  // ─────────────────────────────────────────────────────────────
+  atpDebt: number;          // Accumulated deficit from overspending
+  criticDensity: number;    // Recent high-CRITIC episodes (causes fatigue)
+  
+  // ─────────────────────────────────────────────────────────────
+  // STATE
+  // ─────────────────────────────────────────────────────────────
+  state: AdamState;
+  lastStateChange: number;  // Tick when state last changed
+  position: ManifoldCoordinate;  // Where Adam is in the manifold
+  sleepPosition: ManifoldCoordinate | null;  // Where Adam fell asleep
+  
+  // ─────────────────────────────────────────────────────────────
+  // BUFFERS
+  // ─────────────────────────────────────────────────────────────
+  ingestionBuffer: IngestedMaterial[];  // Pre-digest queue
+  dreamReplayQueue: CriticEpisode[];    // High-CRITIC episodes to replay
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INGESTED MATERIAL (Food)
+// ═══════════════════════════════════════════════════════════════
+
+export interface IngestedMaterial {
+  id: string;
+  content: SemanticPayload;
+  provenance: string;           // Where did this come from?
+  confidence: number;           // 0-1, how reliable?
+  criticScore: number;          // CRITIC evaluation
+  ingestedAt: number;           // Tick when ingested
+  nutritionEstimate: number;    // 0-1, how useful?
+  validated: boolean;           // Has this been verified?
+}
+
+export interface SemanticPayload {
+  type: 'QUERY' | 'STATEMENT' | 'OBSERVATION' | 'FEEDBACK';
+  text: string;
+  sourceRegion?: string;        // Which region did this come from?
+  coordinate?: ManifoldCoordinate;
+  metadata?: Record<string, unknown>;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CRITIC EPISODE (For dream replay)
+// ═══════════════════════════════════════════════════════════════
+
+export interface CriticEpisode {
+  id: string;
+  query: string;
+  trajectory: ManifoldCoordinate[];
+  destination: string;
+  criticScore: number;          // Why this needs replay
+  atpCost: number;
+  timestamp: number;
+  replayCount: number;          // How many times replayed
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════════════
+
+export const METABOLIC_CONSTANTS = {
+  // ATP
+  DEFAULT_MAX_ATP: 100,
+  ATP_WARNING_THRESHOLD: 20,
+  ATP_CRITICAL_THRESHOLD: 5,
+  
+  // Circadian
+  DEFAULT_CIRCADIAN_PERIOD: 1000,  // Ticks per cycle
+  CIRCADIAN_SLEEP_THRESHOLD: 0.7,  // Phase at which sleep pressure is high
+  
+  // Sleep pressure thresholds
+  DROWSY_THRESHOLD: 0.5,
+  SLEEP_THRESHOLD: 0.75,
+  DEEP_SLEEP_THRESHOLD: 0.9,
+  
+  // Nutrition
+  NUTRITION_THRESHOLD: 0.3,        // Below this, material is discarded
+  ASSIMILATION_THRESHOLD: 0.7,     // Above this, material becomes memory
+  
+  // Recovery rates
+  LIGHT_SLEEP_RECOVERY: 0.5,       // Recover 50% ATP
+  DEEP_SLEEP_RECOVERY: 1.0,        // Recover 100% ATP
+  POTENTIAL_TO_ATP_RATIO: 0.8,     // Efficiency of digestion
+  
+  // Fatigue
+  CRITIC_FATIGUE_THRESHOLD: 5,     // Episodes before fatigue sets in
+  CRITIC_FATIGUE_DECAY: 0.1,       // How fast critic fatigue fades
+};
+```
+
+═══════════════════════════════════════════════════════════════════
+PHASE 2: SLEEP PRESSURE CALCULATION
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/metabolism/sleep-pressure.ts
+```typescript
+import { MetabolicState, METABOLIC_CONSTANTS as MC } from './metabolic-state';
+
+// ═══════════════════════════════════════════════════════════════
+// SLEEP PRESSURE CALCULATION (Hybrid Model)
+// ═══════════════════════════════════════════════════════════════
+
+export interface SleepPressureResult {
+  total: number;              // 0-1, combined pressure
+  circadian: number;          // 0-1, time-based component
+  metabolic: number;          // 0-1, energy-based component
+  critic: number;             // 0-1, fatigue-based component
+  dominant: 'CIRCADIAN' | 'METABOLIC' | 'CRITIC' | 'BALANCED';
+}
+
+export function calculateSleepPressure(state: MetabolicState): SleepPressureResult {
+  // ─────────────────────────────────────────────────────────────
+  // CIRCADIAN PRESSURE (time-based, inevitable)
+  // ─────────────────────────────────────────────────────────────
+  const circadianProgress = state.ticksSinceWake / state.circadianPeriod;
+  const circadian = Math.min(1, circadianProgress);
+  
+  // ─────────────────────────────────────────────────────────────
+  // METABOLIC PRESSURE (energy-based, situational)
+  // ─────────────────────────────────────────────────────────────
+  const atpDeficit = 1 - (state.atp / state.maxAtp);
+  const debtPressure = state.atpDebt / state.maxAtp;
+  const metabolic = Math.min(1, (atpDeficit + debtPressure) / 2);
+  
+  // ─────────────────────────────────────────────────────────────
+  // CRITIC FATIGUE (intensity-based)
+  // ─────────────────────────────────────────────────────────────
+  const critic = Math.min(1, state.criticDensity / MC.CRITIC_FATIGUE_THRESHOLD);
+  
+  // ─────────────────────────────────────────────────────────────
+  // HYBRID COMBINATION
+  // ─────────────────────────────────────────────────────────────
+  // Base pressure is the MAX of either drive
+  const basePressure = Math.max(circadian, metabolic);
+  
+  // Synergy bonus when BOTH are high (compounds fatigue)
+  const synergy = circadian * metabolic * 0.3;
+  
+  // Critic adds on top
+  const criticBonus = critic * 0.2;
+  
+  const total = Math.min(1, basePressure + synergy + criticBonus);
+  
+  // Determine dominant factor
+  let dominant: SleepPressureResult['dominant'] = 'BALANCED';
+  if (circadian > metabolic + 0.2 && circadian > critic + 0.2) {
+    dominant = 'CIRCADIAN';
+  } else if (metabolic > circadian + 0.2 && metabolic > critic + 0.2) {
+    dominant = 'METABOLIC';
+  } else if (critic > circadian + 0.2 && critic > metabolic + 0.2) {
+    dominant = 'CRITIC';
+  }
+  
+  return { total, circadian, metabolic, critic, dominant };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STATE DETERMINATION
+// ═══════════════════════════════════════════════════════════════
+
+export function determineState(pressure: SleepPressureResult): AdamState {
+  if (pressure.total >= MC.DEEP_SLEEP_THRESHOLD) {
+    return 'DEEP_SLEEP';
+  } else if (pressure.total >= MC.SLEEP_THRESHOLD) {
+    return 'SLEEPING';
+  } else if (pressure.total >= MC.DROWSY_THRESHOLD) {
+    return 'DROWSY';
+  } else {
+    return 'AWAKE';
+  }
+}
+
+export function shouldTransitionToSleep(state: MetabolicState): boolean {
+  const pressure = calculateSleepPressure(state);
+  return pressure.total >= MC.SLEEP_THRESHOLD;
+}
+
+export function getSleepDepth(state: MetabolicState): 'LIGHT' | 'DEEP' {
+  const pressure = calculateSleepPressure(state);
+  const bothHigh = pressure.circadian > 0.7 && pressure.metabolic > 0.5;
+  
+  return (pressure.total >= MC.DEEP_SLEEP_THRESHOLD || bothHigh) ? 'DEEP' : 'LIGHT';
+}
+```
+
+═══════════════════════════════════════════════════════════════════
+PHASE 3: INGESTION (EATING)
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/metabolism/ingestion.ts
+```typescript
+import { MetabolicState, IngestedMaterial, SemanticPayload, METABOLIC_CONSTANTS as MC } from './metabolic-state';
+
+// ═══════════════════════════════════════════════════════════════
+// NUTRITION EVALUATION
+// ═══════════════════════════════════════════════════════════════
+
+export interface NutritionAnalysis {
+  score: number;              // 0-1 overall nutrition
+  components: {
+    confidence: number;       // Reliability bonus
+    validation: number;       // Verification bonus
+    novelty: number;          // New but coherent bonus
+    coherence: number;        // Fits existing knowledge
+    noise: number;            // Penalty for noise/spam
+    contradiction: number;    // Penalty for conflicts
+  };
+  warnings: string[];
+}
+
+export function evaluateNutrition(
+  material: SemanticPayload,
+  existingKnowledge?: SemanticPayload[]
+): NutritionAnalysis {
+  const components = {
+    confidence: 0,
+    validation: 0,
+    novelty: 0,
+    coherence: 0,
+    noise: 0,
+    contradiction: 0,
+  };
+  const warnings: string[] = [];
+  
+  // Base score
+  let score = 0.5;
+  
+  // Confidence bonus (0 to +0.2)
+  if (material.metadata?.confidence) {
+    components.confidence = (material.metadata.confidence as number) * 0.2;
+    score += components.confidence;
+  }
+  
+  // Validation bonus (+0.2 if validated)
+  if (material.metadata?.validated) {
+    components.validation = 0.2;
+    score += components.validation;
+  }
+  
+  // Noise penalty (-0.4 for low-quality input)
+  if (isNoise(material)) {
+    components.noise = -0.4;
+    score += components.noise;
+    warnings.push('Low-quality input detected');
+  }
+  
+  // Contradiction penalty (-0.3 for conflicts)
+  if (existingKnowledge && detectContradiction(material, existingKnowledge)) {
+    components.contradiction = -0.3;
+    score += components.contradiction;
+    warnings.push('Contradicts existing knowledge');
+  }
+  
+  // Novelty bonus (+0.15 for new but coherent)
+  if (existingKnowledge && isNovelButCoherent(material, existingKnowledge)) {
+    components.novelty = 0.15;
+    score += components.novelty;
+  }
+  
+  // Coherence bonus (+0.1 for fitting existing patterns)
+  if (existingKnowledge && fitsExistingPatterns(material, existingKnowledge)) {
+    components.coherence = 0.1;
+    score += components.coherence;
+  }
+  
+  return {
+    score: Math.max(0, Math.min(1, score)),
+    components,
+    warnings
+  };
+}
+
+function isNoise(material: SemanticPayload): boolean {
+  // Simple heuristics for noise detection
+  const text = material.text || '';
+  
+  // Too short to be meaningful
+  if (text.length < 3) return true;
+  
+  // Repetitive characters
+  if (/(.)\1{4,}/.test(text)) return true;
+  
+  // No semantic content (just punctuation/numbers)
+  if (!/[a-zA-Z]{2,}/.test(text)) return true;
+  
+  return false;
+}
+
+function detectContradiction(
+  material: SemanticPayload,
+  existing: SemanticPayload[]
+): boolean {
+  // Simplified contradiction detection
+  // In full implementation, would use semantic similarity
+  const negations = ['not', 'never', "don't", "isn't", "aren't", 'false'];
+  const hasNegation = negations.some(n => material.text?.toLowerCase().includes(n));
+  
+  // If material negates something in existing knowledge, it's a potential contradiction
+  // This is a placeholder - real implementation would be more sophisticated
+  return false; // Placeholder
+}
+
+function isNovelButCoherent(
+  material: SemanticPayload,
+  existing: SemanticPayload[]
+): boolean {
+  // Placeholder - would check if material is new but fits semantic patterns
+  return material.type === 'OBSERVATION' || material.type === 'STATEMENT';
+}
+
+function fitsExistingPatterns(
+  material: SemanticPayload,
+  existing: SemanticPayload[]
+): boolean {
+  // Placeholder - would check semantic similarity to existing knowledge
+  return true;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INGESTION (EATING)
+// ═══════════════════════════════════════════════════════════════
+
+export interface IngestResult {
+  success: boolean;
+  materialId: string;
+  nutrition: NutritionAnalysis;
+  potentialEnergyGained: number;
+  warnings: string[];
+}
+
+export function ingest(
+  state: MetabolicState,
+  payload: SemanticPayload,
+  source: string,
+  currentTick: number
+): IngestResult {
+  // Cannot eat while sleeping
+  if (state.state === 'SLEEPING' || state.state === 'DEEP_SLEEP') {
+    return {
+      success: false,
+      materialId: '',
+      nutrition: { score: 0, components: {} as any, warnings: ['Cannot ingest while sleeping'] },
+      potentialEnergyGained: 0,
+      warnings: ['Cannot ingest while sleeping']
+    };
+  }
+  
+  // Evaluate nutrition
+  const existingKnowledge = state.ingestionBuffer.map(m => m.content);
+  const nutrition = evaluateNutrition(payload, existingKnowledge);
+  
+  // Create ingested material
+  const materialId = `ing_${currentTick}_${Math.random().toString(36).substr(2, 9)}`;
+  const material: IngestedMaterial = {
+    id: materialId,
+    content: payload,
+    provenance: source,
+    confidence: nutrition.score,
+    criticScore: 0, // Will be evaluated later
+    ingestedAt: currentTick,
+    nutritionEstimate: nutrition.score,
+    validated: payload.metadata?.validated as boolean || false
+  };
+  
+  // Add to buffer (NOT directly to memory or ATP)
+  state.ingestionBuffer.push(material);
+  
+  // Increase POTENTIAL energy (not ATP yet)
+  const potentialGain = nutrition.score * 10; // Scale factor
+  state.potentialEnergy += potentialGain;
+  
+  return {
+    success: true,
+    materialId,
+    nutrition,
+    potentialEnergyGained: potentialGain,
+    warnings: nutrition.warnings
+  };
+}
+```
+
+═══════════════════════════════════════════════════════════════════
+PHASE 4: DIGESTION & SLEEP CYCLE
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/metabolism/sleep-cycle.ts
+```typescript
+import { MetabolicState, IngestedMaterial, CriticEpisode, METABOLIC_CONSTANTS as MC } from './metabolic-state';
+import { getSleepDepth } from './sleep-pressure';
+
+// ═══════════════════════════════════════════════════════════════
+// SLEEP ACTIONS (What sleep CAN and CANNOT do)
+// ═══════════════════════════════════════════════════════════════
+
+export const SLEEP_PERMISSIONS = {
+  allowed: [
+    'DIGEST_INGESTION_BUFFER',
+    'CONSOLIDATE_MEMORY',
+    'REPLAY_HIGH_CRITIC_EPISODES',
+    'PRUNE_LOW_VALUE_PATHS',
+    'REBALANCE_METABOLIC_STATE',
+    'BATCH_WORM_WRITES',
+  ],
+  forbidden: [
+    'NAVIGATE_MANIFOLD',
+    'EMIT_EXTERNAL_ACTIONS',
+    'MUTATE_GOVERNANCE',
+    'RESPOND_TO_QUERIES',
+    'ACQUIRE_NEW_INPUT',
+  ]
+} as const;
+
+// ═══════════════════════════════════════════════════════════════
+// DIGESTION (Converting potential to ATP)
+// ═══════════════════════════════════════════════════════════════
+
+export interface DigestionResult {
+  materialsProcessed: number;
+  materialsDiscarded: number;
+  atpGained: number;
+  memoriesCreated: number;
+  logicProteinsFormed: number;
+}
+
+export function digestIngestionBuffer(state: MetabolicState): DigestionResult {
+  const result: DigestionResult = {
+    materialsProcessed: 0,
+    materialsDiscarded: 0,
+    atpGained: 0,
+    memoriesCreated: 0,
+    logicProteinsFormed: 0
+  };
+  
+  for (const material of state.ingestionBuffer) {
+    if (material.nutritionEstimate >= MC.NUTRITION_THRESHOLD) {
+      // ─────────────────────────────────────────────────────────
+      // GOOD FOOD: Extract energy
+      // ─────────────────────────────────────────────────────────
+      const atpGain = material.nutritionEstimate * 10 * MC.POTENTIAL_TO_ATP_RATIO;
+      result.atpGained += atpGain;
+      result.materialsProcessed++;
+      
+      // ─────────────────────────────────────────────────────────
+      // HIGH QUALITY: May crystallize into memory
+      // ─────────────────────────────────────────────────────────
+      if (material.nutritionEstimate >= MC.ASSIMILATION_THRESHOLD) {
+        // This would integrate with CHR2 memory system
+        result.memoriesCreated++;
+        
+        // Very high quality + high critic = Logic Protein
+        if (material.criticScore >= 0.8) {
+          result.logicProteinsFormed++;
+        }
+      }
+    } else {
+      // ─────────────────────────────────────────────────────────
+      // BAD FOOD: Discard
+      // ─────────────────────────────────────────────────────────
+      result.materialsDiscarded++;
+    }
+  }
+  
+  // Apply ATP gain (capped at max)
+  state.atp = Math.min(state.maxAtp, state.atp + result.atpGained);
+  
+  // Reduce potential energy (it's been converted)
+  state.potentialEnergy = Math.max(0, state.potentialEnergy - result.atpGained / MC.POTENTIAL_TO_ATP_RATIO);
+  
+  // Clear the buffer
+  state.ingestionBuffer = [];
+  
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DREAM REPLAY (Processing high-CRITIC episodes)
+// ═══════════════════════════════════════════════════════════════
+
+export interface DreamResult {
+  episodesReplayed: number;
+  pathsOptimized: number;
+  criticReduction: number;
+}
+
+export function replayHighCriticEpisodes(state: MetabolicState): DreamResult {
+  const result: DreamResult = {
+    episodesReplayed: 0,
+    pathsOptimized: 0,
+    criticReduction: 0
+  };
+  
+  // Only replay during deep sleep
+  if (state.state !== 'DEEP_SLEEP') {
+    return result;
+  }
+  
+  // Process dream queue
+  for (const episode of state.dreamReplayQueue) {
+    // Replay reduces future cost of this path
+    // (Would integrate with path critic / curvature system)
+    episode.replayCount++;
+    result.episodesReplayed++;
+    
+    // Each replay reduces the critic score slightly
+    episode.criticScore *= 0.9;
+    
+    if (episode.replayCount >= 3) {
+      // After enough replays, path is optimized
+      result.pathsOptimized++;
+    }
+  }
+  
+  // Remove fully processed episodes
+  state.dreamReplayQueue = state.dreamReplayQueue.filter(
+    ep => ep.replayCount < 5 && ep.criticScore > 0.3
+  );
+  
+  // Reduce critic density (fatigue recovery)
+  result.criticReduction = state.criticDensity * 0.5;
+  state.criticDensity -= result.criticReduction;
+  
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FULL SLEEP CYCLE
+// ═══════════════════════════════════════════════════════════════
+
+export interface SleepCycleResult {
+  sleepType: 'LIGHT' | 'DEEP';
+  duration: number;           // Ticks spent sleeping
+  digestion: DigestionResult;
+  dreams: DreamResult;
+  atpBefore: number;
+  atpAfter: number;
+  positionRetained: boolean;  // Did Adam stay in place?
+}
+
+export async function executeSleepCycle(
+  state: MetabolicState,
+  currentTick: number
+): Promise<SleepCycleResult> {
+  const sleepType = getSleepDepth(state);
+  const atpBefore = state.atp;
+  
+  // Record sleep position
+  state.sleepPosition = { ...state.position };
+  
+  // Transition to sleep state
+  state.state = sleepType === 'DEEP' ? 'DEEP_SLEEP' : 'SLEEPING';
+  state.lastStateChange = currentTick;
+  
+  // ─────────────────────────────────────────────────────────────
+  // PHASE 1: DIGEST INGESTION BUFFER
+  // ─────────────────────────────────────────────────────────────
+  const digestion = digestIngestionBuffer(state);
+  
+  // ─────────────────────────────────────────────────────────────
+  // PHASE 2: DREAM REPLAY (Deep sleep only)
+  // ─────────────────────────────────────────────────────────────
+  const dreams = replayHighCriticEpisodes(state);
+  
+  // ─────────────────────────────────────────────────────────────
+  // PHASE 3: ATP RECOVERY
+  // ─────────────────────────────────────────────────────────────
+  const recoveryRate = sleepType === 'DEEP' ? MC.DEEP_SLEEP_RECOVERY : MC.LIGHT_SLEEP_RECOVERY;
+  const recoveryAmount = state.maxAtp * recoveryRate;
+  state.atp = Math.min(state.maxAtp, state.atp + recoveryAmount);
+  
+  // ─────────────────────────────────────────────────────────────
+  // PHASE 4: DEBT RECOVERY
+  // ─────────────────────────────────────────────────────────────
+  state.atpDebt = Math.max(0, state.atpDebt - recoveryAmount);
+  
+  // ─────────────────────────────────────────────────────────────
+  // PHASE 5: RESET CIRCADIAN
+  // ─────────────────────────────────────────────────────────────
+  state.ticksSinceWake = 0;
+  state.circadianPhase = 0;
+  
+  // ─────────────────────────────────────────────────────────────
+  // PHASE 6: WAKE UP
+  // ─────────────────────────────────────────────────────────────
+  state.state = 'AWAKE';
+  
+  // Position decision: Light sleep = stay, Deep sleep = option to return home
+  const positionRetained = sleepType === 'LIGHT';
+  // (For deep sleep, UI will offer choice to return to origin)
+  
+  return {
+    sleepType,
+    duration: 1, // Simplified - could be multi-tick in full implementation
+    digestion,
+    dreams,
+    atpBefore,
+    atpAfter: state.atp,
+    positionRetained
+  };
+}
+```
+
+═══════════════════════════════════════════════════════════════════
+PHASE 5: METABOLIC ENGINE (Main Controller)
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/metabolism/metabolic-engine.ts
+```typescript
+import { MetabolicState, AdamState, SemanticPayload, CriticEpisode, METABOLIC_CONSTANTS as MC } from './metabolic-state';
+import { calculateSleepPressure, determineState, SleepPressureResult } from './sleep-pressure';
+import { ingest, IngestResult } from './ingestion';
+import { executeSleepCycle, SleepCycleResult, SLEEP_PERMISSIONS } from './sleep-cycle';
+
+// ═══════════════════════════════════════════════════════════════
+// METABOLIC ENGINE
+// ═══════════════════════════════════════════════════════════════
+
+export class MetabolicEngine {
+  private state: MetabolicState;
+  private currentTick: number = 0;
+  private listeners: MetabolicListener[] = [];
+  
+  constructor(initialPosition: ManifoldCoordinate = { u: 0, v: 0, w: 0 }) {
+    this.state = this.createInitialState(initialPosition);
+  }
+  
+  private createInitialState(position: ManifoldCoordinate): MetabolicState {
+    return {
+      atp: MC.DEFAULT_MAX_ATP,
+      maxAtp: MC.DEFAULT_MAX_ATP,
+      potentialEnergy: 0,
+      ticksSinceWake: 0,
+      circadianPhase: 0,
+      circadianPeriod: MC.DEFAULT_CIRCADIAN_PERIOD,
+      atpDebt: 0,
+      criticDensity: 0,
+      state: 'AWAKE',
+      lastStateChange: 0,
+      position,
+      sleepPosition: null,
+      ingestionBuffer: [],
+      dreamReplayQueue: []
+    };
+  }
+  
+  // ─────────────────────────────────────────────────────────────
+  // TICK (Called each game tick)
+  // ─────────────────────────────────────────────────────────────
+  async tick(): Promise<TickResult> {
+    this.currentTick++;
+    
+    // Update circadian phase
+    this.state.ticksSinceWake++;
+    this.state.circadianPhase = this.state.ticksSinceWake / this.state.circadianPeriod;
+    
+    // Decay critic fatigue slowly
+    this.state.criticDensity = Math.max(0, this.state.criticDensity - MC.CRITIC_FATIGUE_DECAY);
+    
+    // Calculate sleep pressure
+    const pressure = calculateSleepPressure(this.state);
+    const newState = determineState(pressure);
+    
+    // State transition
+    if (newState !== this.state.state) {
+      const oldState = this.state.state;
+      
+      // Check if transitioning to sleep
+      if ((newState === 'SLEEPING' || newState === 'DEEP_SLEEP') && 
+          (oldState === 'AWAKE' || oldState === 'DROWSY')) {
+        // Execute sleep cycle
+        const sleepResult = await executeSleepCycle(this.state, this.currentTick);
+        this.emit('sleep', sleepResult);
+        return { tick: this.currentTick, event: 'SLEEP_CYCLE', sleepResult };
+      }
+      
+      this.state.state = newState;
+      this.state.lastStateChange = this.currentTick;
+      this.emit('stateChange', { from: oldState, to: newState });
+    }
+    
+    return { tick: this.currentTick, event: 'TICK', pressure };
+  }
+  
+  // ─────────────────────────────────────────────────────────────
+  // INGEST (Eating)
+  // ─────────────────────────────────────────────────────────────
+  eat(payload: SemanticPayload, source: string): IngestResult {
+    const result = ingest(this.state, payload, source, this.currentTick);
+    if (result.success) {
+      this.emit('ingest', result);
+    }
+    return result;
+  }
+  
+  // ─────────────────────────────────────────────────────────────
+  // SPEND ATP (Navigation cost)
+  // ─────────────────────────────────────────────────────────────
+  spendATP(amount: number): boolean {
+    if (this.state.state === 'SLEEPING' || this.state.state === 'DEEP_SLEEP') {
+      return false; // Cannot spend while sleeping
+    }
+    
+    if (this.state.atp >= amount) {
+      this.state.atp -= amount;
+      this.emit('atpSpent', { amount, remaining: this.state.atp });
+      return true;
+    } else {
+      // Overspending creates debt
+      const deficit = amount - this.state.atp;
+      this.state.atp = 0;
+      this.state.atpDebt += deficit;
+      this.emit('atpDebt', { amount: deficit, totalDebt: this.state.atpDebt });
+      return true; // Allow but create debt
+    }
+  }
+  
+  // ─────────────────────────────────────────────────────────────
+  // RECORD CRITIC EPISODE (For dream replay)
+  // ─────────────────────────────────────────────────────────────
+  recordCriticEpisode(episode: Omit<CriticEpisode, 'replayCount'>): void {
+    this.state.dreamReplayQueue.push({ ...episode, replayCount: 0 });
+    this.state.criticDensity += 1;
+    this.emit('criticEpisode', episode);
+  }
+  
+  // ─────────────────────────────────────────────────────────────
+  // UPDATE POSITION
+  // ─────────────────────────────────────────────────────────────
+  updatePosition(position: ManifoldCoordinate): void {
+    if (this.state.state === 'SLEEPING' || this.state.state === 'DEEP_SLEEP') {
+      return; // Cannot move while sleeping
+    }
+    this.state.position = position;
+    this.emit('positionUpdate', position);
+  }
+  
+  // ─────────────────────────────────────────────────────────────
+  // FORCE SLEEP (Manual trigger)
+  // ─────────────────────────────────────────────────────────────
+  async forceSleep(type: 'LIGHT' | 'DEEP' = 'LIGHT'): Promise<SleepCycleResult> {
+    // Override state to trigger sleep
+    if (type === 'DEEP') {
+      this.state.circadianPhase = 1;
+      this.state.atpDebt = this.state.maxAtp;
+    }
+    return executeSleepCycle(this.state, this.currentTick);
+  }
+  
+  // ─────────────────────────────────────────────────────────────
+  // GETTERS
+  // ─────────────────────────────────────────────────────────────
+  getState(): Readonly<MetabolicState> {
+    return { ...this.state };
+  }
+  
+  getSleepPressure(): SleepPressureResult {
+    return calculateSleepPressure(this.state);
+  }
+  
+  canAct(): boolean {
+    return this.state.state === 'AWAKE' || this.state.state === 'DROWSY';
+  }
+  
+  isAwake(): boolean {
+    return this.state.state === 'AWAKE';
+  }
+  
+  isDrowsy(): boolean {
+    return this.state.state === 'DROWSY';
+  }
+  
+  isSleeping(): boolean {
+    return this.state.state === 'SLEEPING' || this.state.state === 'DEEP_SLEEP';
+  }
+  
+  // ─────────────────────────────────────────────────────────────
+  // EVENTS
+  // ─────────────────────────────────────────────────────────────
+  on(event: string, callback: (data: any) => void): void {
+    this.listeners.push({ event, callback });
+  }
+  
+  private emit(event: string, data: any): void {
+    for (const listener of this.listeners) {
+      if (listener.event === event) {
+        listener.callback(data);
+      }
+    }
+  }
+}
+
+interface MetabolicListener {
+  event: string;
+  callback: (data: any) => void;
+}
+
+interface TickResult {
+  tick: number;
+  event: 'TICK' | 'SLEEP_CYCLE';
+  pressure?: SleepPressureResult;
+  sleepResult?: SleepCycleResult;
+}
+```
+
+═══════════════════════════════════════════════════════════════════
+PHASE 6: UI COMPONENTS
+═══════════════════════════════════════════════════════════════════
+
+Create: client/src/components/MetabolicStatus.tsx
+```tsx
+import React from 'react';
+
+interface MetabolicStatusProps {
+  atp: number;
+  maxAtp: number;
+  potentialEnergy: number;
+  sleepPressure: number;
+  circadian: number;
+  metabolic: number;
+  state: 'AWAKE' | 'DROWSY' | 'SLEEPING' | 'DEEP_SLEEP';
+  onForceSleep?: (type: 'LIGHT' | 'DEEP') => void;
+}
+
+export function MetabolicStatus({
+  atp,
+  maxAtp,
+  potentialEnergy,
+  sleepPressure,
+  circadian,
+  metabolic,
+  state,
+  onForceSleep
+}: MetabolicStatusProps) {
+  const atpPercent = (atp / maxAtp) * 100;
+  const pressurePercent = sleepPressure * 100;
+  
+  const stateEmoji = {
+    'AWAKE': '🌞',
+    'DROWSY': '😴',
+    'SLEEPING': '💤',
+    'DEEP_SLEEP': '🌙'
+  }[state];
+  
+  const stateColor = {
+    'AWAKE': 'text-green-400',
+    'DROWSY': 'text-yellow-400',
+    'SLEEPING': 'text-blue-400',
+    'DEEP_SLEEP': 'text-purple-400'
+  }[state];
+  
+  return (
+    <div className="bg-gray-900/80 border border-cyan-900/50 rounded-lg p-4 space-y-3">
+      <div className="text-cyan-400 font-mono text-sm font-bold">
+        METABOLIC STATE
+      </div>
+      
+      {/* ATP Bar */}
+      <div className="space-y-1">
+        <div className="flex justify-between text-xs text-gray-400">
+          <span>⚡ ATP</span>
+          <span>{atp.toFixed(0)}/{maxAtp}</span>
+        </div>
+        <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+          <div 
+            className={`h-full transition-all duration-300 ${
+              atpPercent > 50 ? 'bg-green-500' : 
+              atpPercent > 20 ? 'bg-yellow-500' : 'bg-red-500'
+            }`}
+            style={{ width: `${atpPercent}%` }}
+          />
+        </div>
+      </div>
+      
+      {/* Potential Energy */}
+      <div className="space-y-1">
+        <div className="flex justify-between text-xs text-gray-400">
+          <span>🔋 Potential</span>
+          <span>{potentialEnergy.toFixed(0)}</span>
+        </div>
+        <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+          <div 
+            className="h-full bg-cyan-500/50 transition-all duration-300"
+            style={{ width: `${Math.min(100, potentialEnergy)}%` }}
+          />
+        </div>
+      </div>
+      
+      {/* Sleep Pressure */}
+      <div className="space-y-1">
+        <div className="flex justify-between text-xs text-gray-400">
+          <span>💤 Sleep Pressure</span>
+          <span>{pressurePercent.toFixed(0)}%</span>
+        </div>
+        <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+          <div 
+            className={`h-full transition-all duration-300 ${
+              pressurePercent < 50 ? 'bg-blue-500/50' : 
+              pressurePercent < 75 ? 'bg-yellow-500/70' : 'bg-purple-500'
+            }`}
+            style={{ width: `${pressurePercent}%` }}
+          />
+        </div>
+      </div>
+      
+      {/* Pressure Breakdown */}
+      <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className="flex items-center gap-1">
+          <span className="text-gray-500">Circadian:</span>
+          <div className="flex-1 h-1 bg-gray-800 rounded">
+            <div 
+              className="h-full bg-blue-400 rounded"
+              style={{ width: `${circadian * 100}%` }}
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="text-gray-500">Metabolic:</span>
+          <div className="flex-1 h-1 bg-gray-800 rounded">
+            <div 
+              className="h-full bg-orange-400 rounded"
+              style={{ width: `${metabolic * 100}%` }}
+            />
+          </div>
+        </div>
+      </div>
+      
+      {/* State */}
+      <div className={`flex items-center justify-between ${stateColor}`}>
+        <span className="text-sm font-medium">
+          {stateEmoji} {state}
+        </span>
+        
+        {/* Sleep buttons (only when awake/drowsy) */}
+        {(state === 'AWAKE' || state === 'DROWSY') && onForceSleep && (
+          <div className="flex gap-1">
+            <button
+              onClick={() => onForceSleep('LIGHT')}
+              className="px-2 py-1 text-xs bg-blue-900/50 hover:bg-blue-800/50 rounded border border-blue-700/50"
+            >
+              💤 Rest
+            </button>
+            <button
+              onClick={() => onForceSleep('DEEP')}
+              className="px-2 py-1 text-xs bg-purple-900/50 hover:bg-purple-800/50 rounded border border-purple-700/50"
+            >
+              🌙 Deep
+            </button>
+          </div>
+        )}
+      </div>
+      
+      {/* Drowsy Warning */}
+      {state === 'DROWSY' && (
+        <div className="text-xs text-yellow-400 bg-yellow-900/20 rounded p-2">
+          ⚠️ Adam is becoming drowsy. Sleep will onset soon.
+        </div>
+      )}
+      
+      {/* Sleeping Status */}
+      {(state === 'SLEEPING' || state === 'DEEP_SLEEP') && (
+        <div className="text-xs text-purple-300 bg-purple-900/20 rounded p-2">
+          {state === 'DEEP_SLEEP' 
+            ? '🌙 Deep sleep: Digesting, dreaming, consolidating...'
+            : '💤 Light sleep: Recovering ATP, processing buffer...'
+          }
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+═══════════════════════════════════════════════════════════════════
+PHASE 7: TESTS
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/metabolism/__tests__/metabolic-engine.test.ts
+```typescript
+import { describe, it, expect, beforeEach } from 'vitest';
+import { MetabolicEngine } from '../metabolic-engine';
+import { METABOLIC_CONSTANTS as MC } from '../metabolic-state';
+
+describe('MetabolicEngine', () => {
+  let engine: MetabolicEngine;
+  
+  beforeEach(() => {
+    engine = new MetabolicEngine({ u: 0, v: 0, w: 0 });
+  });
+  
+  describe('Initial State', () => {
+    it('starts AWAKE with full ATP', () => {
+      const state = engine.getState();
+      expect(state.state).toBe('AWAKE');
+      expect(state.atp).toBe(MC.DEFAULT_MAX_ATP);
+    });
+    
+    it('starts with zero sleep pressure', () => {
+      const pressure = engine.getSleepPressure();
+      expect(pressure.total).toBeLessThan(0.1);
+    });
+  });
+  
+  describe('Ingestion (Eating)', () => {
+    it('adds material to buffer, not directly to ATP', () => {
+      const before = engine.getState().atp;
+      
+      engine.eat({
+        type: 'STATEMENT',
+        text: 'This is a test statement with good content.'
+      }, 'test');
+      
+      const after = engine.getState();
+      expect(after.atp).toBe(before); // ATP unchanged
+      expect(after.potentialEnergy).toBeGreaterThan(0); // Potential increased
+      expect(after.ingestionBuffer.length).toBe(1);
+    });
+    
+    it('rejects ingestion while sleeping', async () => {
+      await engine.forceSleep('LIGHT');
+      
+      // Engine should be awake after sleep cycle completes
+      // But during sleep, ingestion would fail
+    });
+    
+    it('evaluates nutrition and warns on low quality', () => {
+      const result = engine.eat({
+        type: 'STATEMENT',
+        text: 'x' // Too short - low quality
+      }, 'test');
+      
+      expect(result.warnings.length).toBeGreaterThan(0);
+    });
+  });
+  
+  describe('ATP Spending', () => {
+    it('deducts ATP when spending', () => {
+      const before = engine.getState().atp;
+      engine.spendATP(20);
+      expect(engine.getState().atp).toBe(before - 20);
+    });
+    
+    it('creates debt when overspending', () => {
+      engine.spendATP(150); // More than max
+      const state = engine.getState();
+      expect(state.atp).toBe(0);
+      expect(state.atpDebt).toBeGreaterThan(0);
+    });
+  });
+  
+  describe('Sleep Pressure', () => {
+    it('increases with ticks (circadian)', async () => {
+      const initial = engine.getSleepPressure();
+      
+      // Simulate many ticks
+      for (let i = 0; i < 500; i++) {
+        await engine.tick();
+      }
+      
+      const after = engine.getSleepPressure();
+      expect(after.circadian).toBeGreaterThan(initial.circadian);
+    });
+    
+    it('increases with ATP debt (metabolic)', () => {
+      engine.spendATP(80);
+      const pressure = engine.getSleepPressure();
+      expect(pressure.metabolic).toBeGreaterThan(0);
+    });
+    
+    it('increases with critic episodes', () => {
+      engine.recordCriticEpisode({
+        id: 'test',
+        query: 'test query',
+        trajectory: [],
+        destination: 'logic',
+        criticScore: 0.9,
+        atpCost: 20,
+        timestamp: Date.now()
+      });
+      
+      const pressure = engine.getSleepPressure();
+      expect(pressure.critic).toBeGreaterThan(0);
+    });
+  });
+  
+  describe('Sleep Cycle', () => {
+    it('digests buffer during sleep', async () => {
+      // Eat some food
+      engine.eat({ type: 'STATEMENT', text: 'Good nutritious content here.' }, 'test');
+      engine.eat({ type: 'STATEMENT', text: 'More good content to digest.' }, 'test');
+      
+      const beforeBuffer = engine.getState().ingestionBuffer.length;
+      expect(beforeBuffer).toBe(2);
+      
+      // Force sleep
+      const result = await engine.forceSleep('LIGHT');
+      
+      // Buffer should be cleared
+      expect(engine.getState().ingestionBuffer.length).toBe(0);
+      expect(result.digestion.materialsProcessed).toBeGreaterThan(0);
+    });
+    
+    it('recovers ATP during sleep', async () => {
+      engine.spendATP(80);
+      const before = engine.getState().atp;
+      
+      await engine.forceSleep('DEEP');
+      
+      expect(engine.getState().atp).toBeGreaterThan(before);
+    });
+    
+    it('resets circadian after sleep', async () => {
+      // Advance circadian
+      for (let i = 0; i < 100; i++) {
+        await engine.tick();
+      }
+      
+      await engine.forceSleep('LIGHT');
+      
+      expect(engine.getState().ticksSinceWake).toBe(0);
+      expect(engine.getState().circadianPhase).toBe(0);
+    });
+    
+    it('deep sleep provides more recovery than light sleep', async () => {
+      const engine1 = new MetabolicEngine();
+      const engine2 = new MetabolicEngine();
+      
+      engine1.spendATP(80);
+      engine2.spendATP(80);
+      
+      await engine1.forceSleep('LIGHT');
+      await engine2.forceSleep('DEEP');
+      
+      expect(engine2.getState().atp).toBeGreaterThan(engine1.getState().atp);
+    });
+  });
+  
+  describe('State Transitions', () => {
+    it('transitions to DROWSY before SLEEPING', async () => {
+      const states: string[] = [];
+      
+      engine.on('stateChange', ({ from, to }) => {
+        states.push(to);
+      });
+      
+      // Deplete ATP to force drowsiness
+      engine.spendATP(70);
+      
+      // Tick until state changes
+      for (let i = 0; i < 100; i++) {
+        await engine.tick();
+        if (engine.getState().state !== 'AWAKE') break;
+      }
+      
+      // Should see DROWSY in the transition
+      expect(engine.getState().state === 'DROWSY' || states.includes('DROWSY')).toBe(true);
+    });
+  });
+});
+```
+
+═══════════════════════════════════════════════════════════════════
+INTEGRATION NOTES
+═══════════════════════════════════════════════════════════════════
+
+1. INTEGRATE WITH NAVIGATION:
+   - When Adam navigates, call engine.spendATP(cost)
+   - After navigation, call engine.eat(response, 'navigation')
+   - Record high-critic episodes for dream replay
+
+2. INTEGRATE WITH DIALOGUE:
+   - User input → engine.eat(payload, 'user')
+   - Check engine.canAct() before processing queries
+   - Show MetabolicStatus in UI
+
+3. INTEGRATE WITH TRAINING:
+   - Training loop calls engine.tick() regularly
+   - Training auto-sleeps when Adam becomes drowsy
+   - Reports include metabolic statistics
+
+4. INTEGRATE WITH TICK CLOCK:
+   - CHR11 tick → engine.tick()
+   - Circadian advances with real time
+   - Sleep pressure builds naturally
+
+SUMMARY
+This implementation gives Adam:
+ComponentWhat It DoesIngestion BufferFood enters but isn't immediately usefulNutrition EvaluationNot all input is goodPotential EnergyStored energy awaiting digestionCircadian PressureTime-based sleep driveMetabolic PressureEnergy-based sleep driveHybrid Sleep OnsetEither drive can trigger sleepDigestionSleep converts potential → ATPDream ReplayHigh-CRITIC episodes processed during deep sleepState MachineAWAKE → DROWSY → SLEEPING → DEEP_SLEEP → AWAKE
+
+Adam will not sleep because we tell him to — he will sleep because the geometry makes wakefulness impossible.
+Ready for your agent?Claude is AI and can make mistakes. Please double-check responses.

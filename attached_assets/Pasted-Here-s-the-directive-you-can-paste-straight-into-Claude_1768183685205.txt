@@ -1,0 +1,398 @@
+Here’s the directive you can paste straight into Claude / the Replit Agent.
+
+Title
+
+A2A Query Expansion Layer for BioLLM / Babel Retrieval
+
+Scope
+
+Implement an Agent-to-Agent (A2A) query expansion pipeline that sits before selectTemplateByProjection(...) in the BioLLM/Babel retrieval path. The goal is to enrich natural-language queries with corpus-derived technical keywords, improving semantic matching without overpowering the CRITIC scoring and weight system that is already calibrated.
+
+This is a pre-processing layer, not a replacement of the existing Babel or CRITIC logic.
+
+High-Level Goals
+
+Improve retrieval for questions like:
+
+“How do GANs work?”
+
+“What is the chain rule?”
+
+Keep the system:
+
+Corpus-aware (expansion terms come from the corpus)
+
+Minimal (3–5 high-signal terms)
+
+Safe (skip expansion when base similarity is already high)
+
+Learnable (expansion success/failure is visible to CRITIC)
+
+Directory & File Structure
+
+Create/ensure the following structure under server/biollm/agents:
+
+server/
+  biollm/
+    agents/
+      interface-agent.ts
+      expansion-agent.ts
+      confidence-gate-agent.ts
+      babel-agent.ts          // wrapper around existing Babel projection
+      retrieval-agent.ts      // wrapper around selectTemplateByProjection
+      critic-feedback-agent.ts
+
+
+If babel-agent / retrieval-agent are already implicit in existing code, they can be thin wrappers over the existing functions to keep the pipeline explicit.
+
+Data Contracts
+
+Use a simple, explicit set of TypeScript interfaces to wire agents.
+
+// Basic query units
+export interface RawQuery {
+  text: string;
+  timestamp: number;
+}
+
+export interface CleanedQuery {
+  text: string;          // cleaned natural language
+  domainHint?: string;   // e.g. 'ml', 'calculus', 'optimization'
+  tokens: string[];      // extracted key tokens
+}
+
+export interface ExpandedQuery {
+  original: string;      // original cleaned query
+  expanded: string;      // original + appended keywords
+  expansionTerms: string[];
+  applied: boolean;      // true if expansion was actually used
+}
+
+// Projection / retrieval
+export interface BabelProjection {
+  coordinate: string;    // Babel coordinate / template id
+  similarity: number;    // similarity score in [0, 1]
+}
+
+export interface RetrievedTemplate {
+  coordinate: string;
+  similarity: number;
+  templateText: string;
+}
+
+// CRITIC scoring
+export interface CriticEvaluation {
+  score: number;         // 0–1
+  rationale?: string;
+}
+
+// Expansion feedback record
+export interface ExpansionFeedback {
+  query: CleanedQuery;
+  expanded: ExpandedQuery;
+  projection: BabelProjection;
+  critic: CriticEvaluation;
+}
+
+Agent Responsibilities
+1. interface-agent.ts
+
+Responsibility: Clean up the raw user query and extract salient tokens + domain hints.
+
+Key functions:
+
+export class InterfaceAgent {
+  clean(raw: RawQuery): CleanedQuery {
+    // - Lowercase
+    // - Strip obvious filler/stopwords ("please", "can you", etc.)
+    // - Extract candidate tokens: ['gan', 'generative', 'chain rule', 'backprop', 'loss', ...]
+    // - Optionally infer domainHint: 'ml', 'calculus', 'optimization', etc.
+  }
+}
+
+
+This agent does not expand. It only normalizes and tokenizes.
+
+2. expansion-agent.ts
+
+Responsibility: Corpus-aware query expansion. Derive 3–5 high-signal keywords for the query from the existing corpus of templates, not from a hard-coded global map alone.
+
+Core algorithm:
+
+For each key token in CleanedQuery.tokens:
+
+Find templates that contain that token (n-gram / substring search is acceptable).
+
+Within those templates, collect co-occurring terms (words/phrases).
+
+Score potential expansion terms per token using a simple heuristic:
+
+Frequency in matched templates
+
+Optional: tf-idf style weighting to reduce generic terms.
+
+Rank candidates and select the top 3–5 unique terms.
+
+Construct ExpandedQuery as:
+
+expanded = cleaned.text + " " + expansionTerms.join(" ")
+
+API:
+
+export class ExpansionAgent {
+  constructor(private readonly corpusIndex: CorpusIndex) {}
+  
+  expand(cleaned: CleanedQuery): ExpandedQuery {
+    // Use CleanedQuery.tokens and corpusIndex to derive expansionTerms
+    // Enforce small, high-signal set (3–5 terms)
+  }
+}
+
+
+CorpusIndex can be a simple helper that exposes:
+
+export interface CorpusIndex {
+  // Return all templates (or ids) containing the token
+  findTemplatesByToken(token: string): TemplateInfo[];
+}
+
+export interface TemplateInfo {
+  id: string;
+  text: string;
+}
+
+
+You can initially seed the ExpansionAgent with a small, explicit starter map (GAN, chain rule, backprop, loss, convolution, ReLU) but it should always also consult the corpus. Think: static map = bootstrap; corpus = source of truth.
+
+3. confidence-gate-agent.ts
+
+Responsibility: Decide whether to apply expansion or not based on initial semantic similarity.
+
+Mechanism:
+
+Compute base similarity between the cleaned query and the corpus using existing projection / similarity machinery.
+
+If similarity ≥ BASE_SIMILARITY_THRESHOLD (e.g. 0.70), skip expansion (use the cleaned query directly).
+
+If similarity < threshold, pass cleaned query to ExpansionAgent, return expanded query.
+
+API:
+
+const BASE_SIMILARITY_THRESHOLD = 0.70;
+
+export class ConfidenceGateAgent {
+  constructor(
+    private readonly expansionAgent: ExpansionAgent,
+    private readonly babelAgent: BabelAgentPreview // see below
+  ) {}
+  
+  async apply(cleaned: CleanedQuery): Promise<ExpandedQuery> {
+    const previewProjection = await this.babelAgent.preview(cleaned.text);
+    
+    if (previewProjection.similarity >= BASE_SIMILARITY_THRESHOLD) {
+      return {
+        original: cleaned.text,
+        expanded: cleaned.text,
+        expansionTerms: [],
+        applied: false
+      };
+    }
+    
+    const expanded = this.expansionAgent.expand(cleaned);
+    expanded.applied = true;
+    return expanded;
+  }
+}
+
+
+BabelAgentPreview is a lightweight call to the existing Babel projection that returns a non-binding projection + similarity purely for gating.
+
+4. babel-agent.ts
+
+Responsibility: Encapsulate Babel coordinate projection. This should wrap whatever currently does selectTemplateByProjection(query, ...).
+
+API:
+
+export class BabelAgent {
+  async project(queryText: string): Promise<BabelProjection> {
+    // Use existing projection logic
+    // Return coordinate + similarity
+  }
+
+  async preview(queryText: string): Promise<BabelProjection> {
+    // Same as project(), but used by ConfidenceGateAgent
+    // If needed, this can use a cheaper path, but it may be identical initially.
+  }
+}
+
+5. retrieval-agent.ts
+
+Responsibility: Given a BabelProjection, fetch the corresponding template text and metadata.
+
+API:
+
+export class RetrievalAgent {
+  constructor(private readonly corpusIndex: CorpusIndex) {}
+  
+  retrieve(projection: BabelProjection): RetrievedTemplate {
+    // Use projection.coordinate to fetch template from corpusIndex
+  }
+}
+
+6. critic-feedback-agent.ts
+
+Responsibility: Integrate CRITIC scoring with expansion feedback. Existing CRITIC logic (weight deltas, decay, thresholds) is not to be altered, only extended with expansion telemetry.
+
+Data flow:
+
+Receive:
+
+ExpandedQuery (with applied: boolean)
+
+BabelProjection
+
+RetrievedTemplate
+
+CriticEvaluation
+
+Record:
+
+If applied === true, log an ExpansionFeedback record to a JSON file, e.g. data/feedback/expansion_history.json.
+
+This log is later analyzable to refine expansion (optional future step).
+
+API:
+
+export class CriticFeedbackAgent {
+  constructor(/* existing weight manager + file paths */) {}
+
+  applyFeedback(
+    template: RetrievedTemplate,
+    critic: CriticEvaluation,
+    expansion: ExpandedQuery
+  ): void {
+    // 1. Call existing critic weight-adjustment logic (already implemented).
+    // 2. If expansion.applied, append ExpansionFeedback to history file.
+  }
+}
+
+
+No changes to constants like MAX_WEIGHT, WEIGHT_DELTA, etc., unless explicitly requested. They are already calibrated.
+
+End-to-End Pipeline (New Flow)
+
+Replace the previous direct call to selectTemplateByProjection(userQuery, ...) with the following pipeline:
+
+// 1. Wrap user input
+const raw: RawQuery = { text: userInput, timestamp: Date.now() };
+
+// 2. Interface Agent (cleaning + tokenization)
+const cleaned = interfaceAgent.clean(raw);
+
+// 3. Confidence Gate + Expansion
+const expanded = await confidenceGateAgent.apply(cleaned);
+
+// 4. Babel projection using expanded.expanded
+const projection = await babelAgent.project(expanded.expanded);
+
+// 5. Retrieve template
+const template = retrievalAgent.retrieve(projection);
+
+// 6. Generate response from template (existing logic)
+const responseText = renderTemplate(template, /* existing args */);
+
+// 7. CRITIC evaluation
+const critic = criticAgent.evaluate(responseText, /* context */);
+
+// 8. Feedback (weights + expansion telemetry)
+criticFeedbackAgent.applyFeedback(template, critic, expanded);
+
+Test Protocol
+
+Implement tests (manual or automated) against this pipeline:
+
+Phase 1 – Sanity & Determinism
+
+Determinism test (no expansion relevance needed):
+
+Query 1: "What is backpropagation?"
+
+Query 2: "What is backpropagation?"
+
+Expect:
+
+Identical Babel coordinates
+
+Identical template
+
+Identical response text
+
+This verifies that the expanded pipeline preserves determinism for identical inputs.
+
+Phase 2 – Query Expansion Efficacy
+
+GAN Test
+
+Input: "How do GANs work?"
+
+Observe internally:
+
+CleanedQuery tokens include "gan" / "generative adversarial" if present.
+
+ConfidenceGateAgent should apply expansion (similarity should be low before expansion).
+
+ExpandedQuery.expanded should look similar to:
+
+"How do GANs work? GAN generative adversarial network discriminator generator synthetic"
+
+Projection should resolve to a template containing discriminator/generator GAN content.
+
+Chain Rule Test
+
+Input: "What is the chain rule?"
+
+Expected expansion to inject terms like:
+
+"chain rule derivative calculus gradient partial"
+
+Projection should resolve to a calculus/derivative/chain-rule template, not a random unrelated template.
+
+High-similarity test (no expansion):
+
+Input: some query that already matches a template well (e.g. very technical phrasing).
+
+Expect:
+
+Base similarity ≥ 0.70
+
+ExpandedQuery.applied === false
+
+expanded.expanded === cleaned.text (no terms appended)
+
+Design Constraints & Guardrails
+
+Do not let expansion dominate semantics
+Expansion must assist semantic matching, not hijack it. Keep expansion term count low (3–5) and maintain existing weight caps (e.g. max weight = 1.2).
+
+Keep corpus as the primary source of truth
+Any static keyword map is only a bootstrap. The long-term goal is that the ExpansionAgent derives terms purely from actual template co-occurrence.
+
+Avoid overfitting to one domain
+The ExpansionAgent should respect domainHint (ml vs calculus vs other). Only expand with corpus terms relevant to that domain.
+
+Log, don’t overcomplicate
+For now, ExpansionFeedback is just appended to JSON. No online learning loop yet. That can be added later once the telemetry is stable.
+
+This directive defines:
+
+The A2A agent layer
+
+The contracts between agents
+
+The exact integration point before Babel projection
+
+The test suite needed to confirm correct behavior
+
+You can now hand this to Claude and the Replit Agent as the implementation blueprint.
+
+ChatGPT can make mistakes. Check important info.

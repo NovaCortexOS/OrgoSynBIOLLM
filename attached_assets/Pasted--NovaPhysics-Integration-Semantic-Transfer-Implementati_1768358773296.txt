@@ -1,0 +1,1394 @@
+: NovaPhysics Integration + Semantic Transfer
+
+Implementation Directive
+═══════════════════════════════════════════════════════════════════════
+PHASE 9: NOVAPHYSICS + SEMANTIC DOMAIN
+COMPLETE IMPLEMENTATION DIRECTIVE
+═══════════════════════════════════════════════════════════════════════
+
+OBJECTIVE:
+  1. Implement Metabolic Cost Function H
+  2. Implement Resistance Tensor
+  3. Couple H to NSG protein fitness
+  4. Implement Semantic Eᵢ for language domain
+  5. Implement approximate trigger matching
+  6. Prove domain-agnostic architecture
+
+SCOPE:
+  - NovaPhysics substrate layer
+  - Enhanced NSG with metabolic tracking
+  - Semantic domain parallel to cube domain
+  - All existing Phase 8 logic preserved
+
+═══════════════════════════════════════════════════════════════════════
+PART A: NOVAPHYSICS SUBSTRATE
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/core/novaphysics/types.ts
+───────────────────────────────────────────────────────────────────────
+
+/**
+ * NovaPhysics Type Definitions
+ */
+
+// Energy unit (ATP analog)
+export type Energy = number;
+
+// Timestamp (monotonic)
+export type Timestamp = number;
+
+// State representation
+export interface State {
+  value: number;
+  vector?: number[];
+  timestamp: Timestamp;
+}
+
+// Cognitive operation
+export interface CognitiveOperation {
+  type: string;
+  flops: number;
+  bytes: number;
+  messages: number;
+  stateChanges: number;
+  duration: number;
+}
+
+// Resistance signal
+export interface ResistanceSignal {
+  predicted: number;
+  actual: number;
+  error: number;
+  errorSquared: number;
+}
+
+// Resistance tensor (multi-dimensional pushback)
+export interface ResistanceTensor {
+  entropy: number;      // Unpredictability
+  temporal: number;     // Timing deviations
+  scarcity: number;     // Resource pressure
+  external: number;     // World mismatch (CRITIC, K, etc.)
+  hardware: number;     // Physical stress
+  social?: number;      // Human behavior
+  market?: number;      // Game-theoretic
+}
+
+// Metabolic cost result
+export interface MetabolicCostResult {
+  c: number;            // ATP cost c(u_t)
+  r_squared: number;    // Resistance ||r_t||²
+  omega: number;        // Constitutional penalties λΩ
+  H: number;            // Total: H = c + r² + λΩ
+  tensor?: ResistanceTensor;
+}
+
+// Constitutional event (from NICS)
+export interface ConstitutionalEvent {
+  type: string;
+  severity: 'warning' | 'violation' | 'critical';
+  timestamp: Timestamp;
+}
+
+FILE: server/core/novaphysics/constants.ts
+───────────────────────────────────────────────────────────────────────
+
+export const NOVAPHYSICS_CONSTANTS = {
+  // Version
+  version: '1.0.0',
+  
+  // Cost model (L1: Conservation)
+  cost: {
+    perFlop: 0.001,
+    perByte: 0.0001,
+    perMessage: 0.01,
+    perStateChange: 0.1,
+    perSecond: 0.01,
+  },
+  
+  // Decay rate (L2: Entropy)
+  entropy: {
+    decayRate: 0.01,          // Per tick
+    maintenanceMultiplier: 0.1,
+  },
+  
+  // Constitutional penalty (λ)
+  constitutional: {
+    lambda: 1000,             // Very high penalty
+    warningMultiplier: 0.1,
+    violationMultiplier: 1.0,
+    criticalMultiplier: 10.0,
+  },
+  
+  // Resistance weights
+  resistanceWeights: {
+    entropy: 0.1,
+    temporal: 0.1,
+    scarcity: 0.2,
+    external: 0.4,            // World mismatch most important
+    hardware: 0.1,
+    social: 0.05,
+    market: 0.05,
+  },
+};
+
+FILE: server/core/novaphysics/metabolic-cost.ts
+───────────────────────────────────────────────────────────────────────
+
+import { NOVAPHYSICS_CONSTANTS } from './constants';
+import type { 
+  CognitiveOperation, 
+  State, 
+  MetabolicCostResult,
+  ConstitutionalEvent,
+  ResistanceTensor 
+} from './types';
+
+/**
+ * METABOLIC COST FUNCTION H
+ * 
+ * H = c(u_t) + ||r_t||² + λΩ(violations)
+ * 
+ * This is the universal fitness signal for all cognition.
+ */
+
+// ═══════════════════════════════════════════════════════════════════
+// TERM 1: c(u_t) — ATP COST
+// ═══════════════════════════════════════════════════════════════════
+
+export function computeATPCost(operation: CognitiveOperation): number {
+  const { cost } = NOVAPHYSICS_CONSTANTS;
+  
+  return (
+    operation.flops * cost.perFlop +
+    operation.bytes * cost.perByte +
+    operation.messages * cost.perMessage +
+    operation.stateChanges * cost.perStateChange +
+    operation.duration * cost.perSecond
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TERM 2: ||r_t||² — RESISTANCE (PREDICTION ERROR)
+// ═══════════════════════════════════════════════════════════════════
+
+export function computeResistance(
+  predicted: State,
+  actual: State
+): { error: number; errorSquared: number } {
+  const error = actual.value - predicted.value;
+  return {
+    error,
+    errorSquared: error ** 2
+  };
+}
+
+export function computeResistanceFromTensor(
+  tensor: ResistanceTensor
+): number {
+  const w = NOVAPHYSICS_CONSTANTS.resistanceWeights;
+  
+  return (
+    tensor.entropy * w.entropy +
+    tensor.temporal * w.temporal +
+    tensor.scarcity * w.scarcity +
+    tensor.external * w.external +
+    tensor.hardware * w.hardware +
+    (tensor.social || 0) * w.social +
+    (tensor.market || 0) * w.market
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TERM 3: λΩ(violations) — CONSTITUTIONAL PENALTY
+// ═══════════════════════════════════════════════════════════════════
+
+export function computeConstitutionalPenalty(
+  events: ConstitutionalEvent[]
+): number {
+  const { lambda, warningMultiplier, violationMultiplier, criticalMultiplier } = 
+    NOVAPHYSICS_CONSTANTS.constitutional;
+  
+  let omega = 0;
+  
+  for (const event of events) {
+    switch (event.severity) {
+      case 'warning':
+        omega += warningMultiplier;
+        break;
+      case 'violation':
+        omega += violationMultiplier;
+        break;
+      case 'critical':
+        omega += criticalMultiplier;
+        break;
+    }
+  }
+  
+  return lambda * omega;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// COMPLETE H FUNCTION
+// ═══════════════════════════════════════════════════════════════════
+
+export function computeMetabolicCost(
+  operation: CognitiveOperation,
+  predicted: State,
+  actual: State,
+  events: ConstitutionalEvent[] = [],
+  tensor?: ResistanceTensor
+): MetabolicCostResult {
+  // Term 1: ATP cost
+  const c = computeATPCost(operation);
+  
+  // Term 2: Resistance
+  let r_squared: number;
+  if (tensor) {
+    r_squared = computeResistanceFromTensor(tensor);
+  } else {
+    const resistance = computeResistance(predicted, actual);
+    r_squared = resistance.errorSquared;
+  }
+  
+  // Term 3: Constitutional penalty
+  const omega = computeConstitutionalPenalty(events);
+  
+  // Total
+  const H = c + r_squared + omega;
+  
+  return { c, r_squared, omega, H, tensor };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SIMPLIFIED H FOR DOMAINS
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Compute H for cube domain.
+ * Uses K (curvature) as the state value.
+ */
+export function computeCubeH(
+  operation: CognitiveOperation,
+  K_predicted: number,
+  K_actual: number,
+  events: ConstitutionalEvent[] = []
+): MetabolicCostResult {
+  return computeMetabolicCost(
+    operation,
+    { value: K_predicted, timestamp: Date.now() },
+    { value: K_actual, timestamp: Date.now() },
+    events
+  );
+}
+
+/**
+ * Compute H for semantic domain.
+ * Uses CRITIC score as the state value.
+ */
+export function computeSemanticH(
+  operation: CognitiveOperation,
+  CRITIC_predicted: number,
+  CRITIC_actual: number,
+  events: ConstitutionalEvent[] = []
+): MetabolicCostResult {
+  return computeMetabolicCost(
+    operation,
+    { value: CRITIC_predicted, timestamp: Date.now() },
+    { value: CRITIC_actual, timestamp: Date.now() },
+    events
+  );
+}
+
+FILE: server/core/novaphysics/resistance-sources.ts
+───────────────────────────────────────────────────────────────────────
+
+import type { ResistanceTensor } from './types';
+
+/**
+ * RESISTANCE SOURCES
+ * 
+ * Each source provides a component of the resistance tensor.
+ * The cognition cannot influence these — they are external reality.
+ */
+
+interface ResistanceSource {
+  type: string;
+  sample(): number;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ENTROPY SOURCE (True Randomness)
+// ═══════════════════════════════════════════════════════════════════
+
+class EntropySource implements ResistanceSource {
+  type = 'ENTROPY';
+  
+  sample(): number {
+    // Returns a measure of environmental unpredictability
+    // In practice: noise level, variance in recent observations
+    return Math.random() * 0.1;  // Baseline noise
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TEMPORAL SOURCE (Timing Deviations)
+// ═══════════════════════════════════════════════════════════════════
+
+class TemporalSource implements ResistanceSource {
+  type = 'TEMPORAL';
+  private lastTick: number = Date.now();
+  private expectedInterval: number = 100;  // ms
+  
+  sample(): number {
+    const now = Date.now();
+    const actualInterval = now - this.lastTick;
+    const deviation = Math.abs(actualInterval - this.expectedInterval);
+    this.lastTick = now;
+    
+    // Normalized deviation
+    return Math.min(deviation / this.expectedInterval, 1.0);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SCARCITY SOURCE (Resource Pressure)
+// ═══════════════════════════════════════════════════════════════════
+
+class ScarcitySource implements ResistanceSource {
+  type = 'SCARCITY';
+  
+  sample(): number {
+    // In Node.js environment
+    const memUsage = process.memoryUsage();
+    const heapUsedPercent = memUsage.heapUsed / memUsage.heapTotal;
+    
+    // Returns pressure level [0, 1]
+    return heapUsedPercent;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// EXTERNAL SOURCE (World Mismatch)
+// ═══════════════════════════════════════════════════════════════════
+
+class ExternalSource implements ResistanceSource {
+  type = 'EXTERNAL';
+  private lastPredictionError: number = 0;
+  
+  sample(): number {
+    return this.lastPredictionError;
+  }
+  
+  setPredictionError(predicted: number, actual: number): void {
+    this.lastPredictionError = (actual - predicted) ** 2;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// HARDWARE SOURCE (Physical Stress)
+// ═══════════════════════════════════════════════════════════════════
+
+class HardwareSource implements ResistanceSource {
+  type = 'HARDWARE';
+  
+  sample(): number {
+    // CPU load approximation via event loop lag
+    const start = Date.now();
+    // This is a simplified approximation
+    return Math.random() * 0.05;  // Baseline hardware noise
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RESISTANCE TENSOR BUILDER
+// ═══════════════════════════════════════════════════════════════════
+
+const entropySource = new EntropySource();
+const temporalSource = new TemporalSource();
+const scarcitySource = new ScarcitySource();
+const externalSource = new ExternalSource();
+const hardwareSource = new HardwareSource();
+
+export function sampleResistanceTensor(
+  predictionError?: { predicted: number; actual: number }
+): ResistanceTensor {
+  // Update external source if prediction error provided
+  if (predictionError) {
+    externalSource.setPredictionError(
+      predictionError.predicted,
+      predictionError.actual
+    );
+  }
+  
+  return {
+    entropy: entropySource.sample(),
+    temporal: temporalSource.sample(),
+    scarcity: scarcitySource.sample(),
+    external: externalSource.sample(),
+    hardware: hardwareSource.sample()
+  };
+}
+
+export { externalSource };
+
+═══════════════════════════════════════════════════════════════════════
+PART B: ENHANCED NSG WITH METABOLIC TRACKING
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/dsmemn/enhanced-types.ts
+───────────────────────────────────────────────────────────────────────
+
+import type { ProteinMetrics, ProteinLifecycle } from './types';
+
+/**
+ * ENHANCED PROTEIN METRICS WITH METABOLIC TRACKING
+ */
+
+export interface EnhancedProteinMetrics extends ProteinMetrics {
+  // Existing (Phase 8)
+  uses: number;
+  successes: number;
+  failures: number;
+  avgPhi: number;
+  distinctPatternsSolved: number;
+  mass: number;
+  
+  // NEW: Metabolic tracking
+  avgH: number;                      // Average total metabolic cost
+  avgResistance: number;             // Average ||r_t||²
+  constitutionalViolations: number;  // Count of λΩ events
+  
+  // NEW: Prediction accuracy
+  avgPredictionError: number;        // Running average of |predicted - actual|
+  predictionCount: number;           // Number of predictions made
+}
+
+/**
+ * Default enhanced metrics for new proteins.
+ */
+export function createDefaultEnhancedMetrics(
+  initialPhi: number
+): EnhancedProteinMetrics {
+  return {
+    uses: 1,
+    successes: 1,
+    failures: 0,
+    avgPhi: initialPhi,
+    distinctPatternsSolved: 1,
+    mass: 0,  // Will be computed
+    
+    // Metabolic
+    avgH: initialPhi,  // Initial H ≈ Φ (no resistance yet)
+    avgResistance: 0,
+    constitutionalViolations: 0,
+    
+    // Prediction
+    avgPredictionError: 0,
+    predictionCount: 0
+  };
+}
+
+FILE: server/biollm/cognition/dsmemn/enhanced-mass.ts
+───────────────────────────────────────────────────────────────────────
+
+import type { EnhancedProteinMetrics } from './enhanced-types';
+
+/**
+ * ENHANCED MASS FORMULA WITH METABOLIC EFFICIENCY
+ * 
+ * Proteins are ranked by:
+ *   1. Utility (success rate)
+ *   2. Efficiency (low Φ)
+ *   3. Versatility (patterns solved)
+ *   4. Metabolic efficiency (low H)
+ *   5. Constitutional compliance (no violations)
+ */
+
+export function computeEnhancedMass(m: EnhancedProteinMetrics): number {
+  // Original factors
+  const utility = m.successes / (m.uses + 1);
+  const efficiency = 1 / (1 + m.avgPhi);
+  const versatility = 1 + Math.log(1 + m.distinctPatternsSolved);
+  
+  // NEW: Metabolic efficiency factor
+  // Lower H = higher multiplier
+  // avgH is typically in range [0, 10], so this gives [0.09, 1.0]
+  const metabolicEfficiency = 1 / (1 + m.avgH);
+  
+  // NEW: Prediction accuracy factor
+  // Lower error = higher multiplier
+  const predictionAccuracy = m.predictionCount > 0
+    ? 1 / (1 + m.avgPredictionError)
+    : 1.0;  // No predictions yet = neutral
+  
+  // NEW: Constitutional compliance factor
+  // Any violations = severe penalty
+  const compliance = m.constitutionalViolations === 0 
+    ? 1.0 
+    : Math.max(0.01, 1 / (1 + m.constitutionalViolations));
+  
+  return utility * efficiency * versatility * 
+         metabolicEfficiency * predictionAccuracy * compliance;
+}
+
+/**
+ * Update metrics after protein use with metabolic data.
+ */
+export function updateEnhancedMetrics(
+  current: EnhancedProteinMetrics,
+  phi: number,
+  H: number,
+  r_squared: number,
+  solved: boolean,
+  predictionError?: number,
+  hadViolation: boolean = false
+): EnhancedProteinMetrics {
+  const newUses = current.uses + 1;
+  
+  // Running averages
+  const newAvgPhi = (current.avgPhi * current.uses + phi) / newUses;
+  const newAvgH = (current.avgH * current.uses + H) / newUses;
+  const newAvgResistance = (current.avgResistance * current.uses + r_squared) / newUses;
+  
+  // Prediction tracking
+  let newAvgPredictionError = current.avgPredictionError;
+  let newPredictionCount = current.predictionCount;
+  if (predictionError !== undefined) {
+    newPredictionCount++;
+    newAvgPredictionError = (
+      current.avgPredictionError * current.predictionCount + predictionError
+    ) / newPredictionCount;
+  }
+  
+  // Constitutional violations
+  const newViolations = current.constitutionalViolations + (hadViolation ? 1 : 0);
+  
+  const updated: EnhancedProteinMetrics = {
+    uses: newUses,
+    successes: solved ? current.successes + 1 : current.successes,
+    failures: solved ? current.failures : current.failures + 1,
+    avgPhi: newAvgPhi,
+    distinctPatternsSolved: current.distinctPatternsSolved,
+    mass: 0,  // Will be computed
+    avgH: newAvgH,
+    avgResistance: newAvgResistance,
+    constitutionalViolations: newViolations,
+    avgPredictionError: newAvgPredictionError,
+    predictionCount: newPredictionCount
+  };
+  
+  updated.mass = computeEnhancedMass(updated);
+  return updated;
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART C: SEMANTIC DOMAIN
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/domains/semantic/constants.ts
+───────────────────────────────────────────────────────────────────────
+
+export const SEMANTIC_CONSTANTS = {
+  // Entropy calculation weights
+  entropy: {
+    criticWeight: 0.4,      // Weight for CRITIC variance
+    embeddingWeight: 0.6,   // Weight for embedding spread
+  },
+  
+  // Displacement
+  displacement: {
+    maxSpread: 2.0,         // Calibrated max embedding spread
+  },
+  
+  // Curvature normalization
+  curvature: {
+    gamma: 10.0,            // Normalization factor for semantic K
+  },
+  
+  // Trigger matching
+  matching: {
+    defaultRadius: 0.8,     // Cosine similarity threshold
+    minSimilarity: 0.5,     // Below this = no match
+  },
+  
+  // Topic model
+  topics: {
+    K: 10,                  // Number of latent topics
+  }
+};
+
+FILE: server/biollm/domains/semantic/entropy.ts
+───────────────────────────────────────────────────────────────────────
+
+import { SEMANTIC_CONSTANTS } from './constants';
+
+/**
+ * SEMANTIC Eᵢ: Entropy/Disorder in Semantic Space
+ * 
+ * Hybrid formula combining:
+ *   1. CRITIC score variance (quality signal)
+ *   2. Embedding cluster spread (coherence signal)
+ */
+
+interface SemanticRegion {
+  address: string;
+  criticHistory: number[];
+  embeddings?: number[][];
+  topicDistribution?: number[];
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// OPTION A: CRITIC VARIANCE
+// ═══════════════════════════════════════════════════════════════════
+
+export function computeCriticEntropy(criticHistory: number[]): number {
+  if (criticHistory.length < 2) return 1.0;  // Unknown = high entropy
+  
+  // Compute variance
+  const mean = criticHistory.reduce((a, b) => a + b, 0) / criticHistory.length;
+  const variance = criticHistory.reduce(
+    (a, s) => a + (s - mean) ** 2, 0
+  ) / criticHistory.length;
+  
+  // Normalize to [0, 1]
+  // Max variance for scores in [0,1] is 0.25
+  return Math.min(variance / 0.25, 1.0);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// OPTION B: EMBEDDING SPREAD
+// ═══════════════════════════════════════════════════════════════════
+
+export function computeEmbeddingEntropy(embeddings: number[][]): number {
+  if (embeddings.length < 2) return 1.0;
+  
+  const dim = embeddings[0].length;
+  
+  // Compute centroid
+  const centroid = Array(dim).fill(0);
+  for (const emb of embeddings) {
+    for (let i = 0; i < dim; i++) {
+      centroid[i] += emb[i] / embeddings.length;
+    }
+  }
+  
+  // Compute average distance from centroid
+  let totalDist = 0;
+  for (const emb of embeddings) {
+    let dist = 0;
+    for (let i = 0; i < dim; i++) {
+      dist += (emb[i] - centroid[i]) ** 2;
+    }
+    totalDist += Math.sqrt(dist);
+  }
+  const avgDist = totalDist / embeddings.length;
+  
+  // Normalize
+  const { maxSpread } = SEMANTIC_CONSTANTS.displacement;
+  return Math.min(avgDist / maxSpread, 1.0);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// OPTION C: TOPIC ENTROPY (Shannon)
+// ═══════════════════════════════════════════════════════════════════
+
+export function computeTopicEntropy(topicDistribution: number[]): number {
+  // Shannon entropy
+  let H = 0;
+  for (const prob of topicDistribution) {
+    if (prob > 0) {
+      H -= prob * Math.log(prob);
+    }
+  }
+  
+  // Normalize by max entropy
+  const K = topicDistribution.length;
+  const H_max = Math.log(K);
+  
+  return H_max > 0 ? H / H_max : 0;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// HYBRID SEMANTIC ENTROPY
+// ═══════════════════════════════════════════════════════════════════
+
+export function computeSemanticEntropy(region: SemanticRegion): number {
+  const weights = SEMANTIC_CONSTANTS.entropy;
+  
+  // CRITIC component
+  const E_critic = computeCriticEntropy(region.criticHistory);
+  
+  // Embedding component (if available)
+  const E_embedding = region.embeddings 
+    ? computeEmbeddingEntropy(region.embeddings)
+    : E_critic;  // Fallback to CRITIC
+  
+  // Weighted combination
+  return weights.criticWeight * E_critic + weights.embeddingWeight * E_embedding;
+}
+
+FILE: server/biollm/domains/semantic/displacement.ts
+───────────────────────────────────────────────────────────────────────
+
+import { SEMANTIC_CONSTANTS } from './constants';
+
+/**
+ * SEMANTIC Dᵢ: Distance from "Home" (Attractor)
+ * 
+ * Measures how far current state is from expected/stable state.
+ */
+
+interface SemanticAttractor {
+  address: string;
+  centroid: number[];
+  mass: number;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// EUCLIDEAN DISTANCE IN EMBEDDING SPACE
+// ═══════════════════════════════════════════════════════════════════
+
+export function computeEuclideanDistance(
+  a: number[],
+  b: number[]
+): number {
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) {
+    sum += (a[i] - b[i]) ** 2;
+  }
+  return Math.sqrt(sum);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// COSINE SIMILARITY
+// ═══════════════════════════════════════════════════════════════════
+
+export function cosineSimilarity(a: number[], b: number[]): number {
+  let dot = 0, normA = 0, normB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    normA += a[i] ** 2;
+    normB += b[i] ** 2;
+  }
+  const denom = Math.sqrt(normA) * Math.sqrt(normB);
+  return denom > 0 ? dot / denom : 0;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SEMANTIC DISPLACEMENT
+// ═══════════════════════════════════════════════════════════════════
+
+export function computeSemanticDisplacement(
+  currentEmbedding: number[],
+  attractor: SemanticAttractor
+): number {
+  return computeEuclideanDistance(currentEmbedding, attractor.centroid);
+}
+
+export function findNearestAttractor(
+  embedding: number[],
+  attractors: SemanticAttractor[]
+): SemanticAttractor | null {
+  if (attractors.length === 0) return null;
+  
+  let nearest: SemanticAttractor | null = null;
+  let minDist = Infinity;
+  
+  for (const attractor of attractors) {
+    const dist = computeEuclideanDistance(embedding, attractor.centroid);
+    if (dist < minDist) {
+      minDist = dist;
+      nearest = attractor;
+    }
+  }
+  
+  return nearest;
+}
+
+FILE: server/biollm/domains/semantic/curvature.ts
+───────────────────────────────────────────────────────────────────────
+
+import { SEMANTIC_CONSTANTS } from './constants';
+import { computeSemanticEntropy } from './entropy';
+import { computeSemanticDisplacement, findNearestAttractor } from './displacement';
+import type { SemanticRegion, SemanticAttractor } from './types';
+
+/**
+ * SEMANTIC CURVATURE K
+ * 
+ * Same formula as cube: K = Σ(E × D) / γ
+ * Different inputs: semantic E and D instead of cube E and D.
+ */
+
+interface SemanticManifoldResult {
+  K: number;
+  K_raw: number;
+  perRegion: Record<string, { E: number; D: number }>;
+  threshold: 'euclidean' | 'quasi' | 'riemannian';
+}
+
+export function computeSemanticCurvature(
+  regions: SemanticRegion[],
+  attractors: SemanticAttractor[],
+  defaultEmbedding: number[]
+): SemanticManifoldResult {
+  let K_raw = 0;
+  const perRegion: Record<string, { E: number; D: number }> = {};
+  
+  const D_MAX = SEMANTIC_CONSTANTS.displacement.maxSpread;
+  
+  for (const region of regions) {
+    // Find nearest attractor
+    const regionEmbedding = region.embeddings?.[0] || defaultEmbedding;
+    const nearestAttractor = findNearestAttractor(regionEmbedding, attractors);
+    
+    // Compute E (entropy)
+    const E = computeSemanticEntropy(region);
+    
+    // Compute D (displacement)
+    const D = nearestAttractor
+      ? computeSemanticDisplacement(regionEmbedding, nearestAttractor)
+      : D_MAX;  // Max if no attractor nearby
+    
+    perRegion[region.address] = { E, D };
+    K_raw += E * D;
+  }
+  
+  // Normalize
+  const K = K_raw / SEMANTIC_CONSTANTS.curvature.gamma;
+  
+  // Threshold (same as cube)
+  let threshold: 'euclidean' | 'quasi' | 'riemannian';
+  if (K < 0.05) threshold = 'euclidean';
+  else if (K < 0.40) threshold = 'quasi';
+  else threshold = 'riemannian';
+  
+  return { K, K_raw, perRegion, threshold };
+}
+
+FILE: server/biollm/domains/semantic/trigger-matching.ts
+───────────────────────────────────────────────────────────────────────
+
+import { SEMANTIC_CONSTANTS } from './constants';
+import { cosineSimilarity } from './displacement';
+import type { DSMemNProtein, ProteinId } from '../../cognition/dsmemn/types';
+
+/**
+ * SEMANTIC TRIGGER MATCHING
+ * 
+ * Unlike cube (EXACT matching), semantic uses APPROXIMATE matching
+ * based on embedding similarity.
+ */
+
+export interface SemanticTriggerSignature {
+  type: 'semantic';
+  address: string;
+  embedding: number[];
+  radius: number;  // Similarity threshold
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// APPROXIMATE TRIGGER MATCHING
+// ═══════════════════════════════════════════════════════════════════
+
+export function findByApproximateTrigger(
+  proteins: DSMemNProtein[],
+  query: SemanticTriggerSignature
+): DSMemNProtein | null {
+  let bestMatch: DSMemNProtein | null = null;
+  let bestSimilarity = 0;
+  
+  for (const protein of proteins) {
+    if (protein.trigger.type !== 'semantic') continue;
+    
+    const trigger = protein.trigger as SemanticTriggerSignature;
+    const similarity = cosineSimilarity(query.embedding, trigger.embedding);
+    
+    // Must exceed both query radius and minimum threshold
+    const threshold = Math.max(query.radius, SEMANTIC_CONSTANTS.matching.minSimilarity);
+    
+    if (similarity > threshold && similarity > bestSimilarity) {
+      bestMatch = protein;
+      bestSimilarity = similarity;
+    }
+  }
+  
+  return bestMatch;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// K-NEAREST MATCHING
+// ═══════════════════════════════════════════════════════════════════
+
+export function findKNearestProteins(
+  proteins: DSMemNProtein[],
+  embedding: number[],
+  k: number
+): Array<{ protein: DSMemNProtein; similarity: number }> {
+  const results: Array<{ protein: DSMemNProtein; similarity: number }> = [];
+  
+  for (const protein of proteins) {
+    if (protein.trigger.type !== 'semantic') continue;
+    
+    const trigger = protein.trigger as SemanticTriggerSignature;
+    const similarity = cosineSimilarity(embedding, trigger.embedding);
+    
+    results.push({ protein, similarity });
+  }
+  
+  // Sort by similarity descending
+  results.sort((a, b) => b.similarity - a.similarity);
+  
+  return results.slice(0, k);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SEMANTIC TRIGGER CREATION
+// ═══════════════════════════════════════════════════════════════════
+
+export function createSemanticTrigger(
+  address: string,
+  embedding: number[],
+  radius: number = SEMANTIC_CONSTANTS.matching.defaultRadius
+): SemanticTriggerSignature {
+  return {
+    type: 'semantic',
+    address,
+    embedding,
+    radius
+  };
+}
+
+FILE: server/biollm/domains/semantic/types.ts
+───────────────────────────────────────────────────────────────────────
+
+import type { DSMemNProtein, ProteinId, ProteinLifecycle } from '../../cognition/dsmemn/types';
+import type { EnhancedProteinMetrics } from '../../cognition/dsmemn/enhanced-types';
+import type { SemanticTriggerSignature } from './trigger-matching';
+
+/**
+ * SEMANTIC DOMAIN TYPES
+ */
+
+export interface SemanticRegion {
+  address: string;
+  criticHistory: number[];
+  embeddings?: number[][];
+  topicDistribution?: number[];
+}
+
+export interface SemanticAttractor {
+  address: string;
+  centroid: number[];
+  mass: number;
+}
+
+export interface SemanticProtein extends DSMemNProtein {
+  proteinId: ProteinId;  // domain: 'semantic'
+  trigger: SemanticTriggerSignature;
+  
+  // Semantic-specific pattern
+  pattern: {
+    inputSignature: string;     // What triggers this protein
+    outputTemplate?: string;    // What it produces (optional)
+    transformType: 'reflex' | 'template' | 'procedure';
+  };
+  
+  // Context requirements
+  context: {
+    minCRITIC: number;          // Minimum CRITIC score to fire
+    requiredTopics?: string[];  // Topics that must be present
+    excludedTopics?: string[];  // Topics that prevent firing
+  };
+  
+  metrics: EnhancedProteinMetrics;
+  lifecycle: ProteinLifecycle;
+}
+
+export interface SemanticProjection {
+  domain: 'semantic';
+  address: string;
+  coordinates: { u: number; v: number };
+  embedding: number[];
+  curvature: number;
+  threshold: 'euclidean' | 'quasi' | 'riemannian';
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART D: DSMEMN STORE EXTENSIONS
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/dsmemn/store-extensions.ts
+───────────────────────────────────────────────────────────────────────
+
+import type { DSMemNProtein, ProteinId, ProteinDomain } from './types';
+import type { SemanticTriggerSignature } from '../../domains/semantic/trigger-matching';
+import { findByApproximateTrigger, findKNearestProteins } from '../../domains/semantic/trigger-matching';
+
+/**
+ * EXTENDED DSMEMN STORE WITH SEMANTIC SUPPORT
+ */
+
+export interface ExtendedDSMemNStore {
+  // ═══════════════════════════════════════════════════════════════
+  // EXISTING (Phase 8)
+  // ═══════════════════════════════════════════════════════════════
+  
+  upsert(protein: DSMemNProtein): void;
+  findById(id: ProteinId): DSMemNProtein | null;
+  findByExactTrigger(trigger: { type: 'cube'; scrambleMoves: string[] }): DSMemNProtein | null;
+  listByDomain(domain: ProteinDomain): DSMemNProtein[];
+  updateMetrics(id: ProteinId, updater: (m: any) => any): void;
+  updateLifecycle(id: ProteinId, updater: (l: any) => any): void;
+  delete(id: ProteinId): void;
+  count(domain: ProteinDomain): number;
+  
+  // ═══════════════════════════════════════════════════════════════
+  // NEW (Phase 9) — SEMANTIC SUPPORT
+  // ═══════════════════════════════════════════════════════════════
+  
+  /**
+   * Find protein by approximate trigger (semantic domain).
+   */
+  findByApproximateTrigger(
+    trigger: SemanticTriggerSignature,
+    threshold?: number
+  ): DSMemNProtein | null;
+  
+  /**
+   * Find K nearest proteins to an embedding.
+   */
+  findKNearestProteins(
+    embedding: number[],
+    k: number,
+    domain?: ProteinDomain
+  ): Array<{ protein: DSMemNProtein; similarity: number }>;
+}
+
+/**
+ * Implementation mixin for semantic methods.
+ */
+export function addSemanticMethods(store: any): ExtendedDSMemNStore {
+  // Add findByApproximateTrigger
+  store.findByApproximateTrigger = function(
+    trigger: SemanticTriggerSignature,
+    threshold?: number
+  ): DSMemNProtein | null {
+    const proteins = this.listByDomain('semantic');
+    
+    // Override radius if threshold provided
+    const queryTrigger = threshold 
+      ? { ...trigger, radius: threshold }
+      : trigger;
+    
+    return findByApproximateTrigger(proteins, queryTrigger);
+  };
+  
+  // Add findKNearestProteins
+  store.findKNearestProteins = function(
+    embedding: number[],
+    k: number,
+    domain?: ProteinDomain
+  ): Array<{ protein: DSMemNProtein; similarity: number }> {
+    const proteins = domain 
+      ? this.listByDomain(domain)
+      : [...this.listByDomain('semantic'), ...this.listByDomain('cube')];
+    
+    return findKNearestProteins(proteins, embedding, k);
+  };
+  
+  return store as ExtendedDSMemNStore;
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART E: API ENDPOINTS
+═══════════════════════════════════════════════════════════════════════
+
+// NovaPhysics
+POST /api/biollm/novaphysics/cost       → MetabolicCostResult
+GET  /api/biollm/novaphysics/resistance → ResistanceTensor
+GET  /api/biollm/novaphysics/constants  → NOVAPHYSICS_CONSTANTS
+
+// Semantic Domain
+POST /api/biollm/semantic/entropy       → { E: number }
+POST /api/biollm/semantic/displacement  → { D: number }
+POST /api/biollm/semantic/curvature     → SemanticManifoldResult
+POST /api/biollm/semantic/project       → SemanticProjection
+
+// Semantic Proteins
+POST /api/biollm/semantic/match         → { protein, similarity }
+POST /api/biollm/semantic/nearest       → Array<{ protein, similarity }>
+POST /api/biollm/semantic/protein       → SemanticProtein
+
+// Enhanced DSMemN
+GET  /api/biollm/dsmemn/proteins        → (updated with enhanced metrics)
+GET  /api/biollm/dsmemn/protein/:id     → (updated with enhanced metrics)
+
+═══════════════════════════════════════════════════════════════════════
+PART F: VERIFICATION TESTS
+═══════════════════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════
+// NOVAPHYSICS TESTS
+// ═══════════════════════════════════════
+
+TEST NP-1: ATP cost computation
+  operation = { flops: 1000, bytes: 100, messages: 1, stateChanges: 1, duration: 100 }
+  c = computeATPCost(operation)
+  ASSERT: c > 0
+
+TEST NP-2: Resistance computation
+  predicted = { value: 0.5 }
+  actual = { value: 0.8 }
+  r = computeResistance(predicted, actual)
+  ASSERT: r.errorSquared === 0.09
+
+TEST NP-3: Constitutional penalty
+  events = [{ type: 'HOX_VIOLATION', severity: 'violation' }]
+  omega = computeConstitutionalPenalty(events)
+  ASSERT: omega === 1000 (LAMBDA)
+
+TEST NP-4: Complete H computation
+  H = computeMetabolicCost(operation, predicted, actual, events)
+  ASSERT: H.c > 0
+  ASSERT: H.r_squared === 0.09
+  ASSERT: H.omega === 1000
+  ASSERT: H.H === H.c + 0.09 + 1000
+
+TEST NP-5: Resistance tensor sampling
+  tensor = sampleResistanceTensor({ predicted: 0.5, actual: 0.8 })
+  ASSERT: tensor.external > 0
+  ASSERT: tensor.entropy >= 0
+
+// ═══════════════════════════════════════
+// SEMANTIC ENTROPY TESTS
+// ═══════════════════════════════════════
+
+TEST SE-1: CRITIC entropy - consistent scores
+  history = [0.8, 0.8, 0.8, 0.8]
+  E = computeCriticEntropy(history)
+  ASSERT: E < 0.1 (low entropy)
+
+TEST SE-2: CRITIC entropy - inconsistent scores
+  history = [0.2, 0.9, 0.1, 0.8]
+  E = computeCriticEntropy(history)
+  ASSERT: E > 0.5 (high entropy)
+
+TEST SE-3: Embedding entropy - tight cluster
+  embeddings = [[1,0,0], [1.01,0,0], [0.99,0,0]]
+  E = computeEmbeddingEntropy(embeddings)
+  ASSERT: E < 0.1
+
+TEST SE-4: Embedding entropy - spread cluster
+  embeddings = [[1,0,0], [0,1,0], [0,0,1]]
+  E = computeEmbeddingEntropy(embeddings)
+  ASSERT: E > 0.5
+
+TEST SE-5: Hybrid entropy
+  region = { address: 'test', criticHistory: [0.8,0.8], embeddings: [[1,0],[1,0]] }
+  E = computeSemanticEntropy(region)
+  ASSERT: E < 0.2
+
+// ═══════════════════════════════════════
+// SEMANTIC DISPLACEMENT TESTS
+// ═══════════════════════════════════════
+
+TEST SD-1: At attractor
+  attractor = { address: 'a', centroid: [1,0,0], mass: 1 }
+  D = computeSemanticDisplacement([1,0,0], attractor)
+  ASSERT: D === 0
+
+TEST SD-2: Away from attractor
+  D = computeSemanticDisplacement([0,1,0], attractor)
+  ASSERT: D > 1.0
+
+TEST SD-3: Find nearest attractor
+  attractors = [
+    { address: 'a', centroid: [1,0,0], mass: 1 },
+    { address: 'b', centroid: [0,1,0], mass: 1 }
+  ]
+  nearest = findNearestAttractor([0.9,0.1,0], attractors)
+  ASSERT: nearest.address === 'a'
+
+// ═══════════════════════════════════════
+// SEMANTIC CURVATURE TESTS
+// ═══════════════════════════════════════
+
+TEST SK-1: Low K for coherent region
+  regions = [{ address: 'r', criticHistory: [0.9,0.9], embeddings: [[1,0]] }]
+  attractors = [{ address: 'a', centroid: [1,0], mass: 1 }]
+  result = computeSemanticCurvature(regions, attractors, [0,0])
+  ASSERT: result.K < 0.1
+
+TEST SK-2: High K for incoherent region
+  regions = [{ address: 'r', criticHistory: [0.1,0.9,0.2,0.8], embeddings: [[1,0]] }]
+  attractors = [{ address: 'a', centroid: [0,1], mass: 1 }]  // Far away
+  result = computeSemanticCurvature(regions, attractors, [0,0])
+  ASSERT: result.K > 0.3
+
+// ═══════════════════════════════════════
+// APPROXIMATE MATCHING TESTS
+// ═══════════════════════════════════════
+
+TEST AM-1: Exact embedding matches
+  protein = createSemanticProtein([1,0,0])
+  query = createSemanticTrigger('q', [1,0,0], 0.9)
+  match = findByApproximateTrigger([protein], query)
+  ASSERT: match !== null
+
+TEST AM-2: Similar embedding matches
+  query = createSemanticTrigger('q', [0.95,0.05,0], 0.8)
+  match = findByApproximateTrigger([protein], query)
+  ASSERT: match !== null
+
+TEST AM-3: Dissimilar embedding doesn't match
+  query = createSemanticTrigger('q', [0,1,0], 0.8)
+  match = findByApproximateTrigger([protein], query)
+  ASSERT: match === null
+
+TEST AM-4: K-nearest returns ranked list
+  proteins = [p1, p2, p3]  // Various embeddings
+  results = findKNearestProteins(proteins, [1,0,0], 2)
+  ASSERT: results.length === 2
+  ASSERT: results[0].similarity >= results[1].similarity
+
+// ═══════════════════════════════════════
+// ENHANCED METRICS TESTS
+// ═══════════════════════════════════════
+
+TEST EM-1: Mass includes metabolic efficiency
+  metrics = { ...base, avgH: 10 }
+  mass1 = computeEnhancedMass({ ...metrics, avgH: 1 })
+  mass2 = computeEnhancedMass({ ...metrics, avgH: 10 })
+  ASSERT: mass1 > mass2 (lower H = higher mass)
+
+TEST EM-2: Constitutional violations tank mass
+  metrics = { ...base, constitutionalViolations: 0 }
+  mass1 = computeEnhancedMass(metrics)
+  mass2 = computeEnhancedMass({ ...metrics, constitutionalViolations: 1 })
+  ASSERT: mass1 > mass2 * 5 (severe penalty)
+
+TEST EM-3: Metrics update correctly
+  updated = updateEnhancedMetrics(current, phi=0.1, H=0.5, r_squared=0.1, solved=true)
+  ASSERT: updated.avgH !== current.avgH
+  ASSERT: updated.mass !== current.mass
+
+// ═══════════════════════════════════════
+// DOMAIN TRANSFER TESTS
+// ═══════════════════════════════════════
+
+TEST TR-1: Same architecture for cube and semantic
+  // Both use K, E, D
+  // Both use NSG
+  // Both use H
+  ASSERT: cube.K and semantic.K use same threshold formula
+  ASSERT: cube.protein and semantic.protein use same mass formula
+
+TEST TR-2: Cross-domain isolation
+  cubeProtein = store.findByExactTrigger(cubeTrigger)
+  semanticProtein = store.findByApproximateTrigger(semanticTrigger)
+  ASSERT: cubeProtein.domain === 'cube'
+  ASSERT: semanticProtein.domain === 'semantic'
+
+TEST TR-3: NSG handles both domains
+  runNSGSweep(store, 'cube', now)
+  runNSGSweep(store, 'semantic', now)
+  // Both should work without error
+
+═══════════════════════════════════════════════════════════════════════
+PART G: FILE STRUCTURE
+═══════════════════════════════════════════════════════════════════════
+
+server/
+├── core/
+│   └── novaphysics/                  # NEW (Phase 9)
+│       ├── types.ts
+│       ├── constants.ts
+│       ├── metabolic-cost.ts
+│       └── resistance-sources.ts
+│
+├── biollm/
+│   ├── cognition/
+│   │   ├── dsmemn/
+│   │   │   ├── types.ts              # (Phase 8)
+│   │   │   ├── store.ts              # (Phase 8)
+│   │   │   ├── enhanced-types.ts     # NEW (Phase 9)
+│   │   │   ├── enhanced-mass.ts      # NEW (Phase 9)
+│   │   │   ├── store-extensions.ts   # NEW (Phase 9)
+│   │   │   └── events.ts             # (Phase 8)
+│   │   │
+│   │   └── nsg/
+│   │       ├── config.ts             # (Phase 8)
+│   │       ├── per-use-update.ts     # UPDATE with H
+│   │       ├── sweep.ts              # UPDATE with enhanced metrics
+│   │       └── boundary.ts           # (Phase 8)
+│   │
+│   └── domains/
+│       ├── cube/                     # (Phase 8 - unchanged)
+│       │   ├── constants.ts
+│       │   ├── home-addresses.ts
+│       │   ├── cube-state.ts
+│       │   ├── manifold-sensor.ts
+│       │   ├── cube-projection.ts
+│       │   └── amoeba-training.ts
+│       │
+│       └── semantic/                 # NEW (Phase 9)
+│           ├── constants.ts
+│           ├── types.ts
+│           ├── entropy.ts
+│           ├── displacement.ts
+│           ├── curvature.ts
+│           └── trigger-matching.ts
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ NovaPhysics metabolic cost H computes correctly
+✓ Resistance tensor samples from multiple sources
+✓ Constitutional penalties applied via λΩ
+✓ Semantic entropy uses hybrid formula
+✓ Semantic displacement uses Euclidean distance
+✓ Semantic curvature uses same K formula as cube
+✓ Approximate matching finds similar triggers
+✓ K-nearest returns ranked proteins
+✓ Enhanced metrics include avgH, avgResistance, constitutionalViolations
+✓ Enhanced mass penalizes high H and violations
+✓ NSG handles both cube and semantic domains
+✓ All 25+ verification tests pass
+✓ Architecture is domain-agnostic
+
+═══════════════════════════════════════════════════════════════════════
+
+Summary: What Phase 9 Delivers
+ComponentPurposeNovaPhysicsUniversal metabolic cost H for all cognitionResistance TensorMulti-dimensional world pushbackEnhanced NSGProtein fitness based on H, not just successSemantic EᵢCRITIC variance + embedding spreadSemantic DᵢDistance from semantic attractorsSemantic KSame formula, different inputsApproximate MatchingCosine similarity for triggersDomain AgnosticCube and semantic use same engine
+
+The Complete Stack After Phase 9
+LAYER -1: Σ⊕ (NOVAPHYSICS)
+          │
+          │  H = c(u_t) + ||r_t||² + λΩ
+          │  Resistance Tensor R^{μν}
+          │
+          ▼
+LAYER 0:  BIOLLM COGNITION
+          │
+          ├── K (Curvature) ← Uses E, D
+          ├── Φ (Metabolic Cost) ← Part of H
+          ├── Tier Router ← Uses K
+          ├── DSMemN ← Enhanced with H tracking
+          └── NSG ← Optimizes for low H
+          │
+          ▼
+LAYER 1:  DOMAINS
+          │
+          ├── CUBE (Phase 8)
+          │   └── E_f = Shannon(colors)
+          │   └── D_f = Euclidean(stickers)
+          │   └── Trigger = EXACT
+          │
+          └── SEMANTIC (Phase 9)
+              └── E = Hybrid(CRITIC, embedding)
+              └── D = Euclidean(embedding, attractor)
+              └── Trigger = APPROXIMATE
+
+Phase 9 directive complete. Ready for agent execution.

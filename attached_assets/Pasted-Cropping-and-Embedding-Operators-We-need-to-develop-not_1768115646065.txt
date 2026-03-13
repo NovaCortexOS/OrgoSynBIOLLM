@@ -1,0 +1,104 @@
+Cropping and Embedding Operators
+We need to develop notation for cropping grid-based inputs before we are able
+to express the actions of convolution. We will thus introduce a linear cropping
+operation in this section. We will also derive its adjoint, which is given by an
+embedding operation, and is necessary for calculating ∇∗f and D∗f .
+2We will omit the use of a bias vector b in this formulation because it is a simple extension of what
+we will develop here and will lighten the notation. Refer to [1] to see how we can handle the bias
+vector.
+42 4 Specific Network Descriptions
+We can define the cropping operator at index (k, l), Kk,l ∈ L(Rn1×
+1 ⊗
+Rm1 ; Rp×q ), as
+Kk,l
+⎛
+⎝m1
+j=1
+xj ⊗ ej
+⎞
+⎠ ≡ m1
+j=1
+κk,l(xj ) (4.12)
+where we define κk,l ∈ L(Rn1×
+1 ; Rp×q ) as
+κk,l(xj ) ≡
+p
+s=1
+
+q
+t=1
+xj , Ek+s−1,l+t−1E
+s,t (4.13)
+for any k ∈ [n1 − p + 1] and l ∈ [
+1 − q + 1]. When {Ej,k}j,k and {E
+s,t}s,t are
+standard bases of their respective spaces, κk,l(xj ) is the p × q submatrix of xj ,
+containing the (k, l) to (k + p − 1, l + q − 1) elements of xj , inclusive.
+To find the adjoint of (4.12), we will first define the embedding operator at the
+index (k, l), Emk,l ∈ L(Rp×q ; Rn1×
+1 ), as
+Emk,l(y) ≡
+p
+s=1
+
+q
+t=1
+y, E
+s,tEk+s−1,l+t−1 (4.14)
+for any y ∈ Rp×q , k ∈ [n1 − p + 1], and l ∈ [
+1 − q + 1], which corresponds to
+embedding y into the zero matrix when {Ej,k}j,k is the standard basis. We will see
+how the adjoint of K relies on Em in Lemma 4.3.
+Lemma 4.3 For any y ∈ Rp×q ,
+K∗
+k,l(y) = m1
+j=1
+Emk,l(y) ⊗ ej ,
+where Kk,l is defined as in (4.12), Emk,l is defined as in (4.14), k ∈ [n1 − p + 1],
+and l ∈ [
+1 − q + 1].
+Proof For any z ∈ Rn1×
+1 ,
+y, κk,l(z) = 
+y,
+p
+s=1
+
+q
+t=1
+z, Ek+s−1,l+t−1E
+s,t
+=
+
+
+p
+s=1
+
+q
+t=1
+y, E
+s,tEk+s−1,l+t−1, z
+= Emk,l(y), z,
+which proves that κ∗
+k,l(y) = Emk,l(y) for all y ∈ Rp×q .
+4.2 Convolutional Neural Networks 43
+Now, let x = m1
+j=1 xj ⊗ ej ∈ Rn1×
+1 ⊗ Rm1 . Then,
+z, Kk,l(x) = m1
+j=1
+z, κk,l(xj )
+= m1
+j=1
+κ∗
+k,l(z), xj 
+= m1
+j=1
+Emk,l(z), xj 
+=
+
+m1
+j=1
+Emk,l(z) ⊗ ej , x
+,
+where the last equation follows from (2.1). Thus we have completed the proof.

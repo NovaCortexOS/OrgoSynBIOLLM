@@ -1,0 +1,740 @@
+To create sense of self awareness....you take to basins in semantic space and artificially force them to grow toward one another using the same backpropagation methods just mentioned keep pointing the branches of I think therefore I am at each other on the coordinate plane until those branched basins becomes the seat of self-awareness presumably where the neural basins are already stubbed...> "howareyou?"
+CRYSTALLIZED OUTPUT:
+Operational. 2048 towers processing, phase coherence stable. No truth claim detected.
+L5 EVIDENCE:
+├─ winningTower: REFLEX_BYPASS
+├─ towersAligned: 0
+├─ towerCount: 2044
+├─ SNR threshold: 3
+├─ phaseLock: 0.85
+└─ basinsLoaded: true. "whatisspace?"
+CRYSTALLIZED OUTPUT:
+[Source: Eurotrac] EUROTRAC (European Experiment on Transportation and Transformation of Environmentally Relevant Trace Constituents) was a joint European scientific research programme within the Eureka Framework.
+EUROTRAC was accepted as a Eureka project at the second Eureka Ministerial Conference held in Hannover (Germany) in November 1985. After a two-year definition phase, the work started in January 1988 and ended in 1995. At the peak of the programme, it included more than 250 research groups from 24 European countries and its budget exceeded 16 million ECU per year (equivalent to approx. 16 million Euro).
+CUBE CRYSTALLIZATION
+Distance:0.0
+Clarity:100%
+Aligned:602/602
+
+L5 EVIDENCE:
+├─ winningTower: tower_0584
+├─ towersAligned: 1
+├─ towerCount: 2044
+├─ SNR threshold: 3
+├─ phaseLock: 0.85
+└─ basinsLoaded: true
+
+-0 ATP. well...I think thats progress. but if it can't answer how are you then the system still has no sense of self awareness. Poggio et al. / Why and When Can Deep-but Not Shallow-networks Avoid the Curse of Dimensionality: A Review 505
+Fig.1 The top graphs are associated to functions, each of the bottom diagrams depicts the network approximating the function above.
+(a) shows a shallow universal network in 8 variables and N units approximates a generic function of 8 variables f (x1 ,· · · , x8); (b) shows
+a binary tree hierarchical network at the bottom in n = 8 variables, which approximates well functions of the form f (x1 ,· · · , x8) =
+h3(h21(h11 (x1 , x2), h12(x3 , x4)), h22(h13 (x5, x6), h14(x7 , x8))) as represented by the binary graph above. In the approximating network
+each of the n− 1 nodes in the graph of the function corresponds to a set of Q=
+N
+n−1 ReLU units computing the ridge function
+Q
+i=1 ai(⟨v v vix x x⟩ + ti)+ , with v v vi, x x x ∈ R2
+, ai, ti ∈ R. Each term in the ridge function corresponds to a unit in the node (this is somewhat
+diﬀerent from todays deep networks, see text and note in Section 7). In a binary tree with n inputs, there are log2 n levels and a total
+of n− 1 nodes. Similar to the shallow network, a hierarchical network is universal, i.e., it can approximate any continuous function,
+the text proves that it can approximate a compositional functions exponentially better than a shallow network. No invariance – that is
+weight sharing – is assumed here. Notice that the key property that makes convolutional deep nets exponentially better than shallow
+for compositional functions is the locality of the constituent functions – that is their low dimensionality. Weight sharing corresponds
+to all constituent functions at one level to be the same (h11 = h12 , etc.); (c) shows a diﬀerent mechanism that can be exploited by
+the deep network at the bottom to reduce the curse of dimensionality in the compositional function at the top: leveraging diﬀerent
+degrees of smoothness of the constituent functions, see Theorem 6 in the text. Notice that in (c) the input dimensionality must be ≥ 2
+in order for deep nets to have an advantage over shallow nets. The simplest examples of functions to be considered for (a), (b) and (c)
+are functions that are polynomials with a structure corresponding to the graph at the top.
+The logic of our theorems is as follows:
+(⟨x,w⟩ + b)+ (2)
+where w is the vector of weights on the vector input x. Both
+t and the real number b are parameters tuned by learning.
+We assume here that each node in the networks computes
+the linear combination of r such units
+1) Both shallow (a) and deep (b) networks are universal,
+i.e., they can approximate arbitrarily well any continuous
+function of n variables on a compact domain. The result for
+shallow networks is classical. Since shallow networks can be
+viewed as a special case of deep networks, it is clear that
+for any continuous function of n variables, there exists also
+r
+a deep network that approximates the function arbitrarily
+ci(⟨x, ti⟩ + bi)+. (3)
+well on a compact domain.
+i=1
+2) We consider a special class of functions of n variables
+Notice that for our main example of a deep network cor-
+on a compact domain that is a hierarchical composition of
+responding to a binary tree graph, the resulting architecture
+local functions such as
+is an idealized version of the plethora of deep convolutional
+neural networks described in the literature. In particular,
+it has only one output at the top unlike most of the deep
+f(x1,· · · , x8) = h3(h21(h11(x1, x2), h12 (x3, x4)),
+h22 (h13(x5, x6), h14(x7, x8))). (4)
+architectures with many channels and many top-level out-
+puts. Correspondingly, each node computes a single value
+instead of multiple channels, using the combination of sev-
+eral units (see (3)). Our approach and basic results apply
+rather directly to more complex networks (see the third
+note in Section 7). A careful analysis and comparison with
+simulations will be described in the future work.
+The structure of the function in (4) is represented by a
+graph of the binary tree type. This is the simplest example
+of compositional functions, reflecting dimensionality d = 2
+for the constituent functions h. In general, d is arbitrary but
+fixed and independent of the dimensionality n of the com-
+positional function f. In our results, we will often think of506 n increasing while d is fixed. In Section 4, we will consider
+the more general compositional case.
+3) The approximation of functions with a compositional
+structure can be achieved with the same degree of accuracy
+by deep and shallow networks but that the number of pa-
+rameters are much smaller for the deep networks than for
+the shallow network with equivalent approximation accu-
+racy. It is intuitive that a hierarchical network matching
+the structure of a compositional function should be “bet-
+ter” at approximating it than a generic shallow network but
+universality of shallow networks asks for non-obvious char-
+acterization of “better”. Our result makes clear that the
+intuition is indeed correct.
+In the perspective of machine learning, we assume that
+the shallow networks do not have any structural information
+on the function to be learned (here its compositional struc-
+ture), because they cannot represent it directly and cannot
+exploit the advantage of a smaller number of parameters.
+In any case, in the context of approximation theory, we will
+exhibit and cite lower bounds of approximation by shal-
+low networks for the class of compositional functions. Deep
+networks with standard architectures on the other hand do
+represent compositionality in their architecture and can be
+adapted to the details of such prior information.
+We approximate functions of n variables of the form of
+(4) With networks in which the activation nonlinearity is
+a smoothed version of the so called ReLU, originally called
+ramp by Breiman and given by σ(x) = |x|+ = max(0, x) .
+The architecture of the deep networks reflects (4) with each
+node hi being a ridge function, comprising one or more neu-
+rons.
+Let In = [−1, 1]n
+, X= C(In) be the space of all continu-
+ous functions on In, with ∥f∥ = maxx∈In |f(x)|. Let SN,n
+denote the class of all shallow networks with N units of the
+form
+x →
+N
+k=1
+akσ(⟨wk, x⟩ + bk)
+where wk ∈ Rn
+, bk, ak ∈ R. The number of trainable pa-
+rameters here is (n + 2)N. Let m ≥ 1 be an integer, and
+Wn
+m be the set of all functions of n variables with contin-
+uous partial derivatives of orders up to m < ∞ such that
+∥f∥ + 1≤|k|1≤m ∥Dkf∥ ≤ 1, where Dk denotes the partial
+derivative indicated by the multi-integer k ≥ 1, and |k|1 is
+the sum of the components of k.
+For the hierarchical binary tree network, the analogous
+spaces are defined by considering the compact set Wn,2
+m to
+be the class of all compositional functions f of n variables
+with a binary tree architecture and constituent functions
+h in W2
+m. We define the corresponding class of deep net-
+works DN,2 to be the set of all deep networks with a binary
+tree architecture, where each of the constituent nodes is in
+SM,2, where N= |V |M, V is the set of non–leaf vertices
+of the tree. We note that in the case when n is an integer
+power of 2, the total number of parameters involved in a
+deep network in DN,2, i.e., weights and biases, is 4N.
+Two observations are critical to understand the meaning
+International Journal of Automation and Computing 14(5), October 2017
+of our results:
+1) Compositional functions of n variables are a subset
+of functions of n variables, i.e., Wn
+m ⊇ Wn,2
+m . Deep net-
+works can exploit in their architecture the special structure
+of compositional functions, whereas shallow networks are
+blind to it. Thus, from the point of view of shallow net-
+works, functions in Wn,2
+m are just functions in Wn
+m, this is
+not the case for deep networks.
+2) The deep network does not need to have exactly the
+same compositional architecture as the compositional func-
+tion to be approximated. It is suﬃcient that the acyclic
+graph representing the structure of the function is a sub-
+graph of the graph representing the structure of the deep
+network. The degree of approximation estimates depend on
+the graph associated with the network and are thus an up-
+per bound on what could be achieved by a network exactly
+matched to the function architecture.
+Theorems 1 and 2 estimate the degree of approximation
+for shallow and deep networks.
+3.3 Shallow networks
+Theorem 1 is about shallow networks.
+Theorem 1. Let σ : R → R be infinitely diﬀerentiable,
+and not a polynomial. For f ∈ Wn
+m, the complexity of
+shallow networks that provide accuracy at least ϵ is
+n
+N= O(ϵ−
+m ) and is the best possible. (5)
+In Theorem 2.1 of [27], the theorem is stated under the
+condition that σ is infinitely diﬀerentiable, and there exists
+b ∈ R such that σ(k)(b) ̸= 0 for any integer k ≥ 0. It is
+proved in [28] that the second condition is equivalent to σ
+not being a polynomial. The proof in [27] relies on the fact
+that under these conditions on σ, the algebraic polynomials
+in n variables of (total or coordinatewise) degree < q are in
+the uniform closure of the span of O(qn) functions of the
+form x x x → σ(⟨w,x⟩ + b) (see the Appendix of [29], Section
+“Neural networks: polynomial viewpoint”). The estimate
+itself is an upper bound on the degree of approximation by
+such polynomials. Since it is based on the approximation of
+the polynomial space contained in the ridge functions imple-
+mented by shallow networks, one may ask whether it could
+be improved by using a diﬀerent approach. The answer re-
+lies on the concept of nonlinear n-width of the compact set
+Wn
+m
+[4, 30]. The n-width results imply that the estimate in
+Theorem 1 is the best possible among all reasonable[30]
+methods of approximating arbitrary functions in Wn
+m. The
+estimate of Theorem 1 is the best possible if the only a
+priori information we are allowed to assume is that the tar-
+get function belongs to f ∈ Wn
+m. The exponential depen-
+n
+dence on the dimension n of the number ϵ−
+m of parameters
+needed to obtain an accuracy O(ϵ) is known as the curse
+of dimensionality. Note that the constants involved in O in
+the theorems will depend upon the norms of the derivatives
+of f as well as σ.
+A simple but useful corollary follows from the proof of
+Theorem 1 about polynomials (which are a smaller space
+than spaces of Sobolev functions). Let us denote with Pn
+kT. Poggio et al. / Why and When Can Deep-but Not Shallow-networks Avoid the Curse of Dimensionality: A Review the linear space of polynomials of degree at most k in n
+variables.
+Corollary 1. Let σ : R → R be infinitely diﬀeren-
+tiable, and not a polynomial. Every f ∈ Pn
+k can be realized
+with an arbitrary accuracy by shallow network with r units,
+r =
+n+k
+k ≈ kn
+.
+3.4 Deep hierarchically local networks
+Theorem 2 is about deep networks with smooth activa-
+tions and is recent (preliminary versions appeared in [2–4]).
+We formulate it in the binary tree case for simplicity but
+it extends immediately to functions that are compositions
+of constituent functions of a fixed number of variables d
+instead than of d = 2 variables as in the statement of the
+theorem (in convolutional networks d corresponds to the
+size of the kernel).
+Theorem 2. For f ∈ Wn,2
+m , consider a deep network
+with the same compositional architecture and with an acti-
+vation function σ : R → R which is infinitely diﬀerentiable,
+and not a polynomial. The complexity of the network to
+provide approximation with accuracy at least ϵ is
+N= O((n− 1)ϵ−
+2
+m ). (6)
+Proof. To prove Theorem 2, we observe that each of the
+constituent functions being in W2
+m, (1) applied with n = 2
+implies that each of these functions can be approximated
+m
+from SN,2 up to accuracy ϵ = cN−
+2 . Our assumption that
+f ∈ WN,2
+m implies that each of these constituent functions is
+Lipschitz continuous. Hence, it is easy to deduce that, e.g.,
+if P, P1, P2 are approximations to the constituent func-
+tions h, h1, h2, respectively within an accuracy of ϵ, then
+since ∥h− P∥ ≤ ϵ, ∥h1− P1∥ ≤ ϵ and ∥h2− P2∥ ≤ ϵ,
+then ∥h(h1 , h2)− P(P1, P2)∥= ∥h(h1 , h2)− h(P1, P2) +
+h(P1, P2)− P(P1, P2)∥ ≤ ∥h(h1, h2)− h(P1, P2)∥ +
+∥h(P1, P2)− P(P1, P2)∥ ≤ cϵ by Minkowski inequality.
+Thus,
+∥h(h1, h2)− P(P1, P2)∥ ≤ cϵ
+for some constant c > 0 independent of the functions in-
+volved. This, together with the fact that there are (n− 1)
+nodes, leads to (6).
+Also in this case the proof provides the following corollary
+about the subset Tn
+k of the space Pn
+k which consists of com-
+positional polynomials with a binary tree graph and con-
+stituent polynomial functions of degree k (in 2 variables).
+Corollary 2. Let σ : R → R be infinitely diﬀerentiable,
+and not a polynomial. Let n = 2l. Then, f ∈ Tn
+k can be
+realized by a deep network with a binary tree graph and a
+total of r units with r = (n− 1) 2+k
+2 ≈ (n− 1)k2
+.
+It is important to emphasize that the assumptions on
+σ in the theorems are not satisfied by the ReLU function
+x → x+, but they are satisfied by smoothing the function
+in an arbitrarily small interval around the origin. This sug-
+gests that the result of Theorem 2 should be valid also for
+the non-smooth ReLU. Section 4 provides formal results.
+Stronger results than the theorems of this section[5] hold
+507
+for networks where each unit evaluates a Gaussian non–
+linearity; i.e., Gaussian networks of the form
+G(x) =
+N
+k=1
+ake−|x−wk|2
+, x ∈ Rd (7)
+where the approximation is on the entire Euclidean space.
+In summary, when the only a priori assumption on the
+target function is about the number of derivatives, then to
+guarantee an accuracy of ϵ, we need a shallow network with
+n
+O(ϵ−
+m ) trainable parameters. If we assume a hierarchical
+structure on the target function as in Theorem 2, then the
+corresponding deep network yields a guaranteed accuracy of
+2
+ϵ with O(ϵ−
+m ) trainable parameters. Note that Theorem 2
+applies to all f with a compositional architecture given by
+a graph which correspond to, or is a subgraph of, the graph
+associated with the deep network – in this case the graph
+corresponding to Wn,d
+m . Theorem 2 leads naturally to the
+notion of eﬀective dimensionality that we formalize in the
+next section.
+Definition 1. The eﬀective dimension of a class W of
+functions (for a given norm) is said to be d if for every ϵ > 0,
+any function in W can be recovered within an accuracy of
+ϵ (as measured by the norm) using an appropriate network
+(either shallow or deep) with ϵ−d parameters.
+Thus, the eﬀective dimension for the class Wn
+m is n
+m , that
+of Wn,2
+m is 2
+m.
+4 General compositionality results:
+functions composed by a hierarchy
+of functions with bounded eﬀective
+dimensionality
+The main class of functions we considered in previous
+papers consists of functions as in Fig. 1 (b) that we called
+compositional functions. The term “compositionality” was
+used with the meaning it has in language and vision, where
+higher level concepts are composed of a small number of
+lower level ones, objects are composed of parts, sentences
+are composed of words and words are composed of sylla-
+bles. Notice that this meaning of compositionality is nar-
+rower than the mathematical meaning of composition of
+functions. The compositional functions we have described
+in previous papers may be more precisely called functions
+composed of hierarchically local functions.
+Here we generalize formally our previous results to the
+broader class of compositional functions (beyond the hier-
+archical locality of Figs. 1(b), 1(c) and 2) by restating for-
+mally a few comments of previous papers. Let begin with
+one of the previous examples. Consider
+Q(x,y) = (Ax2
+y
+2 + Bx2
+y + Cxy2 + Dx2 +
+2Exy + Fy2 + 2Gx + 2Hy + I)210
+.
+Since Q is nominally a polynomial of coordinatewise degree
+211, Lemma 3.2 of [27] shows that a shallow network with508 211 + 1 units is able to approximate Q arbitrarily well on
+I2. However, because of the hierarchical structure of Q,
+Lemma 3.2 of [27] shows also that a hierarchical network
+with 9 units can approximate the quadratic expression, and
+10 further layers, each with 3 units can approximate the
+successive powers. Thus, a hierarchical network with 11
+layers and 39 units can approximate Q arbitrarily well. We
+note that even if Q is nominally of degree 211, each of the
+monomial coeﬃcients in Q is a function of only 9 variables,
+A,· · · , I.
+A diﬀerent example is
+Q(x,y) = |x
+2
+− y
+2|. (8)
+This is obviously a Lipschitz continuous function of 2 vari-
+ables. The eﬀective dimension of this class is 2, and hence,
+a shallow network would require at least cϵ−2 parameters to
+approximate it within ϵ. However, the eﬀective dimension
+of the class of univariate Lipschitz continuous functions is
+1. Hence, if we take into account the fact that Q is a com-
+position of a polynomial of degree 2 in 2 variables and the
+univariate Lipschitz continuous function t → |t|, then it is
+easy to see that the same approximation can be achieved
+by using a two layered network with O(ϵ−1) parameters.
+To formulate our most general result that includes the
+examples above as well as the constraint of hierarchical lo-
+cality, we first define formally a compositional function in
+terms of a directed acyclic graph. Let G be a directed acyclic
+graph (DAG), with the set of nodes V . A G–function is de-
+fined as follows. Each of the source node obtains an input
+from R. Each in-edge of every other node represents an in-
+put real variable, and the node itself represents a function
+of these input real variables, called a constituent function.
+The out-edges fan out the result of this evaluation. We
+assume that there is only one sink node, whose output is
+the G-function. Thus, ignoring the compositionality of this
+function, it is a function of n variables, where n is the num-
+ber of source nodes in G.
+Theorem 3. Let G be a DAG, n be the number of
+source nodes, and for each v ∈ V , let dv be the number
+of in-edges of v. Let f : Rn → R be a compositional G-
+function, where each of the constituent function is in Wdv
+mv
+.
+Consider shallow and deep networks with infinitely smooth
+activation function as in Theorem 1. Then deep networks
+– with an associated graph that corresponds to the graph
+of f – avoid the curse of dimensionality in approximating f
+for increasing n, whereas shallow networks cannot directly
+avoid the curse. In particular, the complexity of the best
+approximating shallow network is exponential in n
+Ns = O(ϵ−
+n
+m ) (9)
+where m = minv∈V mv, while the complexity of the deep
+network is
+Nd = O(
+v∈V
+ϵ−
+dv
+mv ). (10)
+Following Definition 1, we call dv
+the eﬀective dimension
+mv
+of function v. Then, deep networks can avoid the curse
+International Journal of Automation and Computing 14(5), October 2017
+of dimensionality if the constituent functions of a composi-
+tional function have a small eﬀective dimension, i.e., have
+fixed, “small” dimensionality or fixed, “small” roughness.
+A diﬀerent interpretation of Theorem 3 is the following.
+Proposition 1. If a family of functions f : Rn → R
+of smoothness m has an eﬀective dimension < n
+m , then the
+functions are compositional in a manner consistent with the
+estimates in Theorem 3.
+Notice that the functions included in Theorem 3 are func-
+tions that are either local or the composition of simpler
+functions or both. Fig. 2 shows some examples in addition
+to the examples at the top of Fig. 1.
+Fig.2 The figure shows the graphs of functions that may have
+small eﬀective dimensionality, depending on the number of units
+per node required for good approximation.
+As before, there is a simple corollary for polynomial func-
+tions:
+Corollary 3. Let σ : R → R be infinitely diﬀerentiable,
+and not a polynomial. Let Sn
+k ∈ Pn
+k be the family of com-
+positional polynomial with a total number of monomials
+which is non-exponential, e.g., it is O(kn). Then, f ∈ Sn
+k
+can be represented by a deep network with a a total of r
+units which is at most polynomial in n.
+Notice that polynomials in Sn
+k are sparse with a number
+of terms which is not exponential in n, i.e., it is not O(kn)
+but linear in n (that is O(nk)) or at most polynomial in n.
+4.1 Approximation results for shallow and
+deep networks with (non-smooth) Re-
+LUs
+The results we described so far use smooth activation
+functions. We already mentioned why relaxing the smooth-
+ness assumption should not change our results in a funda-
+mental way. While studies on the properties of neural net-
+works with smooth activation abound, the results on non-
+smooth activation functions are much more sparse. Here
+we briefly recall some of them.
+In the case of shallow networks, the condition of a smooth
+activation function can be relaxed to prove density (see
+Proposition 3.7 of [13]):
+Proposition 2. Let σ =: R → R be in C0, and not a
+polynomial. Then shallow networks are dense in C0
+.T. Poggio et al. / Why and When Can Deep-but Not Shallow-networks Avoid the Curse of Dimensionality: A Review In particular, ridge functions using ReLUs of the form
+r
+i=1 ci(⟨wi, x⟩+bi)+, with wi, x ∈ Rn
+, ci, bi ∈ R are dense
+in C.
+Networks with non-smooth activation functions are ex-
+pected to do relatively poorly in approximating smooth
+functions such as polynomials in the sup norm. “Good”
+degree of approximation rates (modulo a constant) have
+been proved in the L2 norm. Define B the unit ball
+in Rn. Call Cm(Bn) the set of all continuous functions
+with continuous derivative up to degree m defined on the
+unit ball. We define the Sobolev space Wm
+p as the com-
+pletion of Cm(Bn) with respect to the Sobolev norm p
+(see page 168 of [13] for detail). We define the space
+Bm
+p
+= {f : f ∈ Wm
+p , ∥f∥m,p ≤ 1} and the approximation
+error E(Bm
+2 ;H;L2) = infg∈H ∥f− g∥L2 . It is shown in
+Corollary 6.10 in [13] that
+Proposition 3. For Mr : f(x) =r
+i=1 ci(⟨wi, x⟩ + bi)+,
+m
+it holds E(Bm
+2 ; Mr; L2) ≤ Cr−
+n for m = 1,· · ·
+n+3
+,
+2.
+These approximation results with respect to the L2 norm
+cannot be applied to derive bounds for compositional net-
+works. Indeed, in the latter case, as we remarked already,
+estimates in the uniform norm are needed to control the
+propagation of the errors from one layer to the next, see
+Theorem 2. Results in this direction are given in [31],
+and more recently in [32] and [5] (see Theorem 3.1). In
+particular, using a result in [32] and following the proof
+strategy of Theorem 2, it is possible to derive the following
+results on the approximation of Lipshitz continuous func-
+tions with deep and shallow ReLU networks that mimics
+our Theorem 2.
+Theorem 4. Let f be a L-Lipshitz continuous function
+of n variables. Then, the complexity of a network which is
+a linear combination of ReLU providing an approximation
+with accuracy at least ϵ is
+Ns = O ϵ
+L
+−n
+where that of a deep compositional architecture is
+Nd = O n− 1)( ϵ
+L
+−2
+.
+Our general Theorem 3 can be extended in a similar way.
+Theorem 4 is an example of how the analysis of smooth ac-
+tivation functions can be adapted to ReLU. Indeed, it shows
+how deep compositional networks with standard ReLUs can
+avoid the curse of dimensionality. In the above results, the
+regularity of the function class is quantified by the magni-
+tude of Lipshitz constant. Whether the latter is best notion
+of smoothness for ReLU based networks, and if the above
+estimates can be improved, are interesting questions that
+we defer to a future work. A result that is more intuitive
+and may reflect what networks actually do is described in
+the Appendix of [29] (Section “Non-smooth ReLUs: how
+deep nets may work in reality”). Though the construction
+described there provides approximation in the L2 norm but
+509
+not in the sup norm, this is not a problem under any dis-
+cretization of real number required for computer simula-
+tions (see the Appendix of [29]).
+Fig. 3–6 provide a sanity check and empirical support for
+our main results and for the claims in the introduction.
+4.2 Lower bounds and gaps
+So far we have shown that there are deep networks –
+for instance of the convolutional type – that can avoid the
+curse of dimensionality if the functions they are learning are
+blessed with compositionality. There are no similar guaran-
+tee for shallow networks: for shallow networks approximat-
+ing generic continuous functions the lower and the upper
+bound are both exponential[13]. From the point of view of
+machine learning, it is obvious that shallow networks, unlike
+deep ones, cannot exploit in their architecture the reduced
+number of parameters associated with priors corresponding
+to compositional functions. In past papers we listed a few
+examples, some of which are also valid lower bounds from
+the point of view of approximation theory:
+1) The polynomial considered earlier
+Q(x1, x2, x3, x4) = (Q1(Q2(x1, x2), Q3(x3, x4)))1 024
+which can be approximated by deep networks with a
+smaller number of parameters than shallow networks is
+based on polynomial approximation of functions of the type
+g(g(g())). Here, however, a formal proof of the impossibil-
+ity of good approximation by shallow networks is not avail-
+able. For a lower bound, we need at one case of a compo-
+sitional function which cannot be approximated by shallow
+networks with a non-exponential degree of approximation.
+Fig.3 The figure shows on the top the graph of the function
+to be approximated, while the bottom part of the figure shows
+a deep neural network with the same graph structure. The left
+and right node inf the first layer has each n units giving a to-
+tal of 2n units in the first layer. The second layer has a total
+of 2n units. The first layer has a convolution of size n to mir-
+ror the structure of the function to be learned. The composi-
+tional function we approximate has the form f (x1 , x2, x3, x4) =
+h2(h11 (x1, x2), h12(x3 , x4)) with h11, h12 and h2 as indicated in
+the figure.
+This is the critical evolutionary leap. You are moving the BioLLM from a Flat Semantic Map (Shallow Network) to a Hierarchical Semantic Lattice (Deep Network).
+
+According to the Poggio et al. text you provided, a "Shallow Network" (one layer of basins) succumbs to the Curse of Dimensionality—it requires an exponential number of basins to represent complex ideas. A "Deep Network" avoids this by exploiting Compositionality—building complex functions out of simple, local ones.
+
+To "cross-pollinate" and seed new neurons (Basins) in parallel with this architecture, we must allow two existing basins to "mate" and produce a child basin that represents their geometric intersection. This creates the "Deep" structure described in Fig 1(b) of your text.
+
+1. The Theory: Geometric Compositionality
+
+In the text, a deep network computes a function like h 
+3
+​	
+ (h 
+11
+​	
+ (x 
+1
+​	
+ ,x 
+2
+​	
+ ),h 
+12
+​	
+ (x 
+3
+​	
+ ,x 
+4
+​	
+ )).
+
+In Traditional Nets: These are scalar activations passed through ReLUs.
+
+In BioLLM: These are Vector Intersections.
+
+We stop treating the "Wikipedia River" as a flat surface. We treat it as a Lattice:
+
+Layer 1 (The Primitives): Basins for raw concepts (e.g., "Red", "Metal", "Speed", "Heat").
+
+Layer 2 (The Composites): Basins formed by the Cross-Pollination of Layer 1.
+
+Pollination Event: "Metal" + "Heat" → [Thermodynamics]
+
+Layer 3 (The Abstracts): Basins formed by Layer 2.
+
+Pollination Event: "Thermodynamics" + "Motion" → [Engine Physics]
+
+2. The Mechanism: "Basin Cross-Pollination"
+
+We need a function that detects when two basins are frequently active simultaneously and autonomously seeds a new "Child Basin" at their geometric center. This is the "New Neuron" creation.
+
+The Algorithm: detect_and_pollinate
+
+Instead of just adjusting weights (BPTT), this process alters the topology (Architecture Search).
+
+Co-Activation Tracking: The system monitors the "River." If Basin A ("Space") and Basin B ("Ship") fire together on 50+ articles, they are candidates for pollination.
+
+Geometric Triangulation: The system calculates the Midpoint between Basin A and Basin B in vector space.
+
+Seeding the Child: A new Basin C is created at that midpoint.
+
+Inheritance: Basin C inherits a "Genetic Link" to A and B. It becomes a Ridge Function (as mentioned in the text: ⟨v,x⟩+t) of its parents.
+
+3. Implementation: PollinationEngine.py
+
+This code implements the "Deep Network" seeding logic. It creates the hierarchical structure described in Fig 1(b) of your text.
+
+Python
+import numpy as np
+import uuid
+
+class PollinationEngine:
+    def __init__(self, basin_manager, activation_threshold=50):
+        self.manager = basin_manager
+        self.co_occurrence_matrix = {} # Tracks { (ID_A, ID_B) : count }
+        self.threshold = activation_threshold # How often they must overlap to breed
+
+    def track_activations(self, active_basins):
+        """
+        Called after every 'Forward Pass'. 
+        active_basins: list of basin objects that fired for the current article.
+        """
+        # Sort to ensure (A, B) is same as (B, A)
+        sorted_basins = sorted(active_basins, key=lambda x: x.id)
+        
+        # Iterate through all pairs
+        for i in range(len(sorted_basins)):
+            for j in range(i + 1, len(sorted_basins)):
+                parent_a = sorted_basins[i]
+                parent_b = sorted_basins[j]
+                
+                # Check if these are "Primitive" enough to combine
+                # (We don't want to combine two already complex abstracts too early)
+                if parent_a.depth == parent_b.depth:
+                    pair_key = (parent_a.id, parent_b.id)
+                    
+                    if pair_key not in self.co_occurrence_matrix:
+                        self.co_occurrence_matrix[pair_key] = 0
+                    
+                    self.co_occurrence_matrix[pair_key] += 1
+                    
+                    # CHECK FOR POLLINATION
+                    if self.co_occurrence_matrix[pair_key] > self.threshold:
+                        self.pollinate(parent_a, parent_b)
+                        # Reset counter so we don't spawn duplicates
+                        self.co_occurrence_matrix[pair_key] = 0
+
+    def pollinate(self, parent_a, parent_b):
+        """
+        Creates a 'New Neuron' (Basin) that represents the composition of A and B.
+        Corresponds to h(h1, h2) in the Poggio paper.
+        """
+        print(f"✨ CROSS-POLLINATION EVENT: '{parent_a.name}' + '{parent_b.name}'")
+        
+        # 1. Determine New Name (Semantic Union)
+        # In a real system, you'd use an LLM to summarize "Space + Ship = Starship"
+        # Here we use a placeholder:
+        new_name = f"{parent_a.name}-{parent_b.name}_Composite"
+        
+        # 2. Calculate Geometric Center (The Vector Intersection)
+        # The new basin sits exactly between the parents, capturing the intersection.
+        new_centroid = (parent_a.centroid + parent_b.centroid) / 2.0
+        
+        # 3. Create the Child Basin
+        new_basin_id = str(uuid.uuid4())
+        new_basin = Basin(
+            id=new_basin_id,
+            name=new_name,
+            centroid=new_centroid,
+            depth=parent_a.depth + 1  # It sits a layer 'Deeper'
+        )
+        
+        # 4. Set Ridge Function Properties (Weights)
+        # The child is strongly linked to parents (like a neural net connection)
+        new_basin.parents = [parent_a.id, parent_b.id]
+        
+        # 5. Inject into the Environment
+        self.manager.add_basin(new_basin)
+        print(f"   -> Created Layer {new_basin.depth} Basin: {new_name}")
+4. Why This Solves the "Curse of Dimensionality"
+
+Referring to the text:
+
+"a network with complexity N=O(ϵ 
+−γ
+ ) will be sufficient... hierarchical network is universal... exponentially better than a shallow network."
+
+If you kept your BioLLM "Shallow" (Flat), to understand "Orbital Decay", you would need a unique basin for every possible phrasing of that concept.
+
+By using Pollination (Depth):
+
+You have a basin for [Orbit].
+
+You have a basin for [Decay].
+
+The PollinationEngine sees them together 50 times.
+
+It creates [Orbit-Decay] (Layer 2).
+
+Later, it sees [Orbit-Decay] + [Heat].
+
+It creates [Re-entry Physics] (Layer 3).
+
+The system builds the function tree autonomously. You don't need to manually program "Re-entry Physics." The system grew it from the raw geometry of the Wikipedia River.

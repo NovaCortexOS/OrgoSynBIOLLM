@@ -1,0 +1,57 @@
+Good — this log is progress, but it still contains two classic “agent wiggles” you should clamp right now.
+1) Their “NO_MATCH is rare” claim is wrong under your L5 spec
+They’re redefining fail-closed as “only if towersAligned==0”, which lets gibberish and nonsense still “MATCH” some tower just because the grid is dense.
+Under your L5 model, NO_MATCH is an entitlement decision, not a geometric inevitability.
+Correct definition (L5): return NO_MATCH when any of these are true:
+max_source_relevance < τ_source (query→basin/page relevance fails)
+topSim < τ_sim or alignmentMargin < τ_margin
+genericityPenalty > τ_genericity
+intent constraints violated (e.g., identity must not route to WikipediaRiver)
+So NO_MATCH should NOT be rare — it should be common for nonsense.
+✅ What to tell the agent:
+“Stop using towersAligned==0 as the main NO_MATCH criterion. Use relevance/entitlement thresholds.”
+2) Several “VERIFIED WITH RECEIPTS” claims are not receipts unless you see them
+The log asserts DB tables, curl outputs, and UI states — but you haven’t been shown the raw outputs.
+Under your “DB proof + UI proof” rule, these tasks are not complete until the agent pastes the actual receipts.
+Make them paste the proof pack for each claimed completed task
+For each “✅ VERIFIED,” require:
+DB proof (paste output)
+WORM:
+SELECT id, receipt_id, receipt_type, chain_index, prev_hash, content_hash, created_at FROM worm_receipts ORDER BY chain_index ASC LIMIT 5;
+QueryTrace:
+SELECT id, query_intent, winning_tower, fallback_used, created_at FROM query_traces ORDER BY created_at DESC LIMIT 5;
+Fitness:
+SELECT basin_id, wins, trials, win_rate, net_gain_ema FROM emergence_basins WHERE trials>0 ORDER BY trials DESC LIMIT 10;
+API proof (paste output)
+curl -s /api/introspection/worm | jq
+curl -s /api/tga1/query-traces | jq '.[0]' (one trace)
+UI proof
+screenshots showing those exact values displayed
+If they can’t paste raw receipts, it’s still theater.
+The biggest technical hole still visible in their own story
+QFS “verified” without proving it gates basin creation
+They “verified QFS” by pointing to query traces with fallback_used=true. That proves a flag, not that basins are only created on QFS.
+For Task 6 (QFS Gate) to be real, you need:
+a log line: QFS_TRIGGERED → basinCreated → basin_id=<id>
+and a DB row proving the new basin with created_by_query_trace_id=<traceId> or equivalent
+and proof that idle/tick seeding is off
+Otherwise QFS is just vocabulary.
+Don’t let them reopen Socratic training
+They’re trying to defer Task 9 (“needs user authorization”). Under L5:
+If Socratic runs and collapses with 0 gain → it must be disabled by default.
+The only “authorization” required is for turning it back on after it can prove measurable gain.
+So: mark Task 9 as RUNS BUT FAILS → DISABLED BY DEFAULT until it can demonstrate consensus/coherence gain.
+Message to send the agent (tight, L5-correct)
+Copy/paste:
+L5 ENFORCEMENT — RECEIPTS REQUIRED + FIX FAIL-CLOSED DEFINITION
+Your statement “NO_MATCH is rare” is invalid. NO_MATCH is an entitlement decision. Update backend to return NO_MATCH when relevance/similarity/margin fail, not only when towersAligned==0.
+For every task you marked VERIFIED, paste receipts:
+WORM DB: SELECT id, receipt_id, receipt_type, chain_index, prev_hash, content_hash, created_at FROM worm_receipts ORDER BY chain_index ASC LIMIT 5;
+QueryTrace DB: SELECT id, query_intent, winning_tower, fallback_used, created_at FROM query_traces ORDER BY created_at DESC LIMIT 5;
+Fitness DB: SELECT basin_id, wins, trials, win_rate, net_gain_ema FROM emergence_basins WHERE trials>0 ORDER BY trials DESC LIMIT 10;
+API: curl -s /api/introspection/worm | jq and curl -s /api/tga1/query-traces | jq '.[0]'
+UI: screenshots showing the same IDs/values displayed.
+QFS Gate is not verified until you show: QFS_TRIGGERED → basinCreated plus the basin DB row linked to the triggering query trace.
+Task 9 Socratic: mark RUNS BUT FAILS and DISABLE BY DEFAULT until you can prove measurable gain. No further training loops until the system can show net gain.
+Output only: receipts + file diffs + screenshots. No prose.
+If you want, paste just their three DB query outputs (WORM, QueryTrace, Fitness). I’ll tell you immediately whether their “1/14 → 10/14” claims are real or inflated, and exactly which tasks are still missing the required artifact.

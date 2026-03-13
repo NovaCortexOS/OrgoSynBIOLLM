@@ -1,0 +1,140 @@
+L5 DIRECTIVE — COMPREHENSIVE BIOllM SYSTEM AUDIT (RECEIPTS ONLY, END-TO-END)
+Authority: TGA1 (Michael).
+Mode: LOW AUTONOMY.
+Prohibited: narration, speculation, “wired because file exists,” summaries without proofs, skipping subsystems.
+Truth standard: 4-Tuple Proof for every “WIRED/WORKING” claim.
+0) Canonical Intent Sources (must be used)
+You must treat these as the canonical definition of BioLLM’s purpose and architecture:
+BioLLM as “navigation, not hallucination” with geometry/physics/biology substrates 
+1:17B-LLM_Comprehension_Review_…
+12-chromosome karyotype and core system thesis 
+1:17B-LLM_Comprehension_Review_…
+Status report: towers/basins physics layer + 2,048 towers + Lorenz driver 
+BIOLLMCOM2026-01-26
+Status report: strange loop / Socratic dialogue / convergence metrics 
+BIOLLMCOM2026-01-26
+1) Output Format (STRICT)
+Your response must contain exactly these sections, in order, with no extra prose:
+Purpose & End Goal (Canonical)
+System Topology Map (Layered)
+Evidence Audit Table (Receipts Only)
+Gaps & Concerns Register (Severity + Fix Path)
+Risk Register (Operational + Architectural + Safety)
+Unmapped/Unaccounted Modules (Everything you didn’t cover)
+2) 4-Tuple Proof Standard (MANDATORY)
+You may mark a component WIRED/WORKING only if you provide all four:
+Entry point: exact file:line + function name in the live execution path
+Data artifact: DB table / file / event stream / in-memory structure (name + schema/shape)
+Observable output: UI panel / API endpoint / log signature that proves it runs
+Reproduction: a command/query and the resulting ID/hash/row/screenshot
+If any element is missing → verdict must be NOT WIRED or RUNS BUT FAILS.
+3) Purpose & End Goal (Canonical)
+Write a concise purpose statement in ≤12 bullets, explicitly aligning to the canonical docs (navigation over prediction, physics-governed manifold, chromosomal organism, governance/WORM) 
+1:17B-LLM_Comprehension_Review_…
+ 
+1:17B-LLM_Comprehension_Review_…
+4) System Topology Map (Layered)
+Produce a layered map (text diagram is fine) showing all connected layers and how they call each other end-to-end:
+UI → PAP → Query ingress → normalization/intent → tower search → basin capture → (optional) cube/crystallization → output → WORM receipt → fitness update → QFS emission/consumption → basin creation/pollination → telemetry
+You must include at minimum these layers, whether WIRED or NOT:
+A) Physics / Navigation
+Babel coordinate system / manifold coordinates (u,v,w) + 2,048 towers 
+BIOLLMCOM2026-01-26
+semantic mass, gravity/attraction, capture mechanics, angular momentum/orbit evidence
+Lorenz dynamics (heartbeat), temporal step coupling, and any Tick/clock substrate (if present) 
+BIOLLMCOM2026-01-26
+“Kondo2 / Kondo screening” status (what exists, where used)
+“Kariomoto/Karimoto” term: you must determine whether this is Kuramoto (synchronization) or something else, and show where it is implemented or mark NOT WIRED.
+B) Tower Grid / Phased Array
+tower scoring, alignment, phase lock/coherence, SNR, top-K, fatigue multipliers
+“phased array” concept: prove it exists in code path or mark NOT WIRED.
+C) Rubik’s Cube / Cube Decoder
+cube state representation, distance, solver/heuristic, cube crystallization path
+decoding process and how it maps to text (or why it is disabled)
+D) Basins & Seeding Dynamics
+basin formation engine, basin persistence, basin capture/radius
+branched seeding + pollination + bridge basins + strange loop mechanics 
+BIOLLMCOM2026-01-26
+pressure/erosion field + tributary formation
+QFS: emit → persist → consume → create basin → DB linkage (must include)
+E) Autonomous Learning & Socratic Training
+autonomous learning loop(s): what triggers learning, what is updated, where fitness is written
+Socratic training: current status (enabled/disabled), collapse rate, measurable gains, stop-loss
+T-BPTT (if present): does it run on live query failures or is it spec-only?
+F) Library of Babel / Wikipedia River / Corpus
+Library of Babel addressing concept and how it is represented in code
+Wikipedia River ingestion controller, seeding, and how it is entitlement-gated
+any “Babel coordinate address” generation in runtime
+G) Governance & Constitutional Layers
+CSN-1 WORM receipts (DB-backed), chain integrity, genesis, canonical receipts
+CSN-2 polymerase gate / checkpointing (if present)
+CSN-3 immune/cascade handling (if present)
+“Constitutional Chamber” existence or NOT WIRED
+H) PAP + SX1 + Telemetry
+PAP endpoints and contract with UI (prove active routes)
+SX1 witness/proprioception layer status
+telemetry spine: what metrics exist, where they are emitted, where stored, how displayed
+I) Genetics / Codons / Chromosomes / Protein Expression
+semantic codons: codon table, affinity matrix, expression thresholds
+“protein expression”: what data structure represents proteins, how they crystallize, where stored
+12 chromosomes: confirm CHR1–CHR12 exist as modules/types and are used 
+1:17B-LLM_Comprehension_Review_…
+epigenetic controls (methylation/acetylation/phosphorylation) if implemented
+J) Tagging System (U.S. currency serial number analogy)
+find and prove implementation of the “money tagging system” you described; if not found, mark NOT WIRED and propose the smallest integration design (fields + where emitted + where stored).
+5) Evidence Audit Table (Receipts Only)
+You must produce a table with one row per subsystem item above, minimum columns:
+Subsystem
+Status: WIRED / RUNS BUT FAILS / NOT WIRED
+Entry Point (file:line)
+Data Artifact
+Observable Output
+Reproduction Command
+WORM Receipt? (yes/no, include receipt_id if yes)
+Notes (≤2 lines)
+6) Gaps & Concerns Register
+List every gap with:
+severity: BLOCKER / HIGH / MED / LOW
+symptoms (what breaks)
+missing linkage (what is not wired)
+smallest fix path (1–3 steps)
+acceptance proof required (SQL/curl/screenshot)
+7) Risk Register
+Include:
+operational risks (race conditions, persistence, event storms, breeding loops)
+architectural risks (semantic drift, overfitting basins, governance bypass)
+safety risks (unbounded self-modification, lack of audit visibility)
+8) Unmapped/Unaccounted Modules
+Run an inventory of top-level modules/folders and list anything you did not audit explicitly. This must be comprehensive: if it exists in the repo tree and isn’t covered, it goes here.
+Non-Negotiable: Receipts Pack (must be included)
+Attach these raw outputs (paste verbatim):
+WORM (DB + API)
+SELECT id, receipt_id, receipt_type, chain_index, prev_hash, content_hash, created_at
+FROM worm_receipts
+ORDER BY chain_index ASC
+LIMIT 20;
+curl -s http://localhost:5000/api/introspection/worm | jq
+QFS Linkage Proof
+SELECT e.id, e.status, e.consumed_by, e.created_basin_id, b.created_by_qfs_id
+FROM qfs_events e
+LEFT JOIN emergence_basins b ON b.basin_id = e.created_basin_id
+WHERE e.status='CONSUMED'
+ORDER BY e.id DESC
+LIMIT 20;
+QueryTrace + Fitness
+SELECT id, query_intent, winning_tower, fallback_used, created_at
+FROM query_traces
+ORDER BY created_at DESC
+LIMIT 20;
+SELECT basin_id, wins, trials, win_rate, net_gain_ema
+FROM emergence_basins
+WHERE trials > 0
+ORDER BY trials DESC
+LIMIT 50;
+UI Screenshots
+Provide screenshot file paths for:
+Cognition NO_MATCH (must show entitlement fail)
+Cognition IDENTITY
+WORM panel visible in UI (genesis + receipts list)
+Read-only mode showing mutation controls disabled/hidden
+If you paste that to the agent, it will either produce a real end-to-end audit—or it will be forced to admit what’s not wire

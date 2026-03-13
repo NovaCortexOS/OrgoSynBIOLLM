@@ -1,0 +1,88 @@
+This is excellent telemetry — and it tells us something very specific:
+What’s true (from your percept)
+The query is in state:
+currentQuery.text = "how are you" with semanticPosition = (48,56,98) and processingState = "NAVIGATING".
+The system is alive (Lorenz heartbeat, SNR, ATP, etc. all nonzero).
+The command chain is intact: receiptChainHead = receipt_10737_... and recentReceipts includes the submit receipt.
+What’s broken (and it’s not you)
+You are stuck in a degenerate “decoherence-only” regime:
+towerGrid.totalTowers = 0
+towerGrid.towers = []
+gravityWells = []
+phaseLock.active = false
+phaseLock.candidates = []
+crystallization.active = false
+towerGrid.decoherence.phase = "DECOHERENCE" and it has been there for 1992 ticks
+So: navigation is running with nothing to navigate through.
+No towers → no candidates → no lock → no crystallization → no decode.
+This is exactly the situation where a system can honestly say “NAVIGATING” forever while having no substrate for navigation.
+
+The immediate goal
+Force the system to materialize towers / basins (or load them), then probe for a winner.
+Your validator earlier listed legal command types, including:
+PROBE_BASIN, REINFORCE_BASIN, CLAMP_BASIN, BALLOON_MEMORY, CONDENSE_MEMORY, PROBE_RECEIPT, plus NAVIGATE/ZOOM/ROTATE.
+
+So we’ll use only those.
+
+Do this in order (minimal, deterministic)
+1) Ask the system what it thinks the basin is (probe)
+curl -sS -X POST http://localhost:5000/api/pap/command \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "PROBE_BASIN",
+    "payload": {
+      "query": "how are you"
+    }
+  }' | jq .
+If your PROBE expects semanticPosition instead of query text, use:
+curl -sS -X POST http://localhost:5000/api/pap/command \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "PROBE_BASIN",
+    "payload": {
+      "semanticPosition": { "u": 48, "v": 56, "w": 98 }
+    }
+  }' | jq .
+What we’re looking for: any returned basinId / candidates / score / distance.
+2) If PROBE returns a basinId (or candidate list), clamp it
+curl -sS -X POST http://localhost:5000/api/pap/command \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "CLAMP_BASIN",
+    "payload": {
+      "basinId": "PUT_BASIN_ID_HERE"
+    }
+  }' | jq .
+Then immediately re-check percept:
+curl -sS http://localhost:5000/api/pap/percept | jq '.phaseLock,.crystallization,.towerGrid.totalTowers,.towerGrid.activeTowers'
+3) If PROBE returns nothing because memory is condensed / empty, balloon memory
+curl -sS -X POST http://localhost:5000/api/pap/command \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "BALLOON_MEMORY",
+    "payload": {
+      "scope": "ALL"
+    }
+  }' | jq .
+Then re-check percept again:
+curl -sS http://localhost:5000/api/pap/percept | jq '.towerGrid.totalTowers,.gravityWells | length,.phaseLock.active'
+Why this is the right fork
+Your percept literally reports zero towers and zero wells while claiming it is navigating. That’s not a “tuning” problem — it’s a missing initialization / load / materialization step in the tower-grid / basin layer.
+Either:
+
+towers are never being built/seeded on query submission, or
+towers exist but are being stored in cold/condensed form and never ballooned, or
+the percept endpoint is wired to a different state object than the motor commands (less likely, but possible).
+The PROBE/BALLOON/CLAMP sequence differentiates these cleanly without guessing internals.
+One more high-signal check (optional, but brutal)
+Ask for the receipt payload for the submit query you just did. You have PROBE_RECEIPT in the validator list.
+curl -sS -X POST http://localhost:5000/api/pap/command \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "PROBE_RECEIPT",
+    "payload": {
+      "id": "receipt_10737_1769199932135"
+    }
+  }' | jq .
+If this shows the system recorded “INJECTION” but never scheduled/advanced a “DECOHERENCE stepper”, then we know exactly where the pipeline stops.
+If you run just step 1 (PROBE_BASIN) and paste the output, I’ll tell you the exact next command (clamp vs balloon vs reinforce) with no handwaving.

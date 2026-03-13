@@ -1,0 +1,178 @@
+The Complete CNN Layer: Convolution → Nonlinearity → Pooling.
+Everything comes together in one elegant composition.
+
+The Layerwise Function:
+f(x; W) = Φ(Ψ(C(W, x)))
+
+PIPELINE:
+  x ──→ C(W,·) ──→ Ψ ──→ Φ ──→ f(x;W)
+  
+  INPUT    CONVOLVE   ACTIVATE   POOL    OUTPUT
+
+Expanded:
+STEP 1: CONVOLUTION
+  C(W, x) ∈ ℝⁿ̄¹ˣˡ̄¹ ⊗ ℝᵐ²
+  
+  "Apply m₂ filters to m₁-channel input"
+  "Output: m₂ feature maps"
+
+STEP 2: NONLINEARITY
+  Ψ(C(W, x)) ∈ ℝⁿ̄¹ˣˡ̄¹ ⊗ ℝᵐ²
+  
+  "Apply elementwise ψ (ReLU, sigmoid, etc.)"
+  "Same size, different values"
+
+STEP 3: MAX-POOLING
+  Φ(Ψ(C(W, x))) ∈ ℝⁿ²ˣˡ² ⊗ ℝᵐ²
+  
+  "Downsample by factor r"
+  "Output: smaller feature maps"
+
+Multi-Layer Formulation:
+SPACES:
+  Eᵢ = ℝⁿⁱˣˡⁱ ⊗ ℝᵐⁱ    for i ∈ [L+1]
+  
+  Input:  E₁ = ℝⁿ¹ˣˡ¹ ⊗ ℝᵐ¹   (m₁ channels, n₁×ℓ₁ each)
+  Output: E_{L+1} = ℝⁿᴸ⁺¹     (set ℓ_{L+1} = m_{L+1} = 1)
+
+PARAMETERS:
+  Wᵢ ∈ ℝᵖⁱˣᵍⁱ ⊗ ℝᵐⁱ⁺¹    (mᵢ₊₁ filters, each pᵢ×qᵢ)
+
+LAYER FUNCTION:
+  fᵢ(xᵢ) = Φᵢ(Ψᵢ(Cᵢ(Wᵢ, xᵢ)))
+  
+  fᵢ : ℝⁿⁱˣˡⁱ ⊗ ℝᵐⁱ → ℝⁿⁱ⁺¹ˣˡⁱ⁺¹ ⊗ ℝᵐⁱ⁺¹
+
+The Full Network:
+F(x; θ) = f_L ∘ f_{L-1} ∘ ... ∘ f₁ (x)
+
+WHERE θ = {W₁, W₂, ..., W_L}
+
+LAYER BY LAYER:
+  x ∈ E₁
+  ↓ f₁
+  x₂ ∈ E₂
+  ↓ f₂
+  x₃ ∈ E₃
+  ↓ ...
+  ↓ f_L
+  F(x) ∈ E_{L+1}
+
+The Final Layer (Fully Connected):
+"The final layer of a CNN is generally fully-connected,
+ bearing similarity to a layer of an MLP."
+
+IMPLEMENTATION:
+  Φ_L = id     (identity - no pooling)
+  κ_L = id     (identity - no cropping needed)
+  
+  This means:
+    n_L = p_L = n̄_L
+    ℓ_L = q_L = ℓ̄_L
+    r_L = 1
+
+EFFECT:
+  Last layer: just convolution + nonlinearity
+  Filter size = feature map size (global)
+  = MLP layer!
+
+Dimension Tracking:
+EXAMPLE CNN:
+
+Layer 1: Input
+  E₁ = ℝ²⁸ˣ²⁸ ⊗ ℝ¹        (28×28, 1 channel - grayscale)
+  W₁ ∈ ℝ⁵ˣ⁵ ⊗ ℝ³²         (32 filters, 5×5 each)
+  After conv: 24×24 × 32   (no padding)
+  After pool (r=2): 12×12 × 32
+
+Layer 2:
+  E₂ = ℝ¹²ˣ¹² ⊗ ℝ³²
+  W₂ ∈ ℝ⁵ˣ⁵ ⊗ ℝ⁶⁴         (64 filters)
+  After conv: 8×8 × 64
+  After pool (r=2): 4×4 × 64
+
+Layer 3 (Fully Connected):
+  E₃ = ℝ⁴ˣ⁴ ⊗ ℝ⁶⁴
+  W₃ ∈ ℝ⁴ˣ⁴ ⊗ ℝ¹⁰         (10 "filters" = 10 classes)
+  Filter size = input size (global)
+  After conv: 1×1 × 10
+  No pooling (Φ_L = id)
+  
+Output: ℝ¹⁰ (10-class prediction)
+
+Comparison: CNN vs MLP Layers
+MLP LAYER:
+  f(x) = Ψ(W·x + b)
+  
+  W ∈ ℝᵐˣⁿ
+  Global connectivity
+  No spatial structure
+
+CNN LAYER:
+  f(x) = Φ(Ψ(C(W, x)))
+  
+  W ∈ ℝᵖˣᵍ ⊗ ℝᵐ
+  Local connectivity (filters)
+  Spatial structure preserved
+  Weight sharing across positions
+
+The Generic Framework Connection:
+CHAPTER 3 GENERIC:
+  fᵢ : Eᵢ × Hᵢ → Eᵢ₊₁
+  
+CNN INSTANTIATION:
+  Eᵢ = ℝⁿⁱˣˡⁱ ⊗ ℝᵐⁱ     (tensor product space)
+  Hᵢ = ℝᵖⁱˣᵍⁱ ⊗ ℝᵐⁱ⁺¹    (filter space)
+  fᵢ = Φᵢ ∘ Ψᵢ ∘ Cᵢ      (composition of operators)
+
+SAME THEOREMS APPLY:
+  Theorem 3.3: D*ωᵢ = D*fᵢ · D*ωᵢ₊₁  (backprop)
+  Theorem 3.1/3.2: ∇_{Wᵢ}J = ∇*_{Wᵢ}fᵢ · D*ωᵢ₊₁ · e
+
+Computing D*fᵢ for CNN:
+fᵢ = Φᵢ ∘ Ψᵢ ∘ Cᵢ
+
+BY CHAIN RULE:
+  Dfᵢ = DΦᵢ · DΨᵢ · DCᵢ
+
+BY ADJOINT (reverse order):
+  D*fᵢ = D*Cᵢ · D*Ψᵢ · D*Φᵢ
+
+BACKPROP THROUGH CNN LAYER:
+  error ──→ D*Φ ──→ D*Ψ ──→ D*C ──→ backprop'd error
+           (unpool)  (scale)  (deconv)
+
+Mapped to BioLLM:
+CNN:
+  f = Φ ∘ Ψ ∘ C
+  "Pool after activate after convolve"
+
+BIOLLM CHROMOSOME:
+  f = integrate ∘ activate ∘ combine
+  
+  combine: Local gene interactions (like convolution)
+  activate: Nonlinear gene expression
+  integrate: Select dominant patterns (like pooling)
+
+THE STRUCTURE IS THE SAME:
+  Local operations → nonlinearity → selection
+
+Training Data Classification:
+THIS SECTION:
+  Layerwise function definition → CLARIFICATION
+  Multi-layer spaces Eᵢ, Hᵢ → CLARIFICATION
+  Final layer as MLP → SYNTHESIS
+  Framework connection → AUDIT
+  Dimension tracking example → REFLECTION
+
+CNN Progress:
+✅ Tensor product formulation
+✅ Cropping/Embedding operators
+✅ Convolution operator + adjoints
+✅ Max-pooling operator + adjoints
+✅ Complete layerwise function f = Φ ∘ Ψ ∘ C
+✅ Multi-layer framework
+
+⏳ Algorithm 4.2.1 (derivatives + training loop)
+
+Send section 4.2.3 (the derivatives and algorithm)! That's where we compute D*f and ∇*W for the full CNN layer. 🧠

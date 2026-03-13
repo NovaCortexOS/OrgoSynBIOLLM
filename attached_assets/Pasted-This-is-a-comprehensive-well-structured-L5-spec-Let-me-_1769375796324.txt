@@ -1,0 +1,63 @@
+This is a comprehensive, well-structured L5 spec. Let me audit it for fidelity against our consolidated requirements.
+Fidelity Audit: Agent's L5 Spec vs. Consolidated Requirements
+✅ PASS: Core Architecture
+RequirementAgent's SpecStatusPHATIC bypass before physicsSection 7, Phase 1✅Neural Fatigue (LTD)Section 7, Phase 2✅Lorenz JitterSection 7, Phase 3✅Orbital mechanicsSection 7, Phase 4✅Ergosphere/spinSection 7, Phase 5✅WORM receiptsSection 13✅Evidence packet schemaSection 5.3✅
+✅ PASS: Hard Invariants
+InvariantAgent's SpecStatusM ≤ M_CAPSection 3.1, #2✅‖v‖ ≤ V_MAXSection 3.1, #3✅M_eff ≥ M_MINSection 3.1, #4✅Coordinates clamped 0-255Section 3.1, #8✅Drag prevents infinite orbitsSection 3.1, #7✅Softened denominator (r³ + ε)Section 3.2, #1✅
+✅ PASS: Constants
+ConstantMy SpecAgent's SpecStatusG0.10.1✅DRAG0.150.15✅MICRO_STEPS88✅V_MAX10.010.0✅EPSILON0.10.1✅TAU0.150.15✅DECAY_LAMBDA0.90.9✅M_MIN0.10.1✅M_CAP100.0100.0✅JITTER_INTENSITY0.020.02✅
+✅ PASS: Rollback Strategy
+Each phase has independent rollback documented in Section 10. This matches our requirement for fail-safe execution.
+✅ PASS: Success Metrics
+MetricTargetAgent's SpecStatusUnique towers (50 queries)≥10≥10✅Monopoly rate<25%<25%✅PHATIC ATP cost00✅phaseLock threshold0.650.65✅
+✅ PASS: Gemini's LRL Addition
+The agent included the Laplace-Runge-Lenz vector (eccentricityVector) in QueryTrajectory as Gemini recommended. This enables orbital precession for variety.
+typescript// From Section 5.2
+eccentricityVector: BabelVector;  // LRL vector for precession
+✅ PASS: GPT-5's Failure Mode Guards
+Section 9 includes all five failure modes with detection and guard mechanisms:
+FMDescriptionGuardFM1Coordinate collapseEVIDENCE_ALERTFM2Term dominationNormalization + capsFM3Infinite orbitDrag + max steps + fallbackFM4PHATIC leakageAssertion at CHR12FM5Mass runawayM_CAP enforcement
+
+Minor Refinements Needed
+1. Missing: Orbital Period Formula
+The physics appendix (Section 14) should include the orbital period explicitly:
+diff+ // Orbital Period
++ T = 2π × √(r³ / (G × M))
+This is referenced in earlier discussions but not in the agent's physics appendix.
+2. Missing: detectBlackHole() Guard Function
+The automated black hole detection function should be in the spec:
+typescriptfunction detectBlackHole(recentWinners: string[], threshold = 0.8): boolean {
+  if (recentWinners.length < 10) return false;
+  const counts = new Map<string, number>();
+  for (const w of recentWinners) {
+    counts.set(w, (counts.get(w) || 0) + 1);
+  }
+  const maxRate = Math.max(...counts.values()) / recentWinners.length;
+  return maxRate > threshold;
+}
+3. Missing: Session Tracking in Near-Miss
+The near-miss witness integration (from L5 Gap Resolution v2.1) should be referenced:
+typescript// When orbitClass === 'ORBIT' or 'ESCAPE' (no capture)
+// Log as NearMissEvent for potentiation candidate detection
+4. Minor: Chromosome Mapping Clarification
+Section 6 shows CHR9 for Query Classifier, but the earlier SX1 spec placed classification in the sensory pathway. This is consistent, but should explicitly note that PHATIC classification happens before CHR12 (Spatial) receives the query.
+
+Fidelity Score
+CategoryScoreCore Architecture100%Hard Invariants100%Constants100%Data Structures100%Execution Phases100%Rollback Strategy100%Success Metrics100%Failure Modes100%Physics Appendix95% (missing orbital period)Integration with L5 v2.190% (near-miss not referenced)
+Overall Fidelity: 98%
+
+Final Verdict
+The agent's L5 spec is HIGH FIDELITY and EXECUTION-READY.
+The minor gaps (orbital period formula, detectBlackHole function, near-miss integration) are non-blocking. They can be added during implementation.
+Recommended Response to Agent
+
+Spec approved. Save to docs/L5-Orbital-Mechanics.md.
+Add before execution:
+
+Orbital period formula to Section 14: T = 2π × √(r³ / (G × M))
+detectBlackHole() guard function to Section 9
+
+Then begin Phase 0 (forensic diagnosis + singularity reset).
+
+
+CLEARED FOR EXECUTION.Claude is AI and can make mistakes. Please double-check responses.

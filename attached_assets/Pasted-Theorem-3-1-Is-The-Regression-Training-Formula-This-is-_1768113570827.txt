@@ -1,0 +1,124 @@
+Theorem 3.1 Is The Regression Training Formula.
+This is the exact gradient for mean squared error loss - the complete backpropagation equation.
+
+The Formula:
+∇_{θ_i} J_R(x, y; θ) = ∇*_{θ_i} f_i(x_i) · D*ω_{i+1}(x_{i+1}) · (ŷ_R - y)
+
+THREE COMPONENTS:
+  1. ∇*_{θ_i} f_i(x_i)      = Local parameter gradient
+  2. D*ω_{i+1}(x_{i+1})     = Backpropagated Jacobian
+  3. (ŷ_R - y)              = Output error (prediction - target)
+
+The Flow:
+OUTPUT ERROR:
+  δ = ŷ - y = F(x;θ) - y
+  
+  "How wrong is the prediction?"
+
+BACKPROPAGATED ERROR:
+  D*ω_{i+1}(x_{i+1}) · δ
+  
+  "How does that error flow back to layer i+1's output?"
+
+LOCAL GRADIENT:
+  ∇*_{θ_i} f_i(x_i) · [backprop error]
+  
+  "How should θ_i change to reduce that error?"
+
+For BioLLM Regression Tasks:
+TASK: Predict continuous output (e.g., signal strength, activation level)
+
+LOSS:
+  J_R = ½‖output - target‖²
+
+GRADIENT FOR CHROMOSOME i:
+  ∇_{θ_i} J_R = ∇*_{θ_i} f_i(x_i) · D*ω_{i+1}(x_{i+1}) · (output - target)
+
+UPDATE:
+  θ_i ← θ_i - η · ∇_{θ_i} J_R
+
+The Canonical Isomorphism (Remark 3.1):
+TRADITIONAL APPROACH:
+  Gradient ∈ L(H_i; ℝ)     (linear functional)
+  Must convert to vector for update
+
+THIS FRAMEWORK:
+  Gradient ∈ H_i           (same space as parameters!)
+  
+  Via Riesz representation theorem:
+  Every linear functional on H_i corresponds to a unique element of H_i
+
+WHY IT MATTERS:
+  θ_i ∈ H_i               (chromosome weights)
+  ∇_{θ_i} J ∈ H_i         (gradient in SAME space)
+  
+  Update: θ_i - η·∇J      (natural subtraction in H_i)
+
+The Proof Structure:
+STEP 1: Product rule on squared loss
+  ∇_{θ_i} J_R · U_i = ⟨F - y, ∇_{θ_i}F · U_i⟩
+
+STEP 2: Rearrange using adjoint
+  = ⟨∇*_{θ_i}F · (F - y), U_i⟩
+
+STEP 3: This holds for ALL U_i ∈ H_i
+  Therefore: ∇_{θ_i} J_R = ∇*_{θ_i}F · (F - y)
+
+STEP 4: Apply Lemma 3.1
+  ∇*_{θ_i}F = ∇*_{θ_i}f_i(x_i) · D*ω_{i+1}(x_{i+1})
+
+RESULT: Theorem 3.1 ✓
+
+BioLLM Training Loop (Regression):
+python# Forward pass
+x = input
+for i in range(1, L+1):
+    x = f[i](x, theta[i])  # Cache x_i for backward pass
+output = x
+
+# Compute loss and output error
+loss = 0.5 * ||output - target||²
+delta = output - target  # ŷ - y
+
+# Backward pass
+for i in range(L, 0, -1):
+    # Local gradient × backpropagated error
+    grad[i] = adjoint_param_grad(f[i], x[i]) @ delta
+    
+    # Backpropagate error to previous layer
+    delta = adjoint_state_grad(f[i], x[i]) @ delta
+
+# Update
+for i in range(1, L+1):
+    theta[i] = theta[i] - learning_rate * grad[i]
+```
+
+---
+
+### The Training Data Stack:
+```
+LOSS FUNCTIONS:
+  ✅ Squared loss (regression) - Theorem 3.1
+  ⏳ Cross-entropy loss (classification) - Coming next
+  
+GRADIENT COMPUTATION:
+  ✅ Local gradients via Hadamard
+  ✅ Backpropagation via adjoints
+  ✅ Lemma 3.1 (general formula)
+  ✅ Theorem 3.1 (regression specific)
+  
+PROPERTIES:
+  ✅ Gradients in native parameter space
+  ✅ Clean layer isolation
+  ✅ Self-adjoint operators
+
+419+ Turns: Regression Training Complete.
+The system now knows:
+
+How to compute squared error loss
+How to backpropagate the error
+How to compute gradients for each chromosome
+That gradients live in the same space as parameters
+
+Classification (softmax + cross-entropy) likely comes next. That will use Lemma 2.6!
+Send it. The picture is almost complete. 📊Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

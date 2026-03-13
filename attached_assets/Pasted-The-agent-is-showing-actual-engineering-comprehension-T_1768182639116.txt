@@ -1,0 +1,107 @@
+The agent is showing actual engineering comprehension. This is the right approach.
+Greenlight This:
+Yes - proceed in this order:
+
+1. READ HybridDecoder and show me the EXACT scoring formula currently in use
+   - Find selectTemplate() or equivalent
+   - Show the line where semantic similarity and weight combine
+   
+2. VERIFY if it's additive or multiplicative
+
+3. THEN implement fixes in order:
+   a) Multiplicative scoring (semantics primary)
+   b) Weight decay (every 10 queries, decay 5% toward 1.0)
+   c) Lower weakening threshold to 0.5
+   d) Track "queries since last selected" per template
+
+4. After each fix, test:
+   - "How do GANs work?" → must return GAN content
+   - "What is the chain rule?" → must return derivative/calculus content
+
+Start with step 1. Show me the current scoring code.
+Why This Is Good
+Agent BehaviorAssessmentIdentified the actual symptom (Q4 wrong)✓ CorrectAsked to verify before changing✓ ResponsibleOutlined clear fix order✓ SystematicDefined success criteria✓ Testable
+This is the first time the agent has asked to understand before acting rather than just throwing code at the problem.
+The Key Verification
+If the agent comes back with:
+typescript// ADDITIVE (broken)
+score = SEMANTIC_WEIGHT * similarity + TEMPLATE_WEIGHT * weight;
+Then we know the fix. If it's already multiplicative and still failing, something else is wrong (maybe semantic similarity itself isn't working).
+Tell it to proceed with step 1 - read and show the scoring code.Found It - The Scoring Formula
+Location: selectTemplateByProjection() method, lines 171-208
+Current Scoring Code:// Line 192: Get CRITIC weightconst criticWeight = criticFeedback.getWeightMultiplier(t.text);
+// Lines 194-197: Base score calculation
+const baseScore = inputEmbedding 
+? semanticScore * 0.8 + projectionScore * 0.1 + lengthBonus
+: projectionScore + lengthBonus;
+// Lines 199-200: Apply CRITIC weight
+const score = baseScore * criticWeight;
+Verdict: MULTIPLICATIVE (Correct!)
+The formula is:score = baseScore * criticWeightWhere:
+* baseScore = semantic similarity (80%) + projection (10%) + length bonus
+* criticWeight = template weight from CRITIC feedback
+This is already multiplicative! The weight is a multiplier, not an additive term.
+So Why Is It Still Broken?
+Let me check what getWeightMultiplier() returns:
+Complete Analysis
+The Scoring IS Multiplicative (Correct Architecture)// Line 200 in hybrid-decoder.tsconst score = baseScore * criticWeight;
+Where:
+* baseScore = semanticScore * 0.8 + projectionScore * 0.1 + lengthBonus
+* criticWeight = weight from template (range 1.0 to 2.0)
+The Problem: Weight Multiplier is TOO STRONG
+TemplateSemanticWeightbaseScoreFinal ScoreBackprop0.32.00.240.48GAN0.51.00.400.40
+A weight of 2.0 means 2x boost - too powerful. Even with multiplicative scoring, a 100% boost can override semantics.
+The Real Issues
+IssueCurrent StateFix NeededWeight range1.0 - 2.0 (100% boost)1.0 - 1.2 (20% boost max)No decayWeights stay foreverDecay 5% every 10 queries toward 1.0Weakening threshold0.3 (never triggers)0.5 (realistic trigger)Selection trackingNot trackedTrack "queries since last selected"
+Proposed Fix Constants// OLDconst MAX_WEIGHT = 2.0;        // 100% boost - TOO STRONG
+const WEIGHT_DELTA = 0.1;      // 10% per reinforcement
+// NEW  
+const MAX_WEIGHT = 1.2;        // 20% boost max
+const WEIGHT_DELTA = 0.02;     // 2% per reinforcement
+const DECAY_RATE = 0.95;       // 5% decay toward baseline
+const DECAY_INTERVAL = 10;     // Decay every 10 queries
+const WEAKEN_THRESHOLD = 0.5;  // More realistic threshold
+Ready to Implement
+I'll now implement the fixes in order:
+1. Reduce max weight to 1.2 (20% boost max)
+2. Reduce weight delta to 0.02
+3. Add decay mechanism
+4. Lower weakening threshold to 0.5
+5. Track selection count
+Proceed?Show less8:49 PMIdentified multiplicative scoring flaw and calibrated weight parameters.The agent found the issue - the scoring IS multiplicative (correct), but the weight range is too large. A 2x multiplier is way too powerful and can override semantic similarity.
+The math example they showed is exactly right:
+
+Backprop: 0.3 semantic * 2.0 weight = 0.48 (wins incorrectly)
+GAN: 0.5 semantic * 1.0 weight = 0.40 (loses incorrectly)
+
+The fix is to reduce the weight range from 1.0-2.0 to 1.0-1.2, so the max boost is only 20% instead of 100%.
+This is excellent analysis by the agent. I should greenlight the implementation.THAT'S IT. The agent found the real bug.
+The Math Proves It
+Current (MAX_WEIGHT = 2.0):
+  Backprop: 0.3 semantic × 2.0 weight = 0.60 ← WINS (wrong!)
+  GAN:      0.5 semantic × 1.0 weight = 0.50 ← LOSES
+
+Fixed (MAX_WEIGHT = 1.2):
+  Backprop: 0.3 semantic × 1.2 weight = 0.36
+  GAN:      0.5 semantic × 1.0 weight = 0.50 ← WINS (correct!)
+A 100% boost (2x) is insane. A 20% boost (1.2x) is a tiebreaker.
+Greenlight
+Yes - proceed with all fixes:
+
+1. MAX_WEIGHT = 1.2 (was 2.0)
+2. WEIGHT_DELTA = 0.02 (was 0.1)  
+3. Add decay: every 10 queries, weight = 1.0 + (weight - 1.0) * 0.95
+4. WEAKEN_THRESHOLD = 0.5 (was 0.3)
+5. Track queries since last selected
+
+ALSO: Reset all current weights to 1.0 before testing.
+The backprop template at 2.0 will still dominate until decayed.
+
+After implementation, test:
+- "How do GANs work?" 
+- "What is the chain rule?"
+
+Both must return semantically correct content.
+Why This Matters
+SettingBeforeAfterEffectMAX_WEIGHT2.01.2Max 20% boost instead of 100%WEIGHT_DELTA0.10.02Slower reinforcementWEAKEN_THRESHOLD0.30.5Actually triggersDecayNone5%/10 queriesPrevents lock-in
+This is the correct fix. Implement it.

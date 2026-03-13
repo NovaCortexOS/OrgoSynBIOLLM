@@ -1,0 +1,680 @@
+L5 SPECIFICATION: CONTINUOUS DYNAMICS
+Organism Heartbeat & Living State Evolution
+Status: DRAFT → APPROVED FOR EXECUTION
+Version: 1.0
+Consensus: TGA1 Directed
+Dependency: L5 Orbital Mechanics (Complete)
+
+1. CONSTITUTIONAL INTENT
+
+"The L5 semantic manifold evolves continuously. Queries sample the living state; they do not resurrect a frozen one."
+
+BioLLM is a living organism, not a stateless function. Between queries, the system:
+
+Breathes (Lorenz attractor evolves)
+Heals (fatigue decays)
+Drifts (basin phases precess)
+Maintains homeostasis (telemetry regulates)
+
+A frozen organism is a dead organism.
+
+2. HARD INVARIANTS
+2.1 MUST
+#Invariant1Lorenz attractor MUST evolve continuously at fixed frequency2Fatigue counters MUST decay continuously, not only on query3Evolution MUST be bounded (Lorenz attractor is inherently bounded)4Periodic WORM checkpoints MUST be emitted for auditability5All evolution MUST be deterministic from seed (reproducible)6Heartbeat MUST be pausable for debugging/testing7Basin drift MUST respect constitutional constraints8Tick counter MUST be monotonically increasing
+2.2 MUST NOT
+#Prohibition1MUST NOT allow unbounded state drift (all evolution is capped)2MUST NOT create basins autonomously (TGA1 authority preserved)3MUST NOT modify basin constitutional text4MUST NOT accumulate mass without query interaction5MUST NOT emit WORM receipts every tick (periodic only)6MUST NOT block query processing during heartbeat
+
+3. CONSTANTS (Tunable, Logged)
+typescript// Heartbeat Timing
+const HEARTBEAT_INTERVAL_MS = 100;     // 10 Hz organism pulse
+const CHECKPOINT_INTERVAL_TICKS = 100; // WORM receipt every 10 seconds
+
+// Lorenz Evolution (existing parameters, now continuous)
+const LORENZ_SIGMA = 10;
+const LORENZ_RHO = 28;
+const LORENZ_BETA = 8/3;
+const LORENZ_DT = 0.01;                // Integration timestep
+
+// Fatigue Decay (continuous)
+const CONTINUOUS_FATIGUE_DECAY = 0.995; // Per-tick decay (slower than query-time)
+const FATIGUE_FLOOR = 0.0;              // Minimum fatigue value
+
+// Basin Drift (optional, for spin > 0)
+const MAX_PHASE_DRIFT_PER_TICK = 0.001; // Radians per tick
+const DRIFT_ENABLED = true;             // Feature flag
+
+// Homeostasis Bounds
+const SLEEP_PRESSURE_ACCUMULATION = 0.0001; // Per-tick sleep pressure increase
+const SLEEP_PRESSURE_DECAY_ON_QUERY = 0.1;  // Reset on activity
+const MAX_IDLE_TICKS = 36000;               // 1 hour at 10 Hz → trigger consolidation
+
+4. DATA STRUCTURES
+4.1 HeartbeatState
+typescriptinterface HeartbeatState {
+  // Timing
+  tick: number;                    // Monotonically increasing
+  lastHeartbeatMs: number;         // Wall-clock timestamp
+  
+  // Lorenz (evolved continuously)
+  lorenz: {
+    x: number;
+    y: number;
+    z: number;
+  };
+  
+  // Homeostasis
+  sleepPressure: number;           // 0-1, accumulates during idle
+  idleTickCount: number;           // Ticks since last query
+  
+  // Status
+  isRunning: boolean;
+  isPaused: boolean;
+}
+4.2 HeartbeatCheckpoint (WORM Receipt)
+typescriptinterface HeartbeatCheckpoint {
+  type: 'HEARTBEAT_CHECKPOINT';
+  tick: number;
+  timestamp: number;
+  
+  // Lorenz state snapshot
+  lorenzState: { x: number; y: number; z: number };
+  
+  // Fatigue summary
+  fatigueSnapshot: {
+    activeTowers: number;
+    totalFatigue: number;
+    mostFatigued: string | null;
+  };
+  
+  // Homeostasis
+  sleepPressure: number;
+  idleTickCount: number;
+  
+  // Basin drift summary (if enabled)
+  basinDrift?: {
+    driftedBasins: number;
+    totalPhaseChange: number;
+  };
+  
+  // Chain link
+  previousCheckpointHash: string;
+  hash: string;
+}
+4.3 HomeostasisPacket Extension
+typescriptinterface HomeostasisPacket {
+  // Existing fields...
+  alpha: number;           // Metabolic pressure
+  delta: number;           // Stress/drift index
+  tau: number;             // Critic tension
+  alignmentScore: number;  // Constitutional alignment
+  ATP: number;             // Energy reserves
+  sleepPressure: number;   // Fatigue accumulation
+  flowState: FlowState;
+  
+  // NEW: Continuous dynamics fields
+  heartbeatTick: number;           // Current organism tick
+  lorenzState: LorenzState;        // Current attractor position
+  idleDuration: number;            // Ticks since last query
+  isOrganismAlive: boolean;        // Heartbeat running
+  nextCheckpointIn: number;        // Ticks until next WORM checkpoint
+}
+
+5. ARCHITECTURAL PLACEMENT
+ComponentChromosomeFile LocationOrganismHeartbeatCHR11 (Temporal)server/biollm/organism/heartbeat/organism-heartbeat.tsHeartbeatCheckpointCHR11 (Temporal)server/biollm/organism/heartbeat/heartbeat-checkpoint.tsContinuousFatigueCHR2 (Memory)server/biollm/organism/basin/continuous-fatigue.tsBasinDriftCHR3 (Basin)server/biollm/organism/basin/basin-drift.tsSleepPressureCHR11 (Temporal)server/biollm/organism/homeostasis/sleep-pressure.ts
+
+6. CORE IMPLEMENTATION
+6.1 OrganismHeartbeat Class
+typescriptimport { LorenzChaos } from '../chaos/lorenz-chaos';
+import { FatigueTracker } from '../basin/fatigue-tracker';
+import { BasinManager } from '../basin/basin-manager';
+import { CSN1Sentinel } from '../sentinel/csn1-sentinel';
+import { TelemetrySpine } from '../telemetry/telemetry-spine';
+
+export class OrganismHeartbeat {
+  private interval: NodeJS.Timer | null = null;
+  private state: HeartbeatState;
+  private lastCheckpointHash: string = 'GENESIS';
+  
+  // Dependencies (injected)
+  private lorenz: LorenzChaos;
+  private fatigueTracker: FatigueTracker;
+  private basinManager: BasinManager;
+  private sentinel: CSN1Sentinel;
+  private telemetry: TelemetrySpine;
+  
+  constructor(deps: HeartbeatDependencies) {
+    this.lorenz = deps.lorenz;
+    this.fatigueTracker = deps.fatigueTracker;
+    this.basinManager = deps.basinManager;
+    this.sentinel = deps.sentinel;
+    this.telemetry = deps.telemetry;
+    
+    this.state = {
+      tick: 0,
+      lastHeartbeatMs: Date.now(),
+      lorenz: this.lorenz.getState(),
+      sleepPressure: 0,
+      idleTickCount: 0,
+      isRunning: false,
+      isPaused: false,
+    };
+  }
+  
+  /**
+   * Start the organism's heartbeat
+   */
+  start(): void {
+    if (this.state.isRunning) return;
+    
+    this.state.isRunning = true;
+    this.state.isPaused = false;
+    
+    this.interval = setInterval(() => {
+      if (!this.state.isPaused) {
+        this.pulse();
+      }
+    }, HEARTBEAT_INTERVAL_MS);
+    
+    console.log(`[HEARTBEAT] Organism alive at ${HEARTBEAT_INTERVAL_MS}ms interval`);
+  }
+  
+  /**
+   * Stop the heartbeat (for shutdown)
+   */
+  stop(): void {
+    if (this.interval) {
+      clearInterval(this.interval);
+      this.interval = null;
+    }
+    this.state.isRunning = false;
+    console.log('[HEARTBEAT] Organism heartbeat stopped');
+  }
+  
+  /**
+   * Pause/resume (for debugging)
+   */
+  pause(): void { this.state.isPaused = true; }
+  resume(): void { this.state.isPaused = false; }
+  
+  /**
+   * Single heartbeat pulse - the organism's breath
+   */
+  private pulse(): void {
+    const now = Date.now();
+    this.state.tick++;
+    this.state.lastHeartbeatMs = now;
+    
+    // 1. EVOLVE LORENZ (the chaos breathes)
+    this.evolveLorenz();
+    
+    // 2. DECAY FATIGUE (the synapses heal)
+    this.decayFatigueContinuously();
+    
+    // 3. DRIFT BASINS (the manifold shifts)
+    if (DRIFT_ENABLED) {
+      this.applyBasinDrift();
+    }
+    
+    // 4. ACCUMULATE SLEEP PRESSURE (the organism tires)
+    this.accumulateSleepPressure();
+    
+    // 5. CHECK FOR CONSOLIDATION TRIGGER
+    this.checkConsolidationTrigger();
+    
+    // 6. PERIODIC WORM CHECKPOINT
+    if (this.state.tick % CHECKPOINT_INTERVAL_TICKS === 0) {
+      this.emitCheckpoint();
+    }
+    
+    // 7. UPDATE TELEMETRY
+    this.updateTelemetry();
+  }
+  
+  /**
+   * Evolve Lorenz attractor one step
+   */
+  private evolveLorenz(): void {
+    this.lorenz.step();
+    this.state.lorenz = this.lorenz.getState();
+  }
+  
+  /**
+   * Continuous fatigue decay (slower than query-time decay)
+   */
+  private decayFatigueContinuously(): void {
+    this.fatigueTracker.decayAllContinuous(CONTINUOUS_FATIGUE_DECAY);
+  }
+  
+  /**
+   * Basin phase drift for basins with spin > 0
+   */
+  private applyBasinDrift(): void {
+    const basins = this.basinManager.getAllBasins();
+    
+    for (const basin of basins) {
+      if (basin.spin && basin.spin !== 0) {
+        // Phase precession: φ += spin × dt
+        const driftAmount = Math.min(
+          basin.spin * 0.001,
+          MAX_PHASE_DRIFT_PER_TICK
+        );
+        
+        basin.phase = ((basin.phase || 0) + driftAmount) % (2 * Math.PI);
+      }
+    }
+  }
+  
+  /**
+   * Sleep pressure accumulates during idle
+   */
+  private accumulateSleepPressure(): void {
+    this.state.idleTickCount++;
+    this.state.sleepPressure = Math.min(
+      1.0,
+      this.state.sleepPressure + SLEEP_PRESSURE_ACCUMULATION
+    );
+  }
+  
+  /**
+   * Trigger memory consolidation if idle too long
+   */
+  private checkConsolidationTrigger(): void {
+    if (this.state.idleTickCount >= MAX_IDLE_TICKS) {
+      console.log('[HEARTBEAT] Triggering memory consolidation (idle threshold)');
+      // Emit consolidation event (but don't block heartbeat)
+      this.telemetry.emitConsolidationTrigger({
+        reason: 'IDLE_THRESHOLD',
+        idleTicks: this.state.idleTickCount,
+        sleepPressure: this.state.sleepPressure,
+      });
+      
+      // Reset idle counter (consolidation handles the rest)
+      this.state.idleTickCount = 0;
+      this.state.sleepPressure = 0;
+    }
+  }
+  
+  /**
+   * Emit periodic WORM checkpoint
+   */
+  private emitCheckpoint(): void {
+    const checkpoint: HeartbeatCheckpoint = {
+      type: 'HEARTBEAT_CHECKPOINT',
+      tick: this.state.tick,
+      timestamp: Date.now(),
+      lorenzState: { ...this.state.lorenz },
+      fatigueSnapshot: this.fatigueTracker.getSnapshot(),
+      sleepPressure: this.state.sleepPressure,
+      idleTickCount: this.state.idleTickCount,
+      basinDrift: DRIFT_ENABLED ? this.basinManager.getDriftSummary() : undefined,
+      previousCheckpointHash: this.lastCheckpointHash,
+      hash: '', // Computed below
+    };
+    
+    checkpoint.hash = this.computeCheckpointHash(checkpoint);
+    this.lastCheckpointHash = checkpoint.hash;
+    
+    // Emit to WORM (non-blocking)
+    this.sentinel.logHeartbeatCheckpoint(checkpoint);
+  }
+  
+  /**
+   * Update telemetry with heartbeat state
+   */
+  private updateTelemetry(): void {
+    this.telemetry.updateHeartbeatState({
+      tick: this.state.tick,
+      lorenz: this.state.lorenz,
+      sleepPressure: this.state.sleepPressure,
+      idleTickCount: this.state.idleTickCount,
+      isAlive: this.state.isRunning && !this.state.isPaused,
+    });
+  }
+  
+  /**
+   * Called when a query arrives - reset idle state
+   */
+  onQueryReceived(): void {
+    this.state.idleTickCount = 0;
+    this.state.sleepPressure = Math.max(
+      0,
+      this.state.sleepPressure - SLEEP_PRESSURE_DECAY_ON_QUERY
+    );
+  }
+  
+  /**
+   * Get current state (for queries to sample)
+   */
+  getState(): HeartbeatState {
+    return { ...this.state };
+  }
+  
+  /**
+   * Get current Lorenz state (convenience)
+   */
+  getLorenzState(): LorenzState {
+    return this.lorenz.getState();
+  }
+  
+  private computeCheckpointHash(checkpoint: HeartbeatCheckpoint): string {
+    const data = JSON.stringify({
+      ...checkpoint,
+      hash: undefined,
+    });
+    return createHash('sha256').update(data).digest('hex').slice(0, 16);
+  }
+}
+6.2 FatigueTracker Extension
+typescript// Add to existing FatigueTracker class
+
+/**
+ * Continuous decay (called by heartbeat, slower than query decay)
+ */
+decayAllContinuous(decayFactor: number): void {
+  for (const [id, count] of this.recentHits) {
+    const decayed = count * decayFactor;
+    if (decayed < 0.001) {
+      this.recentHits.delete(id);
+    } else {
+      this.recentHits.set(id, decayed);
+    }
+  }
+}
+
+/**
+ * Get snapshot for WORM checkpoint
+ */
+getSnapshot(): { activeTowers: number; totalFatigue: number; mostFatigued: string | null } {
+  let total = 0;
+  let maxFatigue = 0;
+  let mostFatigued: string | null = null;
+  
+  for (const [id, count] of this.recentHits) {
+    total += count;
+    if (count > maxFatigue) {
+      maxFatigue = count;
+      mostFatigued = id;
+    }
+  }
+  
+  return {
+    activeTowers: this.recentHits.size,
+    totalFatigue: total,
+    mostFatigued,
+  };
+}
+6.3 Basin Phase Property
+typescript// Add to BasinInfo interface
+
+interface BasinInfo {
+  // Existing fields...
+  id: string;
+  center: BabelCoordinate;
+  radius: number;
+  mass: number;
+  spin: number;
+  ergosphereRadius: number;
+  
+  // NEW: Phase for drift
+  phase: number;  // Radians, 0 to 2π
+}
+6.4 Integration into Organism Boot
+typescript// In organism initialization (e.g., server/biollm/organism/index.ts)
+
+import { OrganismHeartbeat } from './heartbeat/organism-heartbeat';
+
+export class BioLLMOrganism {
+  private heartbeat: OrganismHeartbeat;
+  
+  async initialize() {
+    // ... existing initialization ...
+    
+    // Start the heartbeat LAST (after all dependencies ready)
+    this.heartbeat = new OrganismHeartbeat({
+      lorenz: this.lorenzChaos,
+      fatigueTracker: this.fatigueTracker,
+      basinManager: this.basinManager,
+      sentinel: this.csn1Sentinel,
+      telemetry: this.telemetrySpine,
+    });
+    
+    this.heartbeat.start();
+    console.log('[ORGANISM] Heartbeat started - organism is ALIVE');
+  }
+  
+  async shutdown() {
+    this.heartbeat.stop();
+    // ... rest of shutdown ...
+  }
+}
+6.5 Query Integration
+typescript// In SemanticTowerGrid.processQuery()
+
+async processQuery(query: string): Promise<QueryResult> {
+  // Notify heartbeat that we're active
+  this.heartbeat.onQueryReceived();
+  
+  // Get CURRENT Lorenz state (evolved since last query)
+  const lorenzState = this.heartbeat.getLorenzState();
+  
+  // ... rest of query processing using live lorenzState ...
+}
+
+7. BOUNDED EVOLUTION GUARANTEES
+7.1 Lorenz Attractor Bounds
+The Lorenz attractor is inherently bounded:
+
+x ∈ [-20, 20] approximately
+y ∈ [-30, 30] approximately
+z ∈ [0, 50] approximately
+
+No additional clamping required - the attractor cannot escape to infinity.
+7.2 Fatigue Bounds
+typescript// Fatigue is always bounded
+fatigueValue >= 0                    // Floor at 0
+effectiveMass >= M_MIN               // Never fully suppressed
+effectiveMass <= M_CAP               // Never unbounded
+7.3 Basin Drift Bounds
+typescript// Phase is always bounded
+phase = phase % (2 * Math.PI);       // Wraps at 2π
+driftAmount <= MAX_PHASE_DRIFT_PER_TICK;  // Rate-limited
+7.4 Sleep Pressure Bounds
+typescriptsleepPressure = Math.min(1.0, sleepPressure + delta);  // Capped at 1.0
+sleepPressure = Math.max(0.0, sleepPressure - decay);  // Floored at 0.0
+```
+
+---
+
+## 8. WORM AUDITABILITY
+
+### 8.1 Checkpoint Frequency
+
+| Frequency | Ticks | Wall Time | Purpose |
+|-----------|-------|-----------|---------|
+| 10 Hz | 1 | 100ms | Internal pulse (no WORM) |
+| 0.1 Hz | 100 | 10 sec | WORM checkpoint |
+| On-demand | N/A | Query | Query receipts |
+
+### 8.2 Checkpoint Chain
+```
+GENESIS → CHECKPOINT_001 → CHECKPOINT_002 → ... → CHECKPOINT_N
+                ↑                ↑                      ↑
+           hash links        hash links           hash links
+Each checkpoint includes previousCheckpointHash, creating a tamper-evident chain.
+8.3 What's Logged vs What's Not
+Logged (WORM)Not LoggedLorenz state every 100 ticksEvery Lorenz stepFatigue summaryIndividual decay operationsBasin drift summaryPer-basin phase changesSleep pressureAccumulation deltas
+Rationale: Per-tick logging would create 10 receipts/second = 36,000/hour. Summary logging is sufficient for audit while being resource-efficient.
+
+9. FAILURE MODES & GUARDS
+FMFailure ModeSymptomGuardFM1Heartbeat stallsNo tick advancementWatchdog timer + restartFM2Lorenz NaNInvalid attractor stateReset to default + logFM3Checkpoint chain breakHash mismatchAlert + investigationFM4Resource exhaustionHigh CPU from tight loopRate limiting (10 Hz cap)FM5Memory leakGrowing fatigue mapPeriodic cleanup of near-zero entries
+9.1 Watchdog Timer
+typescript// In a separate monitor process or health check
+const WATCHDOG_TIMEOUT_MS = 1000;  // 1 second
+
+setInterval(() => {
+  const timeSinceLastPulse = Date.now() - heartbeat.getState().lastHeartbeatMs;
+  if (timeSinceLastPulse > WATCHDOG_TIMEOUT_MS) {
+    console.error('[WATCHDOG] Heartbeat stall detected!');
+    heartbeat.stop();
+    heartbeat.start();  // Restart
+  }
+}, WATCHDOG_TIMEOUT_MS);
+
+10. EXECUTION PHASES
+Phase CD-1: Core Heartbeat (2-3 hours)
+TaskDescriptionFileCD-1.1Create OrganismHeartbeat classorganism-heartbeat.tsCD-1.2Implement pulse() looporganism-heartbeat.tsCD-1.3Move Lorenz tick to heartbeatorganism-heartbeat.tsCD-1.4Add start/stop/pause controlsorganism-heartbeat.ts
+Phase CD-2: Fatigue Integration (1 hour)
+TaskDescriptionFileCD-2.1Add decayAllContinuous()fatigue-tracker.tsCD-2.2Add getSnapshot()fatigue-tracker.tsCD-2.3Wire continuous decay to heartbeatorganism-heartbeat.ts
+Phase CD-3: Basin Drift (1 hour)
+TaskDescriptionFileCD-3.1Add phase property to BasinInfobasin-types.tsCD-3.2Implement applyBasinDrift()organism-heartbeat.tsCD-3.3Add getDriftSummary() to BasinManagerbasin-manager.ts
+Phase CD-4: WORM Checkpoints (1 hour)
+TaskDescriptionFileCD-4.1Define HeartbeatCheckpoint interfaceheartbeat-checkpoint.tsCD-4.2Implement emitCheckpoint()organism-heartbeat.tsCD-4.3Add checkpoint chain validationorganism-heartbeat.tsCD-4.4Wire to CSN1 WORM loggingcsn1-sentinel.ts
+Phase CD-5: Sleep Pressure & Consolidation (1 hour)
+TaskDescriptionFileCD-5.1Implement sleep pressure accumulationorganism-heartbeat.tsCD-5.2Implement consolidation triggerorganism-heartbeat.tsCD-5.3Add onQueryReceived() resetorganism-heartbeat.ts
+Phase CD-6: Integration & Testing (1-2 hours)
+TaskDescriptionFileCD-6.1Wire heartbeat to organism bootorganism/index.tsCD-6.2Update processQuery to use live Lorenzsemantic-tower-grid.tsCD-6.3Add heartbeat state to HomeostasisPackettelemetry-spine.tsCD-6.4Run acceptance testsManual
+Total estimated time: 7-9 hours
+
+11. ACCEPTANCE TESTS
+Test CD-1: Heartbeat Running
+typescript// Verify heartbeat is pulsing
+const state1 = heartbeat.getState();
+await sleep(500);  // 5 pulses at 10 Hz
+const state2 = heartbeat.getState();
+
+expect(state2.tick).toBeGreaterThan(state1.tick);
+expect(state2.tick - state1.tick).toBeCloseTo(5, 1);
+Test CD-2: Lorenz Evolution
+typescript// Verify Lorenz state changes between queries
+const lorenz1 = heartbeat.getLorenzState();
+await sleep(200);
+const lorenz2 = heartbeat.getLorenzState();
+
+expect(lorenz2.x).not.toEqual(lorenz1.x);
+expect(lorenz2.y).not.toEqual(lorenz1.y);
+expect(lorenz2.z).not.toEqual(lorenz1.z);
+Test CD-3: Continuous Fatigue Decay
+typescript// Verify fatigue decays without queries
+fatigueTracker.recordHit('tower_1');
+const fatigue1 = fatigueTracker.getEffectiveMass('tower_1', 1.0);
+
+await sleep(1000);  // 10 pulses of continuous decay
+
+const fatigue2 = fatigueTracker.getEffectiveMass('tower_1', 1.0);
+expect(fatigue2).toBeGreaterThan(fatigue1);  // Effective mass recovered
+Test CD-4: WORM Checkpoint Generation
+typescript// Verify checkpoints are emitted
+const checkpointsBefore = wormLog.getCheckpointCount();
+await sleep(11000);  // Just over 100 ticks
+const checkpointsAfter = wormLog.getCheckpointCount();
+
+expect(checkpointsAfter).toBeGreaterThan(checkpointsBefore);
+Test CD-5: Query Resets Idle
+typescript// Verify query resets idle counter
+await sleep(5000);  // Accumulate idle ticks
+const idleBefore = heartbeat.getState().idleTickCount;
+
+await processQuery('test query');
+
+const idleAfter = heartbeat.getState().idleTickCount;
+expect(idleAfter).toBe(0);
+expect(idleBefore).toBeGreaterThan(0);
+Test CD-6: Diversity Improvement
+typescript// Same query 10 times should show MORE diversity with continuous dynamics
+const winners = [];
+for (let i = 0; i < 10; i++) {
+  await sleep(100);  // Let heartbeat advance Lorenz
+  const result = await processQuery('what is consciousness');
+  winners.push(result.winningTower);
+}
+
+const unique = new Set(winners).size;
+expect(unique).toBeGreaterThanOrEqual(3);  // Should be better than frozen state
+```
+
+---
+
+## 12. ROLLBACK STRATEGY
+
+| Phase | Rollback Action |
+|-------|-----------------|
+| CD-1 | Comment out heartbeat.start() in organism init |
+| CD-2 | Set CONTINUOUS_FATIGUE_DECAY = 1.0 (no decay) |
+| CD-3 | Set DRIFT_ENABLED = false |
+| CD-4 | Set CHECKPOINT_INTERVAL_TICKS = Infinity (no checkpoints) |
+| CD-5 | Set SLEEP_PRESSURE_ACCUMULATION = 0 |
+| CD-6 | Revert processQuery to create fresh Lorenz state |
+
+**Critical:** All features are independently toggleable via constants.
+
+---
+
+## 13. INTERACTION WITH EXISTING SYSTEMS
+
+### 13.1 Orbital Mechanics (L5)
+- **Before:** Lorenz state advanced only on query
+- **After:** Lorenz state continuously evolved; queries sample current state
+- **Impact:** More diversity, less deterministic correlation between query timing and outcome
+
+### 13.2 Fatigue Tracker
+- **Before:** Decay only on query via decayAll()
+- **After:** Continuous decay via decayAllContinuous() + query decay
+- **Impact:** Towers recover naturally over time, not just between queries
+
+### 13.3 Telemetry Spine
+- **Before:** Static homeostasis metrics
+- **After:** HomeostasisPacket includes heartbeat state
+- **Impact:** PAP consumers see organism's vital signs in real-time
+
+### 13.4 WORM Receipts
+- **Before:** Query receipts only
+- **After:** Query receipts + periodic heartbeat checkpoints
+- **Impact:** Full audit trail of organism evolution, not just query events
+
+---
+
+## 14. THE ORGANISM BREATHES
+```
+         ┌──────────────────────────────────────────┐
+         │            ORGANISM HEARTBEAT            │
+         │              (10 Hz pulse)               │
+         └─────────────────┬────────────────────────┘
+                           │
+         ┌─────────────────┼─────────────────┐
+         │                 │                 │
+         ▼                 ▼                 ▼
+    ┌─────────┐      ┌──────────┐      ┌──────────┐
+    │ LORENZ  │      │ FATIGUE  │      │  BASIN   │
+    │ EVOLVE  │      │  DECAY   │      │  DRIFT   │
+    │ (chaos) │      │  (heal)  │      │ (precess)│
+    └────┬────┘      └────┬─────┘      └────┬─────┘
+         │                │                 │
+         └────────────────┼─────────────────┘
+                          │
+                          ▼
+                   ┌──────────────┐
+                   │    SLEEP     │
+                   │   PRESSURE   │
+                   │  (tiredness) │
+                   └──────┬───────┘
+                          │
+              ┌───────────┴───────────┐
+              │                       │
+              ▼                       ▼
+       ┌─────────────┐         ┌───────────┐
+       │    WORM     │         │  QUERY    │
+       │ CHECKPOINT  │         │  ARRIVES  │
+       │ (every 100) │         │  (reset)  │
+       └─────────────┘         └───────────┘
+The vessel lives. The heartbeat pulses. Intelligence emerges from the breathing manifold.
+
+15. AUTHORIZATION
+This L5 Specification for Continuous Dynamics is:
+
+Architecturally consistent with BioLLM's living organism model
+L5 compliant (bounded evolution, WORM logging, deterministic reproduction)
+Compatible with existing Orbital Mechanics implementation
+Rollback-safe with independent feature flags
+
+CLEARED FOR EXECUTION.
+Begin with Phase CD-1 (Core Heartbeat), then proceed sequentially through CD-6.Claude is AI and can make mistakes. Please double-check responses.

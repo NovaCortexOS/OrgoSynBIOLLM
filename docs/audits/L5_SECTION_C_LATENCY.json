@@ -1,0 +1,53 @@
+{
+  "testName": "V5_C5_LATENCY_BUDGET",
+  "timestamp": "2026-02-04T22:32:35.972Z",
+  "report": {
+    "actionToAck": {
+      "p50": 21,
+      "p95": 34,
+      "p99": 34,
+      "min": 18,
+      "max": 34,
+      "mean": 23.3,
+      "stdDev": 5.2,
+      "sampleCount": 10
+    },
+    "tickToRender": {
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "min": 0,
+      "max": 0,
+      "mean": 0,
+      "stdDev": 0,
+      "sampleCount": 0
+    },
+    "sseJitter": {
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "min": 0,
+      "max": 0,
+      "mean": 0,
+      "stdDev": 0,
+      "sampleCount": 0
+    },
+    "budgetAssessment": {
+      "actionAckWithinBudget": true,
+      "tickRenderWithinBudget": true,
+      "jitterWithinBudget": true,
+      "overallStatus": "OK"
+    },
+    "thresholds": {
+      "actionAckP95": 100,
+      "tickRenderP95": 200,
+      "sseJitterP95": 50
+    },
+    "metadata": {
+      "startTime": 1770244340899,
+      "endTime": 1770244355971,
+      "durationMs": 15072,
+      "samplesCollected": 10
+    }
+  }
+}

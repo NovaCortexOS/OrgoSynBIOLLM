@@ -1,0 +1,62 @@
+Good. The delta audit gives you a clean, sane way to wire this without reigniting “breeding storms” or UI theater: promote SPEC_ONLY → PROVEN_FUNCTIONAL one subsystem at a time, and require the same receipts standard every time.
+Here’s the next “slow but sure” wiring plan I’d run—ordered by highest leverage + lowest risk.
+
+Phase 1: Close the loop on what already exists
+1) Make PAP motor receipts land in WORM DB
+Right now PAP motor is “functional,” but it’s not proven WORM-integrated. You want one audit chain, not scattered receipts.
+Goal: every MOTOR_COMMAND appends a worm_receipts row (receipt_type = MOTOR_COMMAND) and appears in the WORM UI.
+
+Acceptance (raw):
+
+SELECT receipt_id, receipt_type, chain_index, created_at
+FROM worm_receipts
+WHERE receipt_type='MOTOR_COMMAND'
+ORDER BY created_at DESC
+LIMIT 10;
+2) Start persisting telemetry snapshots (minimal viable)
+Telemetry is SPEC_ONLY because telemetry_snapshots is empty. Don’t boil the ocean.
+Minimal viable snapshot:
+
+tick, timestamp
+atp, coherence, entropy, pressure
+lorenz x/y/z
+winningTower + routingStatus for the last query (optional)
+Acceptance:
+SELECT COUNT(*) AS telemetry_rows FROM telemetry_snapshots;
+SELECT * FROM telemetry_snapshots ORDER BY created_at DESC LIMIT 3;
+This instantly gives you regression power (you’ll see if changes made the system worse).
+Phase 2: Prove Tick → Lorenz → routing coupling (the real “alive between queries” part)
+3) Add Lorenz snapshot into QueryTrace + show coupling
+Right now Lorenz exists, but isn’t proven to modulate routing. The smallest proof is:
+store lorenzState at query time in query_traces
+use lorenzPhase (or derived value) to modulate one routing parameter (e.g., exploration temperature, jitter amplitude, phaseLock threshold)
+Acceptance:
+SELECT id, created_at, query_intent, winning_tower, routing_status, lorenz_x, lorenz_y, lorenz_z
+FROM query_traces
+ORDER BY created_at DESC
+LIMIT 10;
+And one experiment:
+same query twice at different Lorenz phases → observe a parameter change (jitter/temperature), not necessarily different winner.
+Phase 3: Upgrade biology from metaphor to artifact
+4) Create a protein registry artifact (even tiny)
+Your doc’s protein lifecycle is explicit. Right now it’s SPEC_ONLY because there’s no persisted protein artifact.
+Start with a minimal table:
+
+proteins: protein_id, basin_id, codon_signature, status (nascent/folded/crystallized/misfolded), worm_receipt_id, coordinate_u/v/w, created_at
+Acceptance:
+SELECT * FROM proteins ORDER BY created_at DESC LIMIT 5;
+Then: make one pathway generate a protein record, e.g. when a basin is promoted or when a query crystallizes.
+Phase 4: Rubik / cube integration (only after the above)
+Cube crystallization is NOT_IN_PATH. That’s fine. Don’t wire it until:
+telemetry + WORM integration are solid, so if cube makes things worse, you can prove it and roll back.
+When you do wire it, start in shadow mode:
+cube runs, produces evidence, but does not affect final output unless a flag is on.
+The L5 discipline that keeps this from drifting
+For every subsystem you “wire,” require:
+DB row exists
+API returns it
+UI shows it
+WORM receipt exists for the transition
+Canary suite still passes
+No exceptions.
+If you want, I’ll write the next agent directive for Phase 1 only (PAP→WORM + telemetry snapshots), with exact SQL/curl/screenshot proofs—so you can ratchet forward without reopening any chaos.

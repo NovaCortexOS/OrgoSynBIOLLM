@@ -1,0 +1,32 @@
+this snippet is the smoking gun: executeCommand() returns a WORMReceipt type, but what it actually returns is this.emitter.emitReceipt(...) (a PAP/percept receipt), not a DB-backed WORM receipt. So the “WORM receipt as acknowledgment” comment is currently false in the strict sense you care about (DB-backed worm_receipts).
+Also: we still haven’t seen the end of handleSubmitQuery() (it’s truncated right after the log), and that’s where the best “attach routingStatus/query hash/etc.” payload will come from.
+
+Next L5 collar step (single command)
+Send the agent this exact command (one line only):
+sed -n '520,660p' server/biollm/pap/motor-handler.ts
+
+We need that slice because it contains the rest of handleSubmitQuery() including the returned receipt payload.
+
+What we will do after we see that snippet (minimal, correct patch)
+Once you paste 520–660, the patch is straightforward and should be done in one place (not scattered):
+Patch plan (minimal)
+Add MOTOR_COMMAND to DB-backed WORM receipt types
+In server/biollm/memory/worm/worm-service.ts add:
+'MOTOR_COMMAND' to WORMReceiptType.
+Append WORM receipt at the top-level motor handler
+In MotorHandler.handleCommand() (success path), after const receipt = await this.executeCommand(command); do:
+const tick = this.emitter.getTick();
+const worm = await writeWORMReceiptAsync('MOTOR_COMMAND', { commandId, agentId, payloadType, query (if SUBMIT_QUERY), success:true, routingStatus/result hashes if available }, tick);
+return wormReceiptId: worm?.receiptId ?? null in the response.
+This avoids touching every command handler and guarantees every PAP motor command leaves an auditable WORM trail.
+Acceptance proofs
+SQL:
+SELECT COUNT(*) AS motor_worm_rows
+FROM worm_receipts
+WHERE receipt_type='MOTOR_COMMAND';
+curl:
+curl -s -X POST http://localhost:5000/api/pap/command \
+  -H "Content-Type: application/json" \
+  -d '{"agentId":"TGA1","type":"MOTOR_COMMAND","payload":{"type":"SUBMIT_QUERY","query":"pap→worm audit test"}}' | jq
+Must return a wormReceiptId that exists in DB.
+Paste the 520–660 excerpt next and I’ll point to the exact line numbers to inject the WORM append so it’s clean and L5-tight.

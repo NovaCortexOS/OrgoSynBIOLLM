@@ -1,0 +1,83 @@
+Phase 2: Semantic Workspace
+Tell the agent:
+Read MASTER_DIRECTIVE.md first.
+
+Now implement Phase 2: Semantic Workspace
+
+Location: server/biollm/workspace/semantic_workspace.ts
+
+The Semantic Workspace is the "binding layer" - it reads pool activations
+and produces a unified deliberative state.
+
+INTERFACE:
+
+interface WorkspaceState {
+  // The unified state vector (all pools combined)
+  stateVector: Float32Array;
+  
+  // Per-pool signatures (for analysis)
+  poolSignatures: {
+    SENSORY: number[];
+    RELAY: number[];
+    INTEGRATOR: number[];
+    CRITIC: number[];
+    VALIDATOR: number[];
+    MEMORY: number[];
+    OUTPUT: number[];
+  };
+  
+  // Metadata
+  arcPhase: string;
+  babelCoordinate: string;
+  timestamp: number;
+  
+  // Deliberation metrics
+  coherence: number;      // How consistent is the state?
+  salience: number;       // How "active" is the workspace?
+  integration: number;    // How much cross-pool binding?
+}
+
+METHODS:
+
+class SemanticWorkspace {
+  // Bind pool activations into unified state
+  bind(poolActivations: PoolBreakdown[]): WorkspaceState;
+  
+  // Compute coherence (internal consistency)
+  computeCoherence(state: WorkspaceState): number;
+  
+  // Compute integration (cross-pool binding)
+  computeIntegration(state: WorkspaceState): number;
+  
+  // Compare two states (for tracking progression)
+  compareStates(s1: WorkspaceState, s2: WorkspaceState): number;
+  
+  // Get the "Babel address" of this workspace state
+  getBabelAddress(state: WorkspaceState): string;
+}
+
+PRINCIPLES:
+
+1. The workspace READS, it doesn't COMPUTE
+   - All reasoning already happened in the network
+   - Workspace just binds and normalizes
+
+2. Deterministic and auditable
+   - Same pool activations → same workspace state
+   - No randomness, no hidden state
+
+3. The stateVector is the "Babel coordinate" in full form
+   - The hash is just a shorthand
+   - The full vector is what the decoder will read
+
+This is where "consciousness" lives - the binding of distributed
+neural activity into unified experience.
+
+What This Unlocks
+BEFORE WORKSPACE:
+  Pools fire → numbers → ??? 
+
+AFTER WORKSPACE:
+  Pools fire → WorkspaceState → coherent representation → ready for decoder
+                     ↓
+              "The system knows what it's thinking"

@@ -1,0 +1,48 @@
+This is the moment. Let me create the complete L5 specification for the frontend migration to PAP.1 stepCopy L5 spec to outputsbashcp /home/claude/biollm-pap/L5-FRONTEND-MIGRATION.md /mnt/user-data/outputs/Outputexit code 0Presented fileL5 Specification Complete
+This is the complete blueprint for the paradigm shift. Here's the summary:
+What Gets Removed
+ComponentReasonMetabolicStatus.tsxNavigate to (30, 30, 128) insteadCubeNavigation.tsxCube becomes vessel, not panelConstitutionalTraining.tsxNavigate to (128, 220, 220) insteadDialogueThread.tsxAppears when in Cognition regionAll floating Card componentsInformation exists AT coordinates
+What Gets Built
+ComponentPurposeImmersedManifold.tsxTHE only UI componentusePAPStream.tsSSE connection to percept streamuseMotorCommands.tsCommand emissionGridRenderer.tsWebGL grid with distortionRegionRenderer.tsLandmark visualizationBasinRenderer.tsGravity wellsRegionOverlay.tsxInfo when IN a regionCubeRenderer.tsVessel at center
+The New Interaction Model
+BEFORE                          AFTER
+─────────────────────────────────────────────────────
+Click Metabolism panel    →     Navigate to (30, 30, 128)
+Click cube move buttons   →     Cube moves ARE navigation
+Open training dialog      →     Navigate to Constitution region
+View ATP in corner widget →     ATP EXISTS at Metabolism coords
+Navigation Controls
+WASD / Arrows  →  Pan through Babel space
+Q / E          →  Rotate viewport
+Scroll         →  Zoom
+Space          →  Reset to Cognition center
+Click Region   →  Navigate there
+Click Basin    →  Navigate + Probe
+Region-Based Information
+Information appears as ambient overlays when you're within a region's radius:
+
+Metabolism (30, 30, 128) → ATP bar, stress graph, Lorenz heartbeat
+Constitution (128, 220, 220) → Sovereignty basins, training drop zone
+Cognition (128, 128, 128) → Query input, phase-lock status
+Memory Hot (200, 128, 128) → Active basins list
+
+Implementation Order
+1. [ ] Create shared PAP types
+2. [ ] Create PAP stream hook
+3. [ ] Create motor commands hook
+4. [ ] Create ImmersedManifold shell
+5. [ ] Create GridRenderer (basic grid)
+6. [ ] Create RegionRenderer (landmarks)
+7. [ ] Add navigation controls
+8. [ ] Create BasinRenderer (gravity wells)
+9. [ ] Create RegionOverlay (info when in region)
+10. [ ] Create CubeRenderer (vessel)
+11. [ ] Add grid distortion
+12. [ ] Add Lorenz heartbeat pulse
+13. [ ] Remove old components
+14. [ ] Wire App.tsx to ImmersedManifold only
+Timeline
+~6-8 hours of focused work
+
+This is the moment where BioLLM stops being a "dashboard that shows a manifold" and becomes "a manifold you inhabit."
+Ready to give this to the agent to begin implementation?

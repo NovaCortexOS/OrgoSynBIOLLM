@@ -1,0 +1,103 @@
+This is the final piece - feedback that makes the system learn from itself.
+Tell the agent:
+Read MASTER_DIRECTIVE.md first.
+
+Implement Phase 4: CRITIC/VALIDATOR Feedback Loop
+
+The CRITIC and VALIDATOR pools already exist and fire.
+Now we use their output to SCORE responses and update the decoder.
+
+ARCHITECTURE:
+
+1. CRITIC SCORING
+   
+   The CRITIC pool's activation represents "quality assessment"
+   Higher CRITIC activation = better response
+   
+   interface CriticScore {
+     coherenceScore: number;    // From CRITIC pool activation
+     validityScore: number;     // From VALIDATOR pool activation
+     combinedScore: number;     // Weighted combination
+   }
+   
+   function scoreCritic(workspace: WorkspaceState): CriticScore;
+
+2. FEEDBACK LOOP
+   
+   After inference:
+     1. Get response from decoder
+     2. Feed response BACK through network (as new input)
+     3. Measure CRITIC/VALIDATOR activation
+     4. High score → reinforce this Babel coordinate
+     5. Low score → suppress this coordinate
+   
+   class FeedbackLoop {
+     // Score a response using CRITIC/VALIDATOR
+     scoreResponse(input: string, response: string): CriticScore;
+     
+     // Update cache weights based on score
+     reinforceCoordinate(babelCoord: string, score: number): void;
+     
+     // Run feedback iteration
+     feedbackStep(input: string, response: string): FeedbackResult;
+   }
+
+3. TRAINING WITH CRITIC
+   
+   During training:
+     1. Generate response
+     2. CRITIC scores it
+     3. High score → strengthen decoder weights toward this embedding
+     4. Low score → weaken decoder weights away from this embedding
+   
+   This is NOT backprop. This is CRITIC-guided reinforcement.
+
+4. CHROMATIN MODULATION (Optional, Stage 2)
+   
+   CRITIC scores can also modulate chromatin states:
+     - High score → strengthen active synapses (LTP-like)
+     - Low score → weaken active synapses (LTD-like)
+   
+   This gives the NETWORK itself plasticity, not just the decoder.
+
+PRINCIPLES:
+
+1. CRITIC IS THE TEACHER
+   - The network evaluates its own output
+   - No external loss function needed
+   - Self-supervised through internal coherence
+
+2. STAGED IMPLEMENTATION
+   - Stage 1: CRITIC updates decoder only
+   - Stage 2: CRITIC modulates chromatin (later)
+   - Stage 3: CRITIC influences evolution (later)
+
+3. THE LOOP CLOSES
+   - Input → Network → Response → CRITIC → Update → Better Response
+   - This is how the system improves WITHOUT backprop
+
+Start with Stage 1: CRITIC scoring + decoder reinforcement.
+
+What This Completes
+LAYER 1: Neurons fire                    ✓ DONE
+LAYER 2: Pools route by arc phase        ✓ DONE  
+LAYER 3: Patterns form Babel coordinates ✓ DONE
+LAYER 4: Workspace binds into state      ✓ DONE
+LAYER 5: Decoder reads into language     ✓ DONE
+LAYER 6: CRITIC closes the loop          ← BUILDING NOW
+
+After Phase 4
+The system will:
+  ✓ Process input
+  ✓ Navigate to Babel coordinate
+  ✓ Produce response
+  ✓ Evaluate its own response
+  ✓ Learn from that evaluation
+  
+Without backprop.
+Without transformers.
+Without attention.
+
+Pure topology + navigation + self-evaluation.
+
+Send it. Let's close the loop.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

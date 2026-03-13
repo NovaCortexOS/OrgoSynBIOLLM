@@ -1,0 +1,491 @@
+Chapter 3
+Generic Representation of Neural
+Networks
+In the previous chapter, we took the first step towards creating a standard framework
+for neural networks by describing mathematical tools for vector-valued functions
+and their derivatives. We will use these tools in this chapter to represent the
+operations employed in a generic deep neural network. Since neural networks have
+been empirically shown to reap performance benefits from stacking increasingly
+more layers in succession [2], it is important to develop a solid and concise theory
+for repeated function composition as it pertains to neural networks, and we will
+see how this can be done in this chapter. We will also compute derivatives of these
+functions with respect to the parameters at each layer since neural networks often
+learn their parameters via some form of gradient descent. The derivative maps
+that we compute will remain in the same vector space as the parameters, which
+will allow us to perform gradient descent naturally over these vector spaces. This
+approach contrasts with common approaches to neural network modelling where the
+parameters are broken down into their components. We can avoid this unnecessary
+operation using the framework that we will describe.
+We will begin this chapter by formulating a generic neural network as the
+composition of parameter-dependent functions. We will then introduce standard loss
+functions based on this composition for both the regression and classification cases,
+and take their derivatives with respect to the parameters at each layer. There are
+some commonalities between these two cases; in particular, both employ the same
+form of error backpropagation, albeit with a slightly differing initialization. We
+are able to express this in terms of adjoints of derivative maps over generic vector
+spaces, which has not been explored before. We will then outline a concise algorithm
+for computing derivatives of the loss functions with respect to their parameters
+directly over the vector space in which the parameters are defined. This helps to
+clarify the theoretical results presented. We will also present a higher-order loss
+function that imposes a penalty on the derivative towards the end of this chapter.
+This demonstrates one way to extend the framework that we have developed to a
+© The Author(s) 2018
+A. L. Caterini, D. E. Chang, Deep Neural Networks in a Mathematical Framework,
+SpringerBriefs in Computer Science, https://doi.org/10.1007/978-3-319-75304-1_3
+23
+24 3 Generic Representation of Neural Networks
+more complicated loss function and also demonstrates its flexibility. A condensed
+version of this chapter appeared in [1, Section 3], but we have again expanded it as
+in the previous chapter.
+3.1 Neural Network Formulation
+We can represent a deep neural network with L layers as the composition of L
+functions fi : Ei × Hi → Ei+1, where Ei,Hi, and Ei+1 are inner product spaces
+for all i ∈ [L]. We will refer to the variables xi ∈ Ei as state variables, and the
+variables θi ∈ Hi as parameters. Throughout this section, we will often suppress the
+dependence of the layerwise function fi on the parameter θi for ease of composition,
+i.e. fi is understood as a function from Ei to Ei+1 depending on θi ∈ Hi. We can
+then write down the output of a neural network for a generic input x ∈ E1 using
+this suppression convention as a function F : E1 × (H1 × ·· · × HL) → EL+1
+according to
+F(x;θ)= (fL ◦ ·· · ◦ f1)(x), (3.1)
+where each fi is dependent on the parameter θi ∈ Hi, and θ represents the parameter
+set {θ1, . . . , θL}. For now, we will assume that each parameter θi is independent of
+the other parameters {θj }j̸=i, but we will see how to modify this assumption when
+working with autoencoders and recurrent neural networks in future chapters.
+We will now introduce some maps to assist in the calculation of derivatives. First,
+the head map at layer i, αi : E1 → Ei+1, is given by
+αi = fi ◦ · ·· ◦ f1 (3.2)
+for each i ∈ [L]. Note that αi implicitly depends on the parameters {θ1,...,θi}. For
+convenience, set α0 = id: the identity map on E1. Similarly, we can define the tail
+map at layer i, ωi : Ei → EL+1, as
+ωi = fL ◦ ·· · ◦ fi (3.3)
+for each i ∈ [L]. The map ωi implicitly depends on {θi,...,θL}. Again for
+convenience, set ωL+1 to be the identity map on EL+1. We can easily show that
+the following hold for all i ∈ [L]:
+F= ωi+1 ◦ αi, ωi = ωi+1 ◦ fi, αi = fi ◦ αi−1. (3.4)
+The equations in (3.4) imply that the output F can be decomposed into
+F= ωi+1 ◦ fi ◦ αi−1
+for all i ∈ [L], where both ωi+1 and αi−1 have no dependence on the parameter θi.
+3.2 Loss Functions and Gradient Descent 25
+3.2 Loss Functions and Gradient Descent
+The goal of a neural network is to optimize some loss function J with respect to the
+parameters θ over a set of n network inputs D = {(x(1),y(1)), . . . , (x(n),y(n))},
+where x(j) ∈ E1 is the jth input data point with associated response or target
+y(j) ∈ EL+1. Most optimization methods are gradient-based, meaning that we must
+calculate the gradient of J with respect to the parameters at each layer i ∈ [L].
+We will begin this section by introducing the loss functions for both the
+regression and classification setting. Although they share some similarities, these
+two cases must be considered separately since they have different loss functions.
+We will take the derivatives of these loss functions for a single data point (x,y) ≡
+(x(j),y(j)) for some j ∈ [n], and then concisely present error backpropagation.
+Finally, we will present algorithms for performing gradient descent steps for both
+regression and classification, and we will also discuss how to incorporate the
+common ℓ2-regularization, also known as weight decay [4], into this framework.
+Note that we will often write
+xi = αi−1(x)
+throughout this section for ease of notation.
+We will first present a result to compute ∇∗
+θi F(x;θ), as this will occur in both the
+regression and classification cases.
+Lemma 3.1 For any x ∈ E1 and i ∈ [L],
+∇∗
+θi F(x;θ) = ∇∗
+θi fi(xi)· D∗ωi+1(xi+1), (3.5)
+where F is defined as in (3.1), αi is defined as in (3.2), ωi defined as in (3.3), and
+xi = αi−1(x).
+Proof Apply the chain rule from (2.8) to F= ωi+1 ◦ fi ◦ αi−1 according to
+∇θi F(x;θ)= Dωi+1(fi(αi−1(x))) · ∇θi fi(αi−1(x))
+= Dωi+1(xi+1) · ∇θi fi(xi),
+since neither ωi+1 nor αi−1 depend on θi. Then, by taking the adjoint and applying
+the reversing property we can obtain (3.5).
+3.2.1 Regression
+In the case of regression, the target variable y ∈ EL+1 can be any generic vector
+of real numbers. Thus, for a single data point, the most common loss function to
+consider is the squared loss, given by
+JR(x,y;θ)=
+1
+2 ∥y− F(x;θ)∥2
+1
+=
+2⟨y− F(x;θ), y− F(x;θ)⟩. (3.6)
+26 3 Generic Representation of Neural Networks
+In this case, the network predictionˆ
+yR ∈ EL+1 is given by the network output
+F(x;θ). We can calculate the gradient of JR with respect to the parameter θi
+according to Theorem 3.1, presented below.
+Theorem 3.1 For any x ∈ E1, y ∈ EL+1, and i ∈ [L],
+∇θi JR(x,y;θ) = ∇∗
+θi fi(xi)· D∗ωi+1(xi+1)· (ˆ
+yR− y), (3.7)
+where xi = αi−1(x), JR is defined as in (3.6), αi−1 and ωi+1 are defined as in (3.2)
+and (3.3), respectively, andˆ
+yR = F(x;θ).
+Proof By the product rule, for any Ui ∈ Hi,
+∇θi JR(x,y;θ)· Ui = ⟨F(x;θ)− y, ∇θi F(x;θ)· Ui⟩
+= ⟨∇∗
+θi F(x;θ)· (F(x;θ)− y), Ui⟩. (3.8)
+This implies that the derivative map above is a linear functional, i.e. ∇θi JR(x,y;θ) ∈
+L(Hi;R). Then, by the isomorphism described in [5, Chapter 5, Section 3], we can
+represent ∇θi JR(x,y;θ) as an element of Hi as
+∇θi JR(x,y;θ) = ∇∗
+θi F(x;θ)· (F(x;θ)− y).
+Since F(x;θ) = ˆ yR and ∇∗
+θi F(x;θ) = ∇∗
+θi fi(xi)· D∗ωi+1(xi+1) by (3.5), we have
+thus proven (3.7).
+Remark 3.1 For an inner product space H, we will use the canonical isomorphism
+from [5, Chapter 5, Section 3] throughout this work to express linear functionals
+from H to R as elements of H themselves, similarly to how we derived (3.7)
+from (3.8) in the above proof.
+3.2.2 Classification
+For the case of classification, the target variable y is often a one-hot encoding, i.e.
+the component of y corresponding to the class of the data point is equal to 1, and the
+other components are 0, as described in Remark 2.1. Therefore, we must constrain
+the output of the network to be a valid discrete probability distribution. We can
+enforce this by applying the softmax function σ to the network output F(x;θ).
+Then, we can compare this prediction,ˆ
+yC = σ(F(x;θ)) ∈ EL+1, to the target
+variable by using the cross-entropy loss function. For a single point (x,y), we can
+write the full expression for this loss as given in [3, Equation 3], but with an inner
+product instead of a sum:
+JC(x,y;θ) = −⟨y, (Log ◦σ) (F(x;θ))⟩. (3.9)
+We can calculate the gradient of JC with respect to the parameter θi according to
+Theorem 3.2.
+3.2 Loss Functions and Gradient Descent 27
+Theorem 3.2 For any x ∈ E1, y ∈ EL+1, and i ∈ [L],
+∇θi JC(x,y;θ) = ∇∗
+θi fi(xi)· D∗ωi+1(xi+1)·
+ˆ
+yC− y , (3.10)
+where JC is defined as in (3.9) andˆ
+yC = σ(F(x;θ)).
+Proof By the chain rule from (2.8), for any Ui ∈ Hi,
+∇θi JC(x,y;θ)· Ui = −⟨y, D (Log ◦σ) (F(x;θ)) · ∇θi F(x;θ)· Ui⟩
+= −⟨D∗ (Log ◦σ) (F(x;θ))· y, ∇θi F(x;θ)· Ui⟩
+= −⟨y − ⟨1, y⟩σ(F(x;θ)), ∇θi F(x;θ)· Ui⟩
+= ⟨∇∗
+θi F(x;θ)· (σ(F(x;θ))− y) , Ui⟩
+= ⟨∇∗
+θi fi(xi)· D∗ωi+1(xi+1)· (σ(F(x;θ))− y) , Ui⟩,
+where the third line follows from Lemma 2.6 and the fourth line from y being a one-
+hot encoding, i.e. ⟨1, y⟩ = 1. Thus, (3.10) follows from the canonical isomorphism
+referenced in Remark 3.1 and by settingˆ
+yC = σ(F(x;θ)).
+3.2.3 Backpropagation
+Although the two loss functions are quite different, the derivative of each with
+respect to a generic parameter θi—(3.7) for regression and (3.10) for classification—
+is almost the same, as both apply D∗ωi+1(xi+1) to an error vector. This operation is
+commonly referred to as backpropagation, and we will demonstrate how to calculate
+it recursively in the next theorem.
+Theorem 3.3 (Backpropagation) For all xi ∈ Ei, with ωi defined as in (3.3),
+D∗ωi(xi)= D∗fi(xi)· D∗ωi+1(xi+1), (3.11)
+where xi+1 = fi(xi), for all i ∈ [L].
+Proof Apply the chain rule (2.3) to ωi(xi)= (ωi+1 ◦ fi)(xi), and take the adjoint
+to obtain (3.11). This holds for any i ∈ [L] since ωL+1 = id.
+Theorem 3.3 presents a concise and generic form for error backpropagation with-
+out referencing individual vector components, which current prevailing approaches
+explaining backpropagation fail to do. We will see why (3.11) is referred to as
+backpropagation in Algorithm 3.2.1, since D∗ωi(xi) will be applied to an error
+vector eL ∈ EL+1 and then sent backwards at each layer i.
+28 3 Generic Representation of Neural Networks
+3.2.4 Gradient Descent Step Algorithm
+We present a method for computing one step of gradient descent for a generic
+layered neural network in Algorithm 3.2.1, clarifying how the results of this section
+can be combined. The inputs are the network input point (x,y) ∈ E1 × EL+1, the
+parameter set θ = {θ1,...,θL} ∈ H1 × ·· · × HL, the learning rate η ∈ R+, and the
+type of problem being considered type ∈ {regression,classification}. It updates the
+set of network parameters θ via one step of gradient descent.
+Let us quickly describe Algorithm 3.2.1. We first generate the network prediction
+using forward propagation from lines 2–4 and store the state at each layer. We then
+use these states in the backpropagation step, which begins at line 5. At the top layer
+(i= L), we initialize the error vector eL to eitherˆ
+yR− y for regression, orˆ
+yC− y
+for classification, since D∗ωL+1(xL+1)= id and
+∇θL J(x,y;θ) = ∇∗
+θL fL(xL)· D∗ωL+1(xL+1)· eL = ∇∗
+θL fL(xL)· eL,
+where J is either JR or JC. When i ̸= L, we update the error vector ei in line 12
+through multiplication by D∗fi+1(xi+1) in accordance with (3.11). Then, line 13
+uses either ei = D∗ωi+1(xi+1)· (F(x;θ)− y) in the case of regression, or ei =
+D∗ωi+1(xi+1)· (σ(F(x;θ))− y) for classification, to calculate ∇θi J(x,y;θ) as
+per (3.7) or (3.10), respectively. Notice that the difference between classification
+and regression simply comes down to changing the error vector initialization.
+We can extend Algorithm 3.2.1 linearly to a batch of input points
+{(x(j),y(j))}j∈A, where A ⊂ [n], by averaging the contribution to the gradient
+from each point (x(j),y(j)) over the batch. We can also extend Algorithm 3.2.1 to
+more complex versions of gradient descent, e.g. momentum and adaptive gradient
+step methods; these methods are reviewed in [7] but are not in the scope of this
+book. We can also incorporate a simple form of regularization into this framework
+as described in Remark 3.2.
+Remark 3.2 We can easily incorporate a standard ℓ2-regularizing term into this
+framework. Consider a new objective function JT (x,y;θ)= J(x,y;θ) + λT (θ),
+where λ ∈ R+ is the regularization parameter, J is either JR or JC, and
+T (θ)=
+1
+2 ∥θ∥2
+=
+L
+i=1
+∥θi∥2
+=
+L
+⟨θi, θi⟩
+i=1
+is the regularization term. It follows that ∇θi JT (x,y;θ) = ∇θi J(x,y;θ) + λθi,
+since ∇θi T (θ)= θi by the canonical isomorphism described in Remark 3.1. This
+implies that gradient descent can be updated to include the regularizing term, i.e. we
+can change line 14 in Algorithm 3.2.1 to
+θi ← θi− η ∇θi J(x,y;θ) + λθi.
+1
+1
+2
+2
+3.3 Higher-Order Loss Function 29
+Algorithm 3.2.1 One iteration of gradient descent for a generic neural network
+1: function GRADSTEPNN(x,y,θ,η,type)
+2: x1 ← x
+3: for i ∈ {1, . . . , L} do
+4: xi+1 ← fi(xi) ◃ xL+1 = F(x; θ); forward propagation step
+5: for i ∈ {L,. . . ,1} do
+6:˜
+θi ← θi ◃ Store old θi for updating θi−1
+7: if i= L and type= regression then
+8: eL ← xL+1− y
+9: else if i= L and type= classification then
+10: eL ← σ(xL+1)− y
+11: else
+12: ei ← D∗fi+1(xi+1)· ei+1 ◃ Update with˜
+θi+1; backpropagation step
+13: ∇θi J(x,y; θ) ← ∇∗
+θi fi(xi)· ei ◃ J is either JR or JC
+14: θi ← θi− η∇θi J(x,y; θ) ◃ Parameter update step
+15: return θ
+3.3 Higher-Order Loss Function
+We can also consider a higher-order loss function that penalizes the first derivative
+of the network output. This was used in [6] to promote invariance of the network to
+noisy transformations; it was also used in [8] to promote network invariance, but this
+time in the direction of a translation applied to the input data that should not affect its
+class (e.g. translating an image of a digit should not alter the digit). We can enforce
+this, in the case of regression,1 by adding the term R : E1 ×(H1 × ·· · × HL) → R,
+defined as
+R(x;θ)=
+1
+2 ∥DF(x;θ)· v− β∥2
+, (3.12)
+to the loss function (3.6), where v ∈ E1 is a tangent vector at the input x, β ∈
+EL+1 is the desired tangent vector after transformation, and F(x;θ) is the network
+prediction defined in (3.1). We can use (3.12) to impose invariance to infinitesimal
+deformation in the direction of v by setting β as the zero vector. In this way, F will
+be less likely to alter its prediction along the direction of v.
+Adding R to JR creates a new loss function
+JH (x,y;θ)= JR(x,y;θ) + μR(x;θ), (3.13)
+where μ ∈ R+ determines the amount that the higher-order term R contributes to
+the loss function. We can additively extend R to contain multiple terms as
+1
+R(x;θ)=
+K
+k=1
+∥DF(x;θ)· vk− βk∥2
+, (3.14)
+2K
+1Classification will not be explicitly considered in this section but it is not a difficult extension.
+30 3 Generic Representation of Neural Networks
+where {(vk,βk)}K
+k=1 is a finite set of pairs for each data point x independent of the
+parameters θ. For any i ∈ [L], we must compute ∇θi R(x;θ) to perform a gradient
+descent step, and we describe how to do this in Theorem 3.4.
+Theorem 3.4 For any x,v ∈ E1, β ∈ EL+1, and i ∈ [L],
+∇θi R(x;θ)= ∇θi DF(x;θ) v
+∗
+· (DF(x;θ)· v− β) , (3.15)
+with R defined as in (3.12).
+Proof For any Ui ∈ Hi,
+∇θi R(x;θ)· Ui = ⟨DF(x;θ)· v− β, ∇θi DF(x;θ)· (Ui,v)⟩
+= ⟨DF(x;θ)· v− β, ∇θi DF(x;θ) v· Ui⟩
+= ⟨ ∇θi DF(x;θ) v
+∗
+· (DF(x;θ)· v− β) ,Ui⟩.
+Thus, (3.15) follows from the canonical isomorphism as employed in Theorem 3.1.
+We need to present some preliminary results before actually computing (3.15).
+In particular, we will show how we can use our previous results to compute
+∇θi DF(x;θ) v
+∗
+.
+Lemma 3.2 For any x ∈ E1 and i ∈ [L],
+Dαi(x)= Dfi(xi)· Dαi−1(x),
+where αi is defined in (3.2) and xi = αi−1(x).
+Proof This is proven using the chain rule (2.3), since αi = fi ◦ αi−1 for all i ∈ [L].
+Note that DαL = DF since αL = F, which means that we require Lemma 3.2 to
+calculate DF(x;θ)· v. Lemma 3.2 compactly defines forward propagation through
+the tangent network in the spirit of [8]. Unsurprisingly, forward propagation through
+the tangent network is simply the derivative of forward propagation through the base
+network. This will be a recurring theme throughout this section: new results for the
+higher-order loss will emerge as derivatives of results from the previous section.
+Tangent backpropagation shares this property and we will see why this is true in the
+next theorem.
+Theorem 3.5 (Tangent Backpropagation) For any x,v ∈ E1,
+((Dαi−1(x)· v) D2ωi(xi)
+∗
+= D∗fi(xi)· (Dαi(x)· v) D2ωi+1(xi+1)
+∗
++ (Dαi−1(x)· v) D2fi(xi)
+∗
+· D∗ωi+1(xi+1),
+(3.16)
+3.3 Higher-Order Loss Function 31
+where αi is defined in (3.2), ωi is defined in (3.3), and i ∈ [L]. Also,
+(DαL(x)· v) D2ωL+1(xL+1)
+∗
+= 0. (3.17)
+Proof First of all, by Lemma 2.2, we know that for any e ∈ EL+1,
+D D∗ωi(αi−1(x))· e· v = (Dαi−1(x)· v) D2ωi(αi−1(x))
+∗
+· e, (3.18)
+which is the left-hand side of (3.16) applied to a vector e. Now, recall the generic
+backpropagation rule from Theorem 3.3, i.e.
+D∗ωi(αi−1(x))= D∗fi(αi−1(x))· D∗ωi+1(αi(x)), (3.19)
+where we have explicitly written αi(x) in place of xi+1. Then, if we apply the right-
+hand side of (3.19) to a generic vector e and take its derivative in the direction of v,
+we obtain
+D D∗fi(αi−1(x))· D∗ωi+1(αi(x))· e· v
+= (Dαi−1(x)· v) D2fi(αi−1(x))
+∗
++ D∗fi(αi−1(x))· (Dαi(x)· v) D2ωi+1(αi(x))
+∗
+· D∗ωi+1(αi(x))· e (3.20)
+· e,
+where we rely on the product rule and the results from Lemma 2.2 again. Then,
+since the left-hand sides of (3.18) and (3.20) are equal by (3.19), their right-hand
+sides must also be equal. This shows that (3.16) holds upon making the substitution
+that xi = αi−1(x) and xi+1 = αi(x).
+Also, (3.17) holds since ωL+1 is the identity, implying that its second derivative
+map (and thus also the adjoint) is the zero map.
+We can use Theorem 3.5 to backpropagate the tangent error DF(x;θ)· v− β
+throughout the network at each layer i analogously to how we can use Theorem 3.3
+to backpropagate the error vectorˆ
+yR− y at each layer i.
+2 Since we now understand
+the forward and backward propagation of tangent vectors, we can finally compute
+∇θi DF(x;θ) v
+∗ for any v ∈ E1 and i ∈ [L]; this is the main result of this section
+and we present it in Theorem 3.6.
+Theorem 3.6 For any x,v ∈ E1 and i ∈ [L],
+∇θi DF(x;θ) v
+∗ = ∇∗
+θi fi(xi)· (Dαi(x)· v) D2ωi+1(xi+1)
+∗
++ (Dαi−1(x)· v) D∇θi fi(xi) ∗
+· D∗ωi+1(xi+1),
+(3.21)
+where F is defined in (3.1), αi is defined in (3.2), and ωi is defined in (3.3).
+2ˆ
+yC− y in the case of classification.
+32 3 Generic Representation of Neural Networks
+Proof We will prove this in a similar manner to the proof of Theorem 3.5. Referring
+to Lemma 2.4, we can see that for any e ∈ EL+1,
+D ∇∗
+θi F(x;θ)· e· v = ∇θi DF(x;θ) v
+∗
+· e. (3.22)
+Furthermore, from Lemma 3.1, we know that
+∇∗
+θi F(x;θ)· e = ∇θ∗
+i fi(αi−1(x))· D∗ωi+1(αi(x))· e (3.23)
+for any vector e ∈ EL+1. Then, if we take the derivative of (3.23) in the direction of
+v, we obtain
+D ∇∗
+θi F(x;θ)· e· v = D ∇∗
+θi fi(αi−1(x))· D∗ωi+1(αi(x))· e· v (3.24)
+= (Dαi−1(x)· v) D∇θi fi(αi−1(x)) ∗
+· D∗ωi+1(αi(x))· e
++ ∇∗
+θi fi(αi−1(x))· (Dαi(x)· v) D2ωi+1(αi(x))
+∗
+· e,
+where we rely on the product rule and Lemma 2.4. Then, as in the proof of
+Theorem 3.5, since the left-hand sides of (3.22) and (3.24) are equal by (3.23),
+their right-hand sides must also be equal. This shows that (3.21) holds upon making
+the substitutions xi = αi−1(x) and xi+1 = αi(x).
+3.3.1 Gradient Descent Step Algorithm
+Algorithm 3.3.1 describes how to perform one step of gradient descent for the
+higher-order loss function JH . The inputs to the algorithm are a superset of those for
+Algorithm 3.2.1, with the new inputs as follows: the input tangent vector v ∈ E1, the
+desired tangent vector β ∈ EL+1, and the weight of the higher-order term μ ∈ R+.
+The output is again an updated set of weights θ.
+The algorithm proceeds by performing both types of forward propagation—
+standard forward propagation and tangent forward propagation—from lines 4–6.
+Then, three variants of backpropagation at each layer i are used to calculate the
+required derivatives:
+• The high-order tangent error
+et
+i = (Dαi(x)· v) D2ωi+1(xi+1)
+∗
+· (DF(x;θ)· v− β) ,
+calculated via (3.16) and used in (3.21)
+• The low-order tangent error ev
+i = D∗ωi+1(xi+1)· (DF(x;θ)· v− β), calculated
+via (3.11) and used in both (3.16) and (3.21)
+• The normal backpropagation error ey
+i = D∗ωi+1(xi+1)· (F(x;θ)− y), calcu-
+lated via (3.11) and used in (3.5)
+3.4 Conclusion 33
+Algorithm 3.3.1 One iteration of gradient descent for a higher-order loss function
+1: function GRADDESCHIGHORDERNN(x,y,v,β,θ,η,μ)
+2: x1 ← x
+3: v1 ← v 4: for i ∈ {1, . . . , L} do ◃ vi = Dαi−1(x)· v and Dα0(x)= id
+◃ xL+1 = F(x; θ) and vL+1 = DF(x; θ)· v
+5: xi+1 ← fi(xi)
+6: vi+1 ← Dfi(xi)· vi ◃ Lemma 3.2
+7: for i ∈ {L,. . . ,1} do
+8:˜
+θi ← θi 9: if i= L then ◃ Store θi for updating θi−1
+◃ Initialization of ei’s
+10: et
+L ← 0
+11: ev
+L ← vL+1− β
+12: ey
+L ← xL+1− y
+13: else ◃ Calculate D∗fi+1(xi+1) with˜
+θi+1
+14: et
+i ← D∗fi+1(xi+1)· et
+i+1 + vi+1 D2fi+1(xi+1) ∗
+· ev
+i+1 ◃ High-Order Tangent
+15: ev
+i ← D∗fi+1(xi+1)· ev
+i+1 ◃ Low-Order Tangent
+16: ey
+i ← D∗fi+1(xi+1)· ey
+i+1 ◃ Standard backpropagation
+17: 18: 19: ∇θi JR(x,y; θ) ← ∇∗
+θi fi(xi)· ey
+i
+∇θi R(x; θ) ← ∇∗
+θi fi(xi)· et
+i + vi D∇θi fi(xi) ∗
+θi ← θi− η(∇θi JR(x,y; θ) + μ∇θi R(x; θ)) · ev
+i ◃ (3.21)
+◃ Parameter update step
+20: return θ
+We calculate each of these three quantities recursively from i= L to i= 1. At level
+i= L, we initialize the high-order tangent error to the zero vector because of (3.17),
+the low-order tangent error to DF(x;θ)· v− β because D∗ωL+1(xL+1)= id, and
+the normal backpropagation error to F(x;θ)−y (as in Algorithm 3.2.1’s regression
+case—there it is just ei) again because D∗ωL+1(xL+1)= id. We can then use the
+three backpropagated quantities to calculate ∇θi JR(x,y;θ) and ∇θi R(x;θ), which
+eventually allows us to compute ∇θi JH (x,y;θ) = ∇θi JR(x,y;θ) + μ∇θi R(x;θ)
+for each i and update the weights.
+The extensions of Algorithm 3.2.1 to a batch of input points, more complicated
+gradient descent methods, and ℓ2 regularization also apply here. Furthermore, we
+can linearly extend this algorithm to calculate the derivatives for R defined with
+multiple terms as in (3.14).
+3.4 Conclusion
+In this chapter, we have developed a generic mathematical framework for layered
+neural networks. We have calculated derivatives with respect to the parameters of
+each layer for standard loss functions, demonstrating how to do this directly over
+the vector space in which the parameters are defined. We have also done this with a
+higher-order loss function which shows the flexibility of the developed framework.
+We will use this gener

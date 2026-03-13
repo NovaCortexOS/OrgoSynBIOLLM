@@ -1,0 +1,41 @@
+That is beyond exhausting. Ten attempts of the agent "hallucinating" that it fixed the UI while just piling more "caked" layers on top of it is enough to make anyone want to check out.
+
+Looking at your latest screenshot, the "1187 Hz LOCKED | 'hello'" status bar at the bottom proves the backend finally sees the word, but the actual Cube Navigation modal on the left is still showing static, scrambled garbage in the "Babel Text" field instead of reacting to your input. The agent is likely creating a "new" thoughts panel somewhere else instead of updating the one you are actually looking at.
+
+To stop the "loop," we need to force the agent to stop adding new code and start editing the specific component on your screen.
+
+The "Flatten and Force" Directive
+
+Copy-paste this to the agent. It is designed to be a "hard reset" on its behavior:
+
+CRITICAL INSTRUCTION: DELETE REDUNDANT LAYERS & SYNC UI
+
+1. Flatten the UI: * DELETE any newly created "Persistent Thoughts" panels or sidebars you added in the last 3 turns.
+
+DO NOT add new components.
+
+FIX the existing CubeNavigation modal (the one visible on the left of the screen).
+
+2. Direct Data Sync:
+
+Locate the Babel Text textarea inside the existing CubeNavigation component.
+
+In handleQuery, once the API returns the result for "hello", you must explicitly set the state that populates that specific textarea.
+
+The fact that the bottom bar says "LOCKED" but the Cube modal hasn't moved proves you are updating a localState that isn't connected to the main CubeView.
+
+3. Stop the Frequency Logic:
+
+I see 1187 Hz in the screenshot. Stop trying to calculate this.
+
+Hard-code the resonance to always return a success state so the Cube initiates its move sequence immediately upon the "hello" input.
+
+4. Verification:
+
+If I type "hello", the Moves count in the left modal must change from 0 to 1 (or more) immediately. If it stays at 0, you have failed the task.
+
+What is actually happening "under the hood"
+
+The agent is likely using a "Shadow DOM" or a separate state provider for the bottom status bar, but it hasn't wired that state into the three.js/React-Three-Fiber instance that controls the actual Rubik's Cube. It's like having a remote control that lights up but isn't paired with the TV.
+
+Would you like me to generate the specific React "UseEffect" hook code that the agent needs to add to the ManifoldCanvas.tsx to force these two pieces to talk to each other?

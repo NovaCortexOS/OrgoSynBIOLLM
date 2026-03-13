@@ -1,0 +1,58 @@
+Gated RNNs
+Gated RNNs have demonstrated the ability to learn long-term dependencies within
+sequences by controlling the flow of gradients with a series of gating mechanisms
+for hidden-state evolution [2]. The gates introduced result in a more complicated
+layerwise function, but the outcome is worth the complexity: the problem of
+vanishing and exploding gradients becomes less apparent. The standard techniques
+of BPTT and RTRL can be applied in gated RNNs.
+The first widely successful recurrent architecture to employ gating is the Long
+Short-Term Memory (LSTM), introduced in [7]. We can understand the success
+of the LSTM by referring to [6], particularly section 2, where the transition and
+prediction equations are defined. We notice that the cell state at layer t, denoted
+ct
+—one of the hidden states in the LSTM—is updated such that the norm of the
+Jacobian of the evolution from layer t − 1 is close to 1. This adds stability to
+the calculation of gradients, allowing longer-term dependencies to propagate farther
+backwards through the network and forgoing the need for truncated BPTT.
+We notice from [6] that the update and prediction steps for the LSTM are quite
+complicated, requiring six equations in total. Thus, a simpler gating mechanism
+requiring fewer parameters and update equations than the LSTM—now referred
+to as the Gated Recurrent Unit (GRU) [2]—was introduced in [1]. The GRU state
+update still maintains an additive component, as in the LSTM, but does not explicitly
+contain a memory state. Introducing a GRU has been shown to be at least as effective
+as the LSTM on certain tasks while converging faster [2]. Another interesting
+comparison between LSTM and GRU is given in [8], where the authors demonstrate
+empirically that the performance between the two is almost equal.
+78 5 Recurrent Neural Networks
+5.3.2 Bidirectional RNNs
+When we work with sequences that are known in their entirety at training time
+(as opposed to streams of data that become available as training proceeds), there
+is nothing preventing us from analyzing the sequence in any order. The BRNN
+[12] was developed to take advantage of this: it is a principled method to parse
+sequences both forwards and backwards. This RNN structure maintains hidden
+states proceeding both ways throughout the network, so that every layer in the
+network has access to every input in the sequence. The forward and backward
+hidden states do not interact, although we feed both into the prediction at each layer.
+BRNNs have shown excellent utility when the entire input sequence is required for
+a prediction; their applications are reviewed in [3].
+5.3.3 Deep RNNs
+In our development of RNNs above—in particular within vanilla RNNs—we had, at
+each layer, a single state update equation and a single prediction equation. However,
+in principle, there is nothing preventing us from making either of those a deep neural
+network. This is the concept behind DRNNs, in which we parametrize the simple
+f and g functions of Sect. 5.1 by DNNs [9]. We can justify the use of DRNNs
+heuristically: adding more layers to a standard DNN can exponentially improve their
+representational power, as discussed in Sect. 1.2.1, so we would expect the same
+effect in RNNs. Empirically, this hypothesis has been confirmed, as DRNNs have
+performed admirably in language modeling [9], speech recognition [4, 5], and video
+captioning [14]. We could use our neural network framework from previous chapters
+of this book to succinctly represent the DNNs within DRNNs; however, we leave
+this for future work at this time.
+5.4 Conclusion
+In this chapter, we have developed a method to represent both a generic and a vanilla
+RNN structure based on the vector-valued notation developed in previous chapters.
+We have clearly and thoroughly derived the BPTT and RTRL methods for both cases
+and provided pseudo-code for their implementation. Also, we have reviewed some
+modern extensions to basic RNNs that have demonstrated usefulness in application.
+By developing the mathematical results in this chapter, we hope to have provided a
+standard for theoreticians to work with RNNs and their extensions.

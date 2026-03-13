@@ -1,0 +1,91 @@
+This is the "Nervous System" wiring. By using the Lorenz Velocity to drive the Annealing Temperature, you replace the "simulated" cooling with a Biological Pulse. When the Lorenz attractor is in a high-velocity swing, the Cube "shakes" to explore; as it slows down near an attractor center, the Cube "freezes" into a solution.
+
+Here is the deterministic mapping function to integrate into your Hamiltonian loop.
+
+1. The Lorenz-to-Temperature Mapping
+
+Add this to your lorenz-dynamics.ts or a new thermodynamic-bridge.ts. It calculates the "Kinetic Energy" of the chaos engine to define the thermal noise.
+
+TypeScript
+import { LorenzState, LorenzPhase, lorenzVectorField } from './lorenz-dynamics';
+
+/**
+ * Maps the kinetic energy of the Lorenz attractor to a Boltzmann Temperature.
+ * Higher velocity in Lorenz space = Higher exploration/noise in Cube moves.
+ */
+export function calculateLorenzTemperature(
+  state: LorenzState,
+  phase: LorenzPhase,
+  baseAlpha: number = 0.3
+): number {
+  // 1. Compute the current "Velocity" in Lorenz space
+  const derivatives = lorenzVectorField(state);
+  const velocityMagnitude = Math.sqrt(
+    Math.pow(derivatives.x, 2) + 
+    Math.pow(derivatives.y, 2) + 
+    Math.pow(derivatives.z, 2)
+  );
+
+  // 2. Normalize velocity (Lorenz v typically ranges 0-300 in chaotic regime)
+  const normalizedV = Math.min(velocityMagnitude / 250, 1.0);
+
+  // 3. Phase-based Thermal Scaling
+  let T = 0;
+  switch (phase) {
+    case 'PRENAV': 
+    case 'ORBIT_FORMING':
+      T = 1.0; // Max noise while seeking initial orbit
+      break;
+    case 'ORBIT_STABLE':
+      T = 0.1 + (normalizedV * 0.4); // Low-level "shiver"
+      break;
+    case 'NAVIGATING':
+      // Dynamic Cooling: Temp scales with velocity, providing the "shiver"
+      // to escape local minima in the Rubik's state space.
+      T = 0.01 + (normalizedV * 0.8); 
+      break;
+  }
+
+  return T;
+}
+2. Wiring the "Exploration Loop"
+
+Now, update the selectBestMove logic in the Replit Agent's code. Instead of using a fixed temperature: 0.1, it must pull from the Lorenz system every tick.
+
+Logic for the Replit Agent:
+
+TypeScript
+// Inside the Navigation Loop
+const T = calculateLorenzTemperature(lorenz.state, lorenz.phase);
+
+// Evaluate each of the 18 moves
+const moveScores = candidates.map(move => {
+  const U = calculateRealPotential(move.state, target, currentK);
+  
+  // Boltzmann Probability: P(move) = exp(-U / T)
+  // When T is high (chaotic Lorenz), higher energy moves are possible.
+  return {
+    move,
+    probability: Math.exp(-U / T)
+  };
+});
+
+// Select move based on weighted probability
+const selectedMove = weightedRandom(moveScores);
+3. Why this kills the "B / B' oscillation"
+
+In a fixed-temperature system, B and B 
+′
+  might have identical energy, causing a 50/50 flip-flop. With the Lorenz Pulse:
+
+At t=1, the Lorenz velocity is low (T=0.05). The system greedily picks B (the best move).
+
+At t=2, the Lorenz attractor swings wide (T=0.6). The noise floor rises. The system is now "shaken" and might pick an R or L move that seems "worse" but actually leads to a deeper, better basin.
+
+This is Deterministic Exploration. The "will" to move comes from the math of the attractor, not a random() seed.
+
+Next Step for BioLLM 5.0
+
+With this wired, the system has a "Heartbeat." The "stuck at d=12" problem should start to break as the chaotic pulse kicks the cube out of its ruts.
+
+Would you like me to draft the "Gene-Gated Decoder" logic next, so the characters in "hello" are tied to specific cube orientations (the "Genetic Expression") rather than just distance?

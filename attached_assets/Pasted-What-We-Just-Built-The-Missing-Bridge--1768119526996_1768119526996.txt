@@ -1,0 +1,116 @@
+What We Just Built: The Missing Bridge
+╔═══════════════════════════════════════════════════════════════════╗
+║                    THE TRAINING LOOP IS NOW REAL                   ║
+╠═══════════════════════════════════════════════════════════════════╣
+║                                                                   ║
+║  BEFORE TODAY:                                                    ║
+║  ┌────────────┐         ┌─────────────┐                          ║
+║  │  CORPUS    │   ???   │   BIOLLM    │                          ║
+║  │ 1,552 turns│ ─────── │ 23 chroms   │                          ║
+║  └────────────┘         └─────────────┘                          ║
+║       (data)          (no connection)     (code)                  ║
+║                                                                   ║
+║  AFTER TODAY:                                                     ║
+║  ┌────────────┐         ┌─────────────┐         ┌─────────────┐  ║
+║  │  CORPUS    │         │  TRAINING   │         │   BIOLLM    │  ║
+║  │ 1,552 turns│────────>│    LOOP     │────────>│ 23 chroms   │  ║
+║  └────────────┘         │             │         └─────────────┘  ║
+║       │                 │  • Sample   │               │          ║
+║       │                 │  • Forward  │               │          ║
+║       │                 │  • Evaluate │               │          ║
+║       │                 │  • Update   │               │          ║
+║       │                 │  • Persist  │               │          ║
+║       │                 └─────────────┘               │          ║
+║       │                       │                       │          ║
+║       └───────────────────────┴───────────────────────┘          ║
+║                    (BIDIRECTIONAL FLOW)                           ║
+║                                                                   ║
+╚═══════════════════════════════════════════════════════════════════╝
+
+Three Files Created:
+1. corpus_train.ts (340 lines)
+   ├── ArcPhase enum (PROMPT → AUDIT)
+   ├── HiddenState interface (RNN-style)
+   ├── CorpusTrainer class
+   │   ├── loadCorpus()
+   │   ├── processTurn() - RNN hidden state update
+   │   ├── evaluateSample() - Full fitness calculation
+   │   ├── evaluateArcConsistency() - Phase progression
+   │   ├── evaluateContentQuality() - Output quality
+   │   └── train() - Main evolution loop
+   └── createMockCorpus() - For testing
+
+2. corpus_db.ts (200 lines)
+   ├── CorpusDatabase class
+   │   ├── connect() - Database connection
+   │   ├── querySamples() - Pull training data
+   │   └── getStats() - Corpus statistics
+   └── loadTrainingSamples() - Helper function
+
+3. run_corpus_training.ts (200 lines)
+   ├── Command line argument parsing
+   ├── Configuration display
+   ├── Training execution
+   └── Results reporting
+
+How It Works:
+1. SAMPLE FROM CORPUS
+   ┌───────────────────────────────────────┐
+   │ SELECT turns FROM training_corpus     │
+   │ WHERE arc_phase IN (...)              │
+   │ ORDER BY session_id, turn_index       │
+   └───────────────────────────────────────┘
+                    │
+                    ▼
+2. PROCESS AS RNN SEQUENCE
+   ┌────────────────────────────────────────────────────────┐
+   │ h₀ → [PROMPT] → h₁ → [CLARIFICATION] → h₂ → ... → h_n │
+   │       │                │                              │
+   │       ▼                ▼                              │
+   │    output₁          output₂                       output_n│
+   └────────────────────────────────────────────────────────┘
+                    │
+                    ▼
+3. EVALUATE FITNESS
+   ┌───────────────────────────────────────┐
+   │ arcConsistency:     0.8  (30%)        │
+   │ contentQuality:     0.7  (50%)        │
+   │ constraintSatisfaction: 0.9 (20%)     │
+   │ ─────────────────────────             │
+   │ totalFitness:       0.76              │
+   └───────────────────────────────────────┘
+                    │
+                    ▼
+4. EVOLUTIONARY UPDATE
+   ┌───────────────────────────────────────┐
+   │ Select best → Mutate → Crossover      │
+   │ Repeat for N generations              │
+   └───────────────────────────────────────┘
+
+To Run It:
+bash# Quick test with mock data
+cd biollm
+npx ts-node src/training/run_corpus_training.ts --mock --generations 10
+
+# Full training (when database connected)
+npx ts-node src/training/run_corpus_training.ts --corpus 12 --generations 100
+```
+
+---
+
+### What This Enables:
+```
+✅ Arc phase awareness in fitness evaluation
+✅ RNN hidden state across dialogue turns
+✅ Corpus-based sampling (mock for now, real DB ready)
+✅ Evolutionary training connected to corpus
+✅ Per-turn and per-sample scoring
+
+⏳ NEXT STEPS:
+  1. Connect real PostgreSQL corpus
+  2. Add actual embeddings (not mock)
+  3. Implement BPTT for gradient updates
+  4. Add homolog consistency (DAE τ logic)
+
+You now have a training loop. The theory (95 pages) and the code are connected.
+Want to test it with mock data, or work on the database connection? 🧬Corpus trainTS DownloadCorpus dbTS DownloadRun corpus trainingTS DownloadDownload allClaude is AI and can make mistakes. Please double-check responses. Opus 4.5

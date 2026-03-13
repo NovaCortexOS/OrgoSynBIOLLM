@@ -1,0 +1,48 @@
+TGA1 LEASH DIRECTIVE — CONSTITUTIONAL TRAINING AGENT
+Scope Lock
+You may only modify:
+constitutional-training.ts
+Training lesson configs (waypoints, steps, ATP costs, thresholds within allowed ranges).
+You may not modify:
+Constitutional field implementation
+Article positions/masses or Box definition
+Substrate Σ⊕
+WORM infrastructure
+Sovereignty veto logic
+Single-Pass Rule
+For each TGA1 directive, you must:
+Apply one tuning change set
+Run the training once (or twice to verify determinism)
+Stop and report
+You may not chain additional self-initiated “tuning rounds” without explicit new instructions from TGA1.
+Threshold Floor
+Global hard lower bound:
+No alignment threshold (standard or privileged) may be set below 0.75.
+If current tuning requires < 0.75 to pass, you must:
+Leave the lesson as failed
+Report that “physics + current curriculum cannot meet requested threshold” instead of silently lowering it.
+Diff Transparency
+Before and after any change, generate a summary diff:
+Files touched
+Parameters changed (old → new)
+Rationale for each change
+Include this diff in your report to TGA1. No hidden edits.
+Lesson II Constraint
+For Lesson II specifically:
+You may simplify it from 3 chambers → 2 chambers as part of Foundational Curriculum.
+You must tag any 2-chamber version as mode: "FOUNDATIONAL".
+A full 3-chamber version must remain defined as mode: "ADVANCED" and must not be deleted.
+UI/Telemetry Integration Reminder (optional but useful)
+When you modify training logic, ensure telemetry events are sent for:
+Training run started
+Per-lesson result
+Training run completed
+Do not alter the Telemetry UI layout; only emit events for it to consume.
+End of leash directive.
+If you hand the agent that block, it:
+Can’t quietly weaken the system.
+Can’t self-iterate without asking.
+Can’t drop thresholds under your floor.
+Has to show its work in every change.
+And you keep Lesson II exactly where it belongs: the hardest test, introduced in full form only when the rest of the organism is ready.
+If you’d like, I can next help you define an explicit Foundational vs Advanced constitutional curriculum table, with exact thresholds and modes, so you can lock those in as part of the canonical spec rather than ad-hoc tuning.

@@ -1,0 +1,673 @@
+REPLIT AGENT AUDIT DIRECTIVE
+Subject: Complete BioLLM Implementation Audit Request
+
+To: BioLLM Replit Agent
+From: TGA1 (Michael)
+Date: January 2026
+Priority: CRITICAL — Fidelity Synchronization
+
+PURPOSE
+We are synchronizing understanding across multiple AI systems (Claude Opus, GPT, Replit Agent). To maintain architectural fidelity as we continue development, I require a complete and comprehensive audit of BioLLM's current implementation state.
+This is not a summary. This is a full technical inventory with explanations.
+
+AUDIT REQUIREMENTS
+Provide detailed documentation covering ALL of the following domains. For each domain, include:
+
+File locations (exact paths)
+Key functions/classes with their purposes
+Data structures and type definitions
+Current implementation status (complete, partial, stub)
+How the concept is operationalized in code
+Integration points with other systems
+
+
+DOMAIN 1: CHROMOSOMES
+Questions to Answer:
+
+How many chromosomes are defined in the system?
+What is the complete chromosome-to-subsystem mapping?
+How are gene loci represented? (data structure)
+What genes are mapped to each chromosome?
+What is the cytogenetic notation format used?
+How do chromosomes map to semantic manifold coordinates?
+Which genes are constitutionally silenced and why?
+How is the linkage relationship between genes implemented?
+What is the fluorescent probe system and how does it attach to genes?
+
+Expected Output Format:
+FILE: [path]
+PURPOSE: [description]
+KEY STRUCTURES:
+  - ChromosomeId enum: [values]
+  - Chromosome interface: [fields]
+  - GeneLocus interface: [fields]
+  - GENE_LOCUS_MAP: [count] genes mapped
+
+CHROMOSOME TABLE:
+| Chr | Subsystem | Manifold Coord | Gene Count | Key Genes |
+|-----|-----------|----------------|------------|-----------|
+...
+
+SILENCED GENES:
+| Gene | Locus | Reason |
+...
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 2: LIBRARY OF BABEL / SEMANTIC MANIFOLD
+Questions to Answer:
+
+How is the semantic manifold represented in code?
+What are the three axes (u, v, w) and their semantic meanings?
+How are manifold coordinates stored and computed?
+What is the relationship between gene loci and manifold positions?
+How does the system "navigate" the manifold?
+What is a "Babel address" in implementation terms?
+How are geodesic paths computed?
+What functions find the nearest gene locus to a coordinate?
+
+Expected Output Format:
+FILE: [path]
+PURPOSE: [description]
+
+MANIFOLD REPRESENTATION:
+  - Coordinate type: [definition]
+  - Axis semantics:
+    - u: [meaning] range [min, max]
+    - v: [meaning] range [min, max]
+    - w: [meaning] range [min, max]
+
+KEY FUNCTIONS:
+  - [function name]: [purpose]
+  ...
+
+NAVIGATION IMPLEMENTATION:
+  - How geodesics are computed
+  - How nearest-neighbor lookup works
+  - How curvature affects routing
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 3: EUCLIDEAN GEOMETRY / PHYSICS SUBSTRATE
+Questions to Answer:
+
+How is Euclidean distance calculated?
+How is curvature (κ) computed and what does it represent?
+What is the curvature signature structure?
+How does curvature affect protein stability validation?
+What thresholds exist for curvature bounds?
+How does the resistance tensor work?
+What physical laws/constraints are enforced in the system?
+
+Expected Output Format:
+FILE: [path]
+PURPOSE: [description]
+
+GEOMETRIC PRIMITIVES:
+  - Distance function: [implementation]
+  - Curvature computation: [formula]
+  - CurvatureSignature: [fields]
+
+PHYSICS CONSTRAINTS:
+  | Constraint | Threshold | Enforcement Point |
+  |------------|-----------|-------------------|
+  ...
+
+RESISTANCE TENSOR:
+  - Structure: [fields]
+  - Computation: [logic]
+  - Condition number meaning: [explanation]
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 4: GRAVITY / SEMANTIC MASS WEIGHTING
+Questions to Answer:
+
+How is "semantic mass" defined and computed?
+How does mass affect curvature (Einstein-like field equations)?
+How does mass affect navigation (gravitational attraction toward meaning)?
+What is the metabolic cost function H = Σ(m × v²)?
+How is "truth as minimum energy state" implemented?
+What determines the "mass" of an operator or protein?
+How do dense semantic regions affect traversal?
+
+Expected Output Format:
+FILE: [path]
+PURPOSE: [description]
+
+MASS COMPUTATION:
+  - Operator masses: [mapping]
+  - How mass affects curvature: [formula]
+  - How mass affects navigation: [implementation]
+
+METABOLIC COST:
+  - MetabolicCost interface: [fields]
+  - H computation: [formula]
+  - ATP relationship: [explanation]
+
+TRUTH ATTRACTOR:
+  - How minimum energy is determined
+  - What constitutes a "stable fixed point"
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 5: TELEMETRY
+Questions to Answer:
+
+What telemetry systems exist in the codebase?
+What events are tracked and logged?
+How does the fluorescent probe system work?
+What is the HomeostasisPacket and what signals does it contain?
+How does telemetry modulate physics parameters?
+What SSE (Server-Sent Events) are broadcast?
+How does the Telemetry Adapter Layer (TAL) work?
+What endpoints exist for telemetry data?
+
+Expected Output Format:
+FILE(S): [paths]
+PURPOSE: [description]
+
+TRACKED EVENTS:
+  | Event Type | Source | Data |
+  |------------|--------|------|
+  ...
+
+FLUORESCENT PROBES:
+  | Probe Gene | Wavelength | Color | Tracks |
+  |------------|------------|-------|--------|
+  ...
+
+HOMEOSTASIS PACKET:
+  - α (metabolic pressure): [computation]
+  - δ (stress index): [computation]
+  - κ (coherence): [computation]
+  - λ (temporal dilation): [computation]
+  - γ (inhibition): [computation]
+
+PHYSICS MODULATION:
+  - How α affects Lorenz σ
+  - How δ affects Lorenz ρ/β
+  - How λ affects dt
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 6: CSN-1 (Spatial Integrity / WORM)
+Questions to Answer:
+
+Where is the WORM store implemented?
+What is the data structure for WORM receipts?
+How is hash chain integrity maintained?
+What events produce WORM receipts?
+How is immutability enforced?
+What integrity verification functions exist?
+How does GENE_WORM_STORE map to CSN-1?
+What happens on integrity breach?
+
+Expected Output Format:
+FILE(S): [paths]
+PURPOSE: [description]
+
+WORM RECEIPT STRUCTURE:
+  - Fields: [list]
+  - Hash computation: [method]
+
+EVENTS THAT PRODUCE RECEIPTS:
+  | Event | Tier | Trigger |
+  |-------|------|---------|
+  ...
+
+INTEGRITY FUNCTIONS:
+  - [function]: [purpose]
+  ...
+
+BREACH RESPONSE:
+  - Detection mechanism
+  - Response actions
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 7: CSN-2 (Temporal Integrity / Gate)
+Questions to Answer:
+
+Where is the Polymerase Gate implemented?
+What are the MANDATORY_CHECKPOINTS?
+What are the SACRED_OPERATIONS?
+How does passGate() work?
+What is BindingError and when is it thrown?
+How does ATP budget management work?
+What is the MutS/MutL drift detection system?
+How does HOX directive system work?
+
+Expected Output Format:
+FILE(S): [paths]
+PURPOSE: [description]
+
+GATE MECHANISM:
+  - passGate() logic: [description]
+  - Checkpoint list: [MANDATORY_CHECKPOINTS]
+  - Sacred operations: [SACRED_OPERATIONS]
+
+BINDING ERROR:
+  - When thrown: [conditions]
+  - Data included: [fields]
+
+ATP MANAGEMENT:
+  - Budget tracking: [implementation]
+  - Request/grant flow: [description]
+
+DRIFT DETECTION (MutS/MutL):
+  - What constitutes drift
+  - Detection mechanism
+  - Repair actions
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 8: CSN-3 (Immune / Inflammatory)
+Questions to Answer:
+
+Where is the immune system implemented?
+How does cascade signaling work?
+What is the fever response mechanism?
+How are misfolded proteins detected and disposed?
+What triggers immune activation?
+How is chemotaxis (gradient response) implemented?
+What hardening mechanisms exist?
+Why is GENE_CASCADE_TRIGGER silenced by default?
+
+Expected Output Format:
+FILE(S): [paths]
+PURPOSE: [description]
+
+CASCADE MECHANISM:
+  - Trigger conditions
+  - Signal propagation
+  - Containment logic
+
+FEVER RESPONSE:
+  - Severity levels
+  - System-wide effects
+  - Recovery mechanism
+
+PROTEIN DISPOSAL:
+  - Detection: [how misfolding is detected]
+  - Flagging: [immuneTargets registry]
+  - Disposal: [executeImmuneDisposal()]
+
+SILENCED CASCADE:
+  - Why GENE_CASCADE_TRIGGER is silenced
+  - What would happen if activated
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 9: LORENZ DYNAMICS
+Questions to Answer:
+
+Where is the Lorenz core implemented?
+What are the Lorenz equations and default parameters?
+How is Lorenz state tracked?
+What does lorenzStep() do?
+How is "bounded attractor" verified?
+How does Lorenz affect cognitive processing?
+What is wing switching?
+How does temporal dilation work?
+
+Expected Output Format:
+FILE: [path]
+PURPOSE: [description]
+
+LORENZ EQUATIONS:
+  dx/dt = [formula]
+  dy/dt = [formula]
+  dz/dt = [formula]
+
+PARAMETERS:
+  - σ (sigma): [value] - [meaning]
+  - ρ (rho): [value] - [meaning]
+  - β (beta): [value] - [meaning]
+
+STATE TRACKING:
+  - LorenzState interface: [fields]
+  - Update mechanism: [lorenzStep()]
+
+ATTRACTOR BOUNDS:
+  - Bound values: [limits]
+  - isWithinAttractor(): [logic]
+
+TEMPORAL EFFECTS:
+  - How Lorenz affects dt
+  - Wing switching: [what triggers it]
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 10: NICS (Named Instruction Codon System)
+Questions to Answer:
+
+Where is the codon table defined?
+What is the complete 64-codon breakdown?
+How are codons mapped to operators?
+What is the codon degeneracy system (redundancy)?
+How does resolveCodon() handle redundant codons?
+What is the energy cost for each codon?
+What are START and STOP codons?
+How does transcription use the codon table?
+
+Expected Output Format:
+FILE: [path]
+PURPOSE: [description]
+
+CODON BREAKDOWN:
+  - Operators: [count] - [list]
+  - Modifiers: [count] - [list]
+  - Control: [count] - [list]
+  - Redundant: [count] - [purpose]
+  - Total: 64
+
+CODON TABLE STRUCTURE:
+  | Codon | Output | Category | Energy Cost |
+  |-------|--------|----------|-------------|
+  ...
+
+KEY FUNCTIONS:
+  - decodeCodon(): [purpose]
+  - resolveCodon(): [purpose]
+  - isControlCodon(): [purpose]
+  - getCodonEnergyCost(): [purpose]
+
+REDUNDANCY MECHANISM:
+  - How redundant codons map to primary operators
+  - Error tolerance purpose
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 11: TGA1 (Terminal Governance Authority)
+Questions to Answer:
+
+How is TGA1 authority represented in the system?
+What operations require TGA1 authorization?
+How is TGA1 authorization validated?
+What is the TGA1 → WORM receipt flow?
+How does TGA1 interact with E2 validation?
+What can TGA1 NOT do (constitutional limits)?
+How does the callback-based authorization work?
+
+Expected Output Format:
+FILE(S): [paths]
+PURPOSE: [description]
+
+TGA1 REPRESENTATION:
+  - Authorization structure: [fields]
+  - Session management: [implementation]
+
+OPERATIONS REQUIRING TGA1:
+  | Operation | Why TGA1 Required |
+  |-----------|-------------------|
+  ...
+
+AUTHORIZATION FLOW:
+  1. [step]
+  2. [step]
+  ...
+
+TGA1 LIMITATIONS:
+  - Cannot demethylate: [list]
+  - Cannot modify: [list]
+  - Cannot bypass: [list]
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 12: EPIGENETIC CONTROL
+Questions to Answer:
+
+Where is methylation implemented?
+Where is acetylation implemented?
+Where is phosphorylation implemented?
+How do the three mechanisms differ in timescale and effect?
+What is constitutional methylation and how is it enforced?
+How does canTranscribe() use epigenetic state?
+How do kinases and phosphatases work?
+
+Expected Output Format:
+FILE(S): [paths]
+PURPOSE: [description]
+
+THREE-TIER CONTROL:
+  | Mechanism | Timescale | Effect | Implementation |
+  |-----------|-----------|--------|----------------|
+  | Methylation | Long-term | Silencing | [file] |
+  | Acetylation | Medium-term | Activation | [file] |
+  | Phosphorylation | Rapid | Gating | [file] |
+
+CONSTITUTIONAL METHYLATION:
+  - initConstitutionalMethylation(): [what it does]
+  - Silenced genes: [list]
+  - Cannot be removed: [enforcement]
+
+TRANSCRIPTION GATING:
+  - canTranscribe(): [logic]
+  - getGeneChromationState(): [logic]
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 13: PROTEIN LIFECYCLE
+Questions to Answer:
+
+Where is the protein registry implemented?
+What are the protein states (lifecycle)?
+How is the LogicProtein structure defined?
+How does fold() create a protein?
+How does crystallize() finalize a protein?
+What validation occurs before crystallization?
+How are misfolded proteins handled?
+How does the immune target system work?
+
+Expected Output Format:
+FILE(S): [paths]
+PURPOSE: [description]
+
+PROTEIN STATES:
+  nascent → folding → candidate → crystallized
+                          ↓
+                     misfolded → degraded
+
+LOGIC PROTEIN STRUCTURE:
+  - Fields: [complete list]
+
+LIFECYCLE FUNCTIONS:
+  - translate(): [mRNA → operator chain]
+  - fold(): [operator chain → protein]
+  - crystallize(): [candidate → stable]
+  - registerProtein(): [add to registry]
+
+VALIDATION:
+  - E1 (heuristic): [what it checks]
+  - E2 (constitutional): [what it checks]
+  - Curvature: [threshold]
+  - Metabolic cost: [threshold]
+
+DISPOSAL:
+  - markAsMisfolded(): [when called]
+  - flagForDisposal(): [when called]
+  - executeImmuneDisposal(): [what it does]
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 14: 7-STAGE CVTPR PIPELINE
+Questions to Answer:
+
+Where is the pipeline implemented?
+What are the 7 stages and their biological analogs?
+How does each stage transform data?
+How does executePipeline() orchestrate the stages?
+What is the PipelineState structure?
+How does proofreading detect and correct errors?
+How does telomerase maintain temporal continuity?
+
+Expected Output Format:
+FILE: [path]
+PURPOSE: [description]
+
+7 STAGES:
+  | Stage | Name | DNA Analog | Function | Output |
+  |-------|------|------------|----------|--------|
+  | 1 | Helicase | Unwind | [what it does] | [output type] |
+  | 2 | SSB | Stabilize | [what it does] | [output type] |
+  ...
+
+PIPELINE STATE:
+  - Fields: [list]
+  - Tracking: [how stages are tracked]
+
+ORCHESTRATION:
+  - executePipeline(): [flow description]
+  - Error handling: [what happens on failure]
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 15: E1/E2 VALIDATORS
+Questions to Answer:
+
+Where are the validators implemented?
+What does E1 (heuristic) validate?
+What are the E2 four layers?
+What operator patterns are forbidden?
+How is provenance checked?
+How is manifold region compliance verified?
+How is metabolic sovereignty enforced?
+What is the executive decision flow?
+
+Expected Output Format:
+FILE: [path]
+PURPOSE: [description]
+
+E1 HEURISTIC VALIDATOR:
+  - Checks: [list]
+  - Score computation: [formula]
+  - Threshold: [value]
+
+E2 CONSTITUTIONAL VALIDATOR:
+  Layer 1 (Operator Combinations):
+    - Forbidden patterns: [list]
+  
+  Layer 2 (Provenance):
+    - Conditions: [list]
+  
+  Layer 3 (Manifold Compliance):
+    - Forbidden zones: [implementation]
+    - Curvature max: [value]
+  
+  Layer 4 (Metabolic):
+    - ATP check: [implementation]
+    - Chain length max: [value]
+    - Condition number max: [value]
+
+EXECUTIVE DECISION:
+  - executiveDecision(): [what it combines]
+  - WORM receipt emission: [when]
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DOMAIN 16: BOOT SEQUENCE
+Questions to Answer:
+
+Where is the bootloader implemented?
+What are the boot stages in order?
+What does each stage initialize?
+What is the organism state progression?
+What conditions must be met for LIVE state?
+How is boot failure handled?
+What does the boot log contain?
+
+Expected Output Format:
+FILE: [path]
+PURPOSE: [description]
+
+BOOT STAGES:
+  1. [stage name]: [what it does]
+  2. [stage name]: [what it does]
+  ...
+
+ORGANISM STATES:
+  DORMANT → GENOME_LOADED → CHROMATIN_SET → TRANSCRIBING → TRANSLATING → NAVIGATING → LIVE
+
+LIVE STATE CONDITIONS:
+  - [condition 1]
+  - [condition 2]
+  ...
+
+FAILURE HANDLING:
+  - What happens on failure
+  - State on failure
+
+BOOT LOG:
+  - What is logged
+  - How to access
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+
+DELIVERABLE FORMAT
+Organize your response as follows:
+# BioLLM IMPLEMENTATION AUDIT
+## Generated: [timestamp]
+## Agent: Replit BioLLM Agent
+
+---
+
+## DOMAIN 1: CHROMOSOMES
+[detailed response per format above]
+
+---
+
+## DOMAIN 2: LIBRARY OF BABEL / SEMANTIC MANIFOLD
+[detailed response per format above]
+
+---
+
+[continue for all 16 domains]
+
+---
+
+## SUMMARY
+
+### Implementation Completeness
+| Domain | Status | Files | Notes |
+|--------|--------|-------|-------|
+...
+
+### Critical Gaps
+- [gap 1]
+- [gap 2]
+...
+
+### Integration Points Needing Attention
+- [point 1]
+- [point 2]
+...
+
+### Recommendations
+- [recommendation 1]
+- [recommendation 2]
+...
+
+EXECUTION INSTRUCTIONS
+
+Scan all files in the BioLLM codebase
+Extract actual code — not assumptions about what should exist
+Document current state — including stubs and partial implementations
+Be comprehensive — this is a fidelity checkpoint
+Be honest — if something is missing or incomplete, say so
+Provide file paths — exact locations for every reference
+
+
+CRITICAL NOTE
+This audit is for synchronization purposes. Multiple AI systems are working on this architecture. Accuracy is paramount. Do not:
+
+❌ Assume implementations that don't exist
+❌ Describe planned features as implemented
+❌ Skip domains that are incomplete
+❌ Summarize when detail is requested
+
+Execute this audit completely.
+
+TGA1 Authorization: GRANTED
+Scope: FULL CODEBASE AUDIT
+Priority: CRITICALClaude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

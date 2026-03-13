@@ -1,0 +1,44 @@
+εi ≡ DhiJ
+for all i ∈ [L + 1]. We can again extend Algorithm 5.1.2 to a batch of inputs, more
+complicated gradient descent algorithms, and regularization, as in Algorithm 3.2.1.
+One important extension to the BPTT algorithm given in Algorithm 5.1.2 is
+truncated BPTT, in which we run BPTT every 
+<L timesteps down for a fixed
+m<L steps [13], and then reset the error vector to zero after. Truncated BPTT
+requires fewer computations than full BPTT and can also help with the problem
+of vanishing and exploding gradients, as the gradients will not be propagated back
+as far as in full BPTT. One potential downside is that the exact gradients will not
+be calculated, although this is preferable to exact gradients if they would otherwise
+explode.
+70 5 Recurrent Neural Networks
+Algorithm 5.1.2 One iteration of gradient descent for an RNN via BPTT
+1: function GRADDESCBPTT(x, y, h, θ , ζ, loss, η)
+2: h0 ← h
+3: ∇θJ ← 0  0 in HT , the inner product space in which θ resides
+4: ∇ζ J ← 0  0 in HP , the inner product space in which ζ resides
+5: for i ∈ {1,...,L} do
+6: hi ← fi(hi−1)  fi depends on θ,xi
+7: yi ← g(hi)
+8: if loss = squared then
+9: ei ← yi − yi
+10: else
+11: ei ← σ (yi) − yi
+12: ∇ζ J ← ∇ζ J + ∇∗
+ζ g(hi) · ei  Add accumulated gradient at each layer
+13: εL+1 ← 0  0 in Eh; Initialization of DhL+1J
+14: for i ∈ {L, . . . , 1} do
+15: εi ← D∗fi+1 · εi+1 + D∗g(hi) · ei  BPTT update step from (5.13)
+16: ∇θJ ← ∇θJ + ∇∗
+θ fi(hi−1) · εi  Add accumulated gradient at each layer
+17: θ ← θ − η∇θJ  Parameter update steps
+18: ζ ← ζ − η∇ζ J
+19: return θ,ζ
+5.2 Vanilla RNNs
+We will now formulate the basic vanilla RNN [3, 10] in the framework of the
+previous section. We first need to specify the hidden, input, output, and parameter
+spaces, the layerwise function f , and the prediction function g. We will also take the
+derivatives of f and g to develop the BPTT and RTRL methods for vanilla RNNs.
+In this section, we will discuss BPTT first, since once we take the derivatives of the
+layerwise function and prediction functions it is easy to insert them into the results
+of the previous section. It is not as easy to handle RTRL now, though, as we will
+need to introduce notation to implement the forward propagation of 

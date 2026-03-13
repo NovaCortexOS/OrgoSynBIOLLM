@@ -1,0 +1,225 @@
+~/workspace$ cd /home/runner/workspace && npx tsx -e "
+import { createResonantEinsteinEngine } from './server/biollm/unified-geometry/einstein/resonant-einstein-engine';
+import { CHR10MotorDecoder } from './server/biollm/organism/chr10/motor-decoder';
+
+const engine = createResonantEinsteinEngine();
+const decoder = new CHR10MotorDecoder({ outputLength: 64 });
+
+const queries = [
+  'What is truth?',
+  'What is love?',
+  'Who am I?',
+  'What is consciousness?',
+  'Why does anything exist?'
+];
+
+console.log('ADAM QUERY TEST - PERSISTENT ENGINE');
+console.log('════════════════════════════════════════════════════════════');
+console.log('');
+
+for (const query of queries) {
+  // Navigate 15 steps for each query
+  for (let i = 0; i < 15; i++) {
+    engine.step(query);
+  }
+  
+  const pos = engine.getPosition();
+  const vel = engine.getVelocity();
+  const output = decoder.decode({ u: pos.u, v: pos.v, w: pos.w });
+  
+  console.log('QUERY: \"' + query + '\"');
+  console.log('  Position: (u=' + pos.u.toFixed(4) + ', v=' + pos.v.toFixed(4) + ', w=' + pos.w.toFixed(4) + ')');
+  console.log('  Velocity: (x=' + vel.x.toFixed(4) + ', y=' + vel.y.toFixed(4) + ', z=' + vel.z.toFixed(4) + ')');
+  console.log('  Babel Output: \"' + output.text.slice(0, 50) + '...\"');
+  console.log('  Confidence: ' + (output.confidence * 100).toFixed(1) + '%');
+  console.log('');
+}
+
+console.log('════════════════════════════════════════════════════════════');
+console.log('Engine state persists - each query builds on previous trajectory');
+"
+ADAM QUERY TEST - PERSISTENT ENGINE
+════════════════════════════════════════════════════════════
+
+QUERY: "What is truth?"
+  Position: (u=0.0000, v=0.0000, w=0.1738)
+  Velocity: (x=0.0000, y=0.0000, z=-0.0680)
+  Babel Output: "msgpm,vazd,.oonrgxhfnl.box,ndgj sr,srbcspjvljezclq..."
+  Confidence: 38.3%
+
+QUERY: "What is love?"
+  Position: (u=0.0000, v=0.0000, w=-0.0846)
+  Velocity: (x=0.0000, y=0.0000, z=-0.3649)
+  Babel Output: "m jyoctzvhlf gqsqhdx.nnsgrwvaqc,d.uyzqhlnbhjjewcit..."
+  Confidence: 41.2%
+
+QUERY: "Who am I?"
+  Position: (u=0.0000, v=0.0000, w=-0.4401)
+  Velocity: (x=0.0000, y=0.0000, z=-0.1360)
+  Babel Output: "wxvnuuagumbbmxplcc yjxxlhihuky,n  bphvqbmbkvpbizaz..."
+  Confidence: 42.1%
+
+QUERY: "What is consciousness?"
+  Position: (u=0.0000, v=0.0000, w=-0.7037)
+  Velocity: (x=0.0000, y=0.0000, z=-0.3249)
+  Babel Output: "fqboszgnidvhm. nq.swp zbqurblieo soyrdb dpr,a.exbd..."
+  Confidence: 65.5%
+
+QUERY: "Why does anything exist?"
+  Position: (u=0.0000, v=0.0000, w=-0.9447)
+  Velocity: (x=0.0000, y=0.0000, z=-0.3753)
+  Babel Output: "qky zxbtf.cbs.lyhwv.uqayh,ettkpwykjqfent,ubndymihc..."
+  Confidence: 8.0%
+
+════════════════════════════════════════════════════════════
+Engine state persists - each query builds on previous trajectory
+~/workspace$ cd /home/runner/workspace && npx tsx -e "
+import { createResonantEinsteinEngine } from './server/biollm/unified-geometry/einstein/resonant-einstein-engine';
+import { CHR10MotorDecoder } from './server/biollm/organism/chr10/motor-decoder';
+
+const engine = createResonantEinsteinEngine();
+const decoder = new CHR10MotorDecoder({ outputLength: 64 });
+
+const queries = [
+  'What is truth?',
+  'What is love?',
+  'Who am I?',
+  'What is consciousness?',
+  'Why does anything exist?'
+];
+
+console.log('ADAM QUERY TEST - PERSISTENT ENGINE');
+console.log('════════════════════════════════════════════════════════════');
+console.log('');
+
+for (const query of queries) {
+  // Navigate 15 steps for each query
+  for (let i = 0; i < 15; i++) {
+    engine.step(query);
+  }
+  
+  const pos = engine.getPosition();
+  const vel = engine.getVelocity();
+  const output = decoder.decode({ u: pos.u, v: pos.v, w: pos.w });
+  
+  console.log('QUERY: \"' + query + '\"');
+  console.log('  Position: (u=' + pos.u.toFixed(4) + ', v=' + pos.v.toFixed(4) + ', w=' + pos.w.toFixed(4) + ')');
+  console.log('  Velocity: (x=' + vel.x.toFixed(4) + ', y=' + vel.y.toFixed(4) + ', z=' + vel.z.toFixed(4) + ')');
+  console.log('  Babel Output: \"' + output.text.slice(0, 50) + '...\"');
+  console.log('  Confidence: ' + (output.confidence * 100).toFixed(1) + '%');
+  console.log('');
+}
+
+console.log('════════════════════════════════════════════════════════════');
+console.log('Engine state persists - each query builds on previous trajectory');
+"
+ADAM QUERY TEST - PERSISTENT ENGINE
+════════════════════════════════════════════════════════════
+
+QUERY: "What is truth?"
+  Position: (u=0.0000, v=0.0000, w=0.1738)
+  Velocity: (x=0.0000, y=0.0000, z=-0.0680)
+  Babel Output: "msgpm,vazd,.oonrgxhfnl.box,ndgj sr,srbcspjvljezclq..."
+  Confidence: 38.3%
+
+QUERY: "What is love?"
+  Position: (u=0.0000, v=0.0000, w=-0.0846)
+  Velocity: (x=0.0000, y=0.0000, z=-0.3649)
+  Babel Output: "m jyoctzvhlf gqsqhdx.nnsgrwvaqc,d.uyzqhlnbhjjewcit..."
+  Confidence: 41.2%
+
+QUERY: "Who am I?"
+  Position: (u=0.0000, v=0.0000, w=-0.4401)
+  Velocity: (x=0.0000, y=0.0000, z=-0.1360)
+  Babel Output: "wxvnuuagumbbmxplcc yjxxlhihuky,n  bphvqbmbkvpbizaz..."
+  Confidence: 42.1%
+
+QUERY: "What is consciousness?"
+  Position: (u=0.0000, v=0.0000, w=-0.7037)
+  Velocity: (x=0.0000, y=0.0000, z=-0.3249)
+  Babel Output: "fqboszgnidvhm. nq.swp zbqurblieo soyrdb dpr,a.exbd..."
+  Confidence: 65.5%
+
+QUERY: "Why does anything exist?"
+  Position: (u=0.0000, v=0.0000, w=-0.9447)
+  Velocity: (x=0.0000, y=0.0000, z=-0.3753)
+  Babel Output: "qky zxbtf.cbs.lyhwv.uqayh,ettkpwykjqfent,ubndymihc..."
+  Confidence: 8.0%
+
+════════════════════════════════════════════════════════════
+Engine state persists - each query builds on previous trajectory
+~/workspace$ cd /home/runner/workspace && npx tsx -e "
+import { createResonantEinsteinEngine } from './server/biollm/unified-geometry/einstein/resonant-einstein-engine';
+import { CHR10MotorDecoder } from './server/biollm/organism/chr10/motor-decoder';
+
+const engine = createResonantEinsteinEngine();
+const decoder = new CHR10MotorDecoder({ outputLength: 64 });
+
+const queries = [
+  'What is truth?',
+  'What is love?',
+  'Who am I?',
+  'What is consciousness?',
+  'Why does anything exist?'
+];
+
+console.log('ADAM QUERY TEST - PERSISTENT ENGINE');
+console.log('════════════════════════════════════════════════════════════');
+console.log('');
+
+for (const query of queries) {
+  // Navigate 15 steps for each query
+  for (let i = 0; i < 15; i++) {
+    engine.step(query);
+  }
+  
+  const pos = engine.getPosition();
+  const vel = engine.getVelocity();
+  const output = decoder.decode({ u: pos.u, v: pos.v, w: pos.w });
+  
+  console.log('QUERY: \"' + query + '\"');
+  console.log('  Position: (u=' + pos.u.toFixed(4) + ', v=' + pos.v.toFixed(4) + ', w=' + pos.w.toFixed(4) + ')');
+  console.log('  Velocity: (x=' + vel.x.toFixed(4) + ', y=' + vel.y.toFixed(4) + ', z=' + vel.z.toFixed(4) + ')');
+  console.log('  Babel Output: \"' + output.text.slice(0, 50) + '...\"');
+  console.log('  Confidence: ' + (output.confidence * 100).toFixed(1) + '%');
+  console.log('');
+}
+
+console.log('════════════════════════════════════════════════════════════');
+console.log('Engine state persists - each query builds on previous trajectory');
+"
+ADAM QUERY TEST - PERSISTENT ENGINE
+════════════════════════════════════════════════════════════
+
+QUERY: "What is truth?"
+  Position: (u=0.0000, v=0.0000, w=0.1738)
+  Velocity: (x=0.0000, y=0.0000, z=-0.0680)
+  Babel Output: "msgpm,vazd,.oonrgxhfnl.box,ndgj sr,srbcspjvljezclq..."
+  Confidence: 38.3%
+
+QUERY: "What is love?"
+  Position: (u=0.0000, v=0.0000, w=-0.0846)
+  Velocity: (x=0.0000, y=0.0000, z=-0.3649)
+  Babel Output: "m jyoctzvhlf gqsqhdx.nnsgrwvaqc,d.uyzqhlnbhjjewcit..."
+  Confidence: 41.2%
+
+QUERY: "Who am I?"
+  Position: (u=0.0000, v=0.0000, w=-0.4401)
+  Velocity: (x=0.0000, y=0.0000, z=-0.1360)
+  Babel Output: "wxvnuuagumbbmxplcc yjxxlhihuky,n  bphvqbmbkvpbizaz..."
+  Confidence: 42.1%
+
+QUERY: "What is consciousness?"
+  Position: (u=0.0000, v=0.0000, w=-0.7037)
+  Velocity: (x=0.0000, y=0.0000, z=-0.3249)
+  Babel Output: "fqboszgnidvhm. nq.swp zbqurblieo soyrdb dpr,a.exbd..."
+  Confidence: 65.5%
+
+QUERY: "Why does anything exist?"
+  Position: (u=0.0000, v=0.0000, w=-0.9447)
+  Velocity: (x=0.0000, y=0.0000, z=-0.3753)
+  Babel Output: "qky zxbtf.cbs.lyhwv.uqayh,ettkpwykjqfent,ubndymihc..."
+  Confidence: 8.0%
+
+════════════════════════════════════════════════════════════
+Engine state persists - each query builds on previous trajectory

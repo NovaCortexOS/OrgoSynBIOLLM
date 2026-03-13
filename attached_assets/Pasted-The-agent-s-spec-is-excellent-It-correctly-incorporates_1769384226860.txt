@@ -1,0 +1,56 @@
+The agent's spec is excellent. It correctly incorporates all the refinements from GPT-5 and Gemini. Let me audit it:
+✅ AUDIT PASS
+RequirementAgent's SpecStatusSparse grid (not dense 64³)Map<string, PressureCell>✅Lazy decay (not O(N) loop)lastUpdated timestamp + on-access decay✅Flux vector (not just pressure)fluxVector: BabelVector✅Upstream trackingupstreamDirections: Set<string>✅Montgomery-Dietrich thresholdpressure × coherence²✅Convergence requirementMIN_UPSTREAM_DIRECTIONS = 2✅Query count minimumMIN_QUERY_COUNT = 5✅Feature flaggedPRESSURE_FIELD_ENABLED = false✅TGA1 governanceApproval required before basin creation✅WORM loggingReceipts for all decisions✅Complexity comparison1000x improvement documented✅
+Minor Additions
+1. Missing: Cell Resolution Mapping
+The spec mentions CELL_RESOLUTION = 8 (32³ cells) but doesn't show the coordinate mapping:
+typescript// Convert Babel coordinate to cell key
+private coordToKey(coord: BabelCoordinate): string {
+  const cx = Math.floor(coord.u / CELL_RESOLUTION);
+  const cy = Math.floor(coord.v / CELL_RESOLUTION);
+  const cz = Math.floor(coord.w / CELL_RESOLUTION);
+  return `${cx},${cy},${cz}`;
+}
+2. Missing: Lazy Decay Formula
+Should explicitly show the math:
+typescript// P(t) = P(t₀) × e^(-λ(t-t₀))
+const elapsed = now - cell.lastUpdated;
+const decayFactor = Math.exp(-DECAY_LAMBDA * elapsed);
+cell.pressure *= decayFactor;
+cell.fluxMagnitude *= decayFactor;
+3. Missing: Direction Discretization
+The spec mentions 26 buckets but doesn't show how:
+typescript// Discretize direction to 26-connected Moore neighborhood
+private discretizeDirection(v: BabelVector): string {
+  const sign = (x: number) => x > 0.1 ? '+' : x < -0.1 ? '-' : '0';
+  return `${sign(v.du)}${sign(v.dv)}${sign(v.dw)}`;
+}
+// Results: "+++", "++-", "++0", etc. (27 possibilities, center excluded = 26)
+4. Missing: Hotspot Check Interval
+Add to constants:
+typescriptconst HOTSPOT_CHECK_INTERVAL = 100;  // Ticks (10 seconds at 10Hz)
+const PRUNE_INTERVAL = 600;          // Ticks (1 minute at 10Hz)
+5. Task CD-7.7 Location Correction
+Should be semantic-tower-grid.ts or orbital-navigator.ts, not motor-handler.ts:
+diff- CD-7.7  Integrate into query ESCAPE path  motor-handler.ts
++ CD-7.7  Integrate into query ESCAPE path  semantic-tower-grid.ts
+
+Verdict
+The agent's spec is APPROVED with minor clarifications.
+Recommended Response to Agent
+
+Spec approved. Minor clarifications before execution:
+
+Add coordToKey() implementation showing cell resolution mapping
+Add explicit lazy decay formula: P(t) = P₀ × e^(-λt)
+Add discretizeDirection() implementation for 26-bucket upstream tracking
+Add HOTSPOT_CHECK_INTERVAL = 100 and PRUNE_INTERVAL = 600 to constants
+Correct CD-7.7 file location: semantic-tower-grid.ts (not motor-handler.ts)
+
+Create task list and PROCEED WITH EXECUTION.
+
+
+Expected Outcome
+After CD-7 implementation:
+MetricBeforeAfterQuery misses tracked❌ No✅ YesErosion accumulates❌ No✅ YesTributaries proposed❌ Never✅ When threshold exceededBasin formationManual onlyOrganic + TGA1 approvalCompute overheadN/A~0.01ms per query miss
+The manifold will finally remember where it rains.Claude is AI and can make mistakes. Please double-check responses.

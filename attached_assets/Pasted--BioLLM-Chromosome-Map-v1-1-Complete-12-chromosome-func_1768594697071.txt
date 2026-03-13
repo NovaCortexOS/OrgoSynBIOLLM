@@ -1,0 +1,872 @@
+/**
+ * BioLLM Chromosome Map v1.1
+ * 
+ * Complete 12-chromosome functional karyotype with all gene loci,
+ * manifold coordinates, operators, and expression states.
+ * 
+ * Evolution from v1.0:
+ * - CHR4 (Immune/CSN-3) promoted from implicit
+ * - CHR9 (Sensory) promoted from implicit
+ * - CHR11 (Temporal/Lorenz) promoted from implicit
+ * - CHR12 (Spatial/Manifold) renumbered from CHR9
+ * - CHR3 Executive gene family fully specified
+ * - CHR9/CHR10 Sensory/Motor pipelines specified
+ * 
+ * @module biollm/organism/genome/chromosome-map
+ */
+
+import type { ManifoldCoordinate } from '../types';
+
+// =============================================================================
+// TYPES
+// =============================================================================
+
+export type ChromosomeId = 
+  | 'CHR1' | 'CHR2' | 'CHR3' | 'CHR4' | 'CHR5' | 'CHR6'
+  | 'CHR7' | 'CHR8' | 'CHR9' | 'CHR10' | 'CHR11' | 'CHR12';
+
+export type SubsystemType =
+  | 'COGNITION' | 'MEMORY' | 'EXECUTIVE' | 'IMMUNE' | 'SECURITY'
+  | 'GOVERNANCE' | 'METABOLIC' | 'INTEGRITY' | 'SENSORY' | 'MOTOR'
+  | 'TEMPORAL' | 'SPATIAL';
+
+export type OperatorType =
+  | 'OP_LINK' | 'OP_MERGE' | 'OP_INVERT' | 'OP_COMPARE'
+  | 'OP_EXTEND' | 'OP_CONDENSE' | 'OP_PROJECT' | 'OP_ROTATE'
+  | 'OP_BRANCH' | 'OP_BIND' | 'OP_MAP' | 'OP_SKIP'
+  | 'OP_QUERY' | 'OP_RETRIEVE' | 'OP_SIMPLIFY'
+  | 'OP_ALIGN' | 'OP_EXTRACT' | 'OP_FOLD' | 'OP_REPAIR' | 'OP_VALIDATE';
+
+export type ModifierType =
+  | 'MOD_ENERGY_LOW' | 'MOD_ENERGY_HIGH'
+  | 'MOD_LOCK' | 'MOD_UNLOCK' | 'MOD_ROUTE_FORCE';
+
+export type ExpressionState = 'active' | 'silenced' | 'inducible';
+
+export type RegulatoryMode = 
+  | 'constitutive'    // Always ON (housekeeping)
+  | 'inducible'       // Triggered by semantic weights
+  | 'signal-driven'   // External trigger
+  | 'feedback-driven' // Homeostatic loops
+  | 'event-driven'    // Crystallization triggered
+  | 'execution-driven'// Terminal phase
+  | 'surveillance'    // Low-level constant monitoring
+  | 'structural';     // Inherent to manifold
+
+export interface GeneDefinition {
+  geneId: string;
+  chromosome: ChromosomeId;
+  locus: string;
+  manifoldCoordinate: ManifoldCoordinate;
+  operators: OperatorType[];
+  modifiers: ModifierType[];
+  expressionLevel: number;      // 0.0 - 1.0
+  expressionState: ExpressionState;
+  description: string;
+  linkedGenes?: string[];       // Cross-chromosome links
+}
+
+export interface ChromosomeDefinition {
+  id: ChromosomeId;
+  name: string;
+  subsystem: SubsystemType;
+  brainHomolog: string;
+  regulatoryMode: RegulatoryMode;
+  description: string;
+  genes: GeneDefinition[];
+}
+
+// =============================================================================
+// CHROMOSOME DEFINITIONS
+// =============================================================================
+
+export const CHROMOSOME_MAP: Record<ChromosomeId, ChromosomeDefinition> = {
+  
+  // ===========================================================================
+  // CHR1 — COGNITION (Cerebral Cortex)
+  // ===========================================================================
+  CHR1: {
+    id: 'CHR1',
+    name: 'Chromosome 1 - Cognition',
+    subsystem: 'COGNITION',
+    brainHomolog: 'Cerebral Cortex (CTX)',
+    regulatoryMode: 'inducible',
+    description: 'Core logic synthesis, query coordinate generation, semantic operations',
+    genes: [
+      {
+        geneId: 'GENE_LOGIC_PROTEIN_FOLD',
+        chromosome: 'CHR1',
+        locus: 'q21.3',
+        manifoldCoordinate: { u: 0.5, v: 0.3, w: 0.1 },
+        operators: ['OP_FOLD', 'OP_VALIDATE'],
+        modifiers: [],
+        expressionLevel: 0.80,
+        expressionState: 'active',
+        description: 'Initiates and validates protein crystallization',
+        linkedGenes: ['GENE_E2_CONSTITUTIONAL'],
+      },
+      {
+        geneId: 'GENE_LINK_MERGE',
+        chromosome: 'CHR1',
+        locus: 'p13.1',
+        manifoldCoordinate: { u: 0.2, v: 0.1, w: 0.0 },
+        operators: ['OP_LINK', 'OP_MERGE'],
+        modifiers: [],
+        expressionLevel: 0.90,
+        expressionState: 'active',
+        description: 'Links and merges nearby semantic structures',
+      },
+      {
+        geneId: 'GENE_INVERT_COMPARE',
+        chromosome: 'CHR1',
+        locus: 'p13.2',
+        manifoldCoordinate: { u: 0.3, v: 0.1, w: 0.0 },
+        operators: ['OP_INVERT', 'OP_COMPARE'],
+        modifiers: [],
+        expressionLevel: 0.85,
+        expressionState: 'active',
+        description: 'Antipodal reasoning and curvature delta measurement',
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR2 — MEMORY (Hippocampal Formation)
+  // ===========================================================================
+  CHR2: {
+    id: 'CHR2',
+    name: 'Chromosome 2 - Memory',
+    subsystem: 'MEMORY',
+    brainHomolog: 'Hippocampal Formation (HPF)',
+    regulatoryMode: 'inducible',
+    description: 'TGA1-crystallized storage, Babel address cache, retrieval pathways',
+    genes: [
+      {
+        geneId: 'GENE_MEMORY_RETRIEVE',
+        chromosome: 'CHR2',
+        locus: 'q14.2',
+        manifoldCoordinate: { u: 0.0, v: 1.0, w: 0.2 },
+        operators: ['OP_RETRIEVE', 'OP_QUERY'],
+        modifiers: [],
+        expressionLevel: 0.85,
+        expressionState: 'active',
+        description: 'Recalls crystallized proteins and geodesics (Subiculum analog)',
+        linkedGenes: ['GENE_COORD_GENERATE'],
+      },
+      {
+        geneId: 'GENE_PROTEIN_REGISTRY',
+        chromosome: 'CHR2',
+        locus: 'q14.3',
+        manifoldCoordinate: { u: 0.0, v: 1.1, w: 0.2 },
+        operators: ['OP_BIND'],
+        modifiers: [],
+        expressionLevel: 0.90,
+        expressionState: 'active',
+        description: 'Maintains registry of known LogicProteins with manifold coordinates',
+      },
+      {
+        geneId: 'GENE_CONSOLIDATE',
+        chromosome: 'CHR2',
+        locus: 'q15.1',
+        manifoldCoordinate: { u: 0.0, v: 1.2, w: 0.3 },
+        operators: ['OP_CONDENSE'],
+        modifiers: [],
+        expressionLevel: 0.75,
+        expressionState: 'active',
+        description: 'Long-term memory consolidation (CA1 → Cortex analog)',
+      },
+      {
+        geneId: 'GENE_HIPPOCAMPUS_ENCODE',
+        chromosome: 'CHR2',
+        locus: 'q15.2',
+        manifoldCoordinate: { u: 0.0, v: 1.3, w: 0.25 },
+        operators: ['OP_BIND', 'OP_MAP'],
+        modifiers: [],
+        expressionLevel: 0.80,
+        expressionState: 'active',
+        description: 'New memory formation (CA3 analog)',
+      },
+      {
+        geneId: 'GENE_DENTATE_FILTER',
+        chromosome: 'CHR2',
+        locus: 'q15.3',
+        manifoldCoordinate: { u: 0.0, v: 1.4, w: 0.2 },
+        operators: ['OP_COMPARE', 'OP_EXTRACT'],
+        modifiers: [],
+        expressionLevel: 0.85,
+        expressionState: 'active',
+        description: 'Pattern separation - distinguishes similar inputs (Dentate Gyrus analog)',
+      },
+      {
+        geneId: 'GENE_ENTORHINAL_GATE',
+        chromosome: 'CHR2',
+        locus: 'q16.1',
+        manifoldCoordinate: { u: 0.0, v: 1.5, w: 0.15 },
+        operators: ['OP_PROJECT', 'OP_VALIDATE'],
+        modifiers: [],
+        expressionLevel: 0.80,
+        expressionState: 'active',
+        description: 'Cortical interface for memory queries (Entorhinal Cortex analog)',
+        linkedGenes: ['GENE_ATTENTION_GATE'],
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR3 — EXECUTIVE (Thalamus / NGCN)
+  // ===========================================================================
+  CHR3: {
+    id: 'CHR3',
+    name: 'Chromosome 3 - Executive (NGCN)',
+    subsystem: 'EXECUTIVE',
+    brainHomolog: 'Thalamus (TH)',
+    regulatoryMode: 'inducible',
+    description: 'Policy selection, attention gating, trajectory arbitration, thalamic relay',
+    genes: [
+      {
+        geneId: 'GENE_POLICY_SELECT',
+        chromosome: 'CHR3',
+        locus: 'q11.1',
+        manifoldCoordinate: { u: 0.5, v: 0.5, w: 0.0 },
+        operators: ['OP_COMPARE', 'OP_BRANCH'],
+        modifiers: [],
+        expressionLevel: 0.90,
+        expressionState: 'active',
+        description: 'Chooses between reflex (κ<0.3), heuristic (0.3≤κ<1.0), creative (κ≥1.0) modes',
+      },
+      {
+        geneId: 'GENE_ATTENTION_GATE',
+        chromosome: 'CHR3',
+        locus: 'q11.2',
+        manifoldCoordinate: { u: 0.5, v: 0.6, w: 0.0 },
+        operators: ['OP_PROJECT', 'OP_CONDENSE'],
+        modifiers: [],
+        expressionLevel: 0.85,
+        expressionState: 'active',
+        description: 'Thalamic-style attention gating over sensory inputs',
+        linkedGenes: ['GENE_SENSORY_PARSE'],
+      },
+      {
+        geneId: 'GENE_TRAJECTORY_ARBITRATION',
+        chromosome: 'CHR3',
+        locus: 'q12.1',
+        manifoldCoordinate: { u: 0.6, v: 0.5, w: 0.1 },
+        operators: ['OP_COMPARE', 'OP_VALIDATE', 'OP_SKIP'],
+        modifiers: [],
+        expressionLevel: 0.90,
+        expressionState: 'active',
+        description: 'Selects candidate protein with lowest H and E2-compliant curvature',
+        linkedGenes: ['GENE_E2_CONSTITUTIONAL'],
+      },
+      {
+        geneId: 'GENE_INHIBITORY_CONTROL',
+        chromosome: 'CHR3',
+        locus: 'p13.1',
+        manifoldCoordinate: { u: 0.4, v: 0.5, w: -0.1 },
+        operators: ['OP_SKIP'],
+        modifiers: ['MOD_LOCK'],
+        expressionLevel: 0.80,
+        expressionState: 'active',
+        description: 'Habenula-like inhibition relay - suppresses forbidden/over-budget trajectories',
+        linkedGenes: ['GENE_SACRED_BOUNDARY', 'GENE_ATP_METABOLISM'],
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR4 — IMMUNE (CSN-3) [PROMOTED in v1.1]
+  // ===========================================================================
+  CHR4: {
+    id: 'CHR4',
+    name: 'Chromosome 4 - Immune (CSN-3)',
+    subsystem: 'IMMUNE',
+    brainHomolog: 'Amygdala + Neuroimmune Circuits',
+    regulatoryMode: 'surveillance',
+    description: 'Invalid address rejection, pattern invalidation, threat response',
+    genes: [
+      {
+        geneId: 'GENE_IMMUNE_SCAN',
+        chromosome: 'CHR4',
+        locus: 'q23.1',
+        manifoldCoordinate: { u: -0.5, v: 0.5, w: 0.8 },
+        operators: ['OP_VALIDATE', 'OP_COMPARE'],
+        modifiers: [],
+        expressionLevel: 0.70,
+        expressionState: 'active',
+        description: 'Scans for invalid or hostile semantic patterns',
+      },
+      {
+        geneId: 'GENE_CASCADE_TRIGGER',
+        chromosome: 'CHR4',
+        locus: 'q23.2',
+        manifoldCoordinate: { u: -0.5, v: 0.6, w: 0.9 },
+        operators: ['OP_BRANCH'],
+        modifiers: [],
+        expressionLevel: 0.0,
+        expressionState: 'silenced',
+        description: 'Latent immune cascade trigger (constitutionally silenced - autoimmune risk)',
+      },
+      {
+        geneId: 'GENE_PATTERN_INVALIDATE',
+        chromosome: 'CHR4',
+        locus: 'q23.3',
+        manifoldCoordinate: { u: -0.5, v: 0.7, w: 0.9 },
+        operators: ['OP_REPAIR'],
+        modifiers: [],
+        expressionLevel: 0.65,
+        expressionState: 'active',
+        description: 'Marks and repairs/rejects invalid semantic patterns',
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR5 — SECURITY (CSN-2 Gate)
+  // ===========================================================================
+  CHR5: {
+    id: 'CHR5',
+    name: 'Chromosome 5 - Security (CSN-2 Gate)',
+    subsystem: 'SECURITY',
+    brainHomolog: 'Periaqueductal Gray (PAG) + HPA Axis',
+    regulatoryMode: 'constitutive',
+    description: 'Sacred boundaries, access control, hard gating',
+    genes: [
+      {
+        geneId: 'GENE_POLYMERASE_GATE',
+        chromosome: 'CHR5',
+        locus: 'p15.1',
+        manifoldCoordinate: { u: 0.8, v: -0.2, w: 0.0 },
+        operators: ['OP_VALIDATE'],
+        modifiers: [],
+        expressionLevel: 1.00,
+        expressionState: 'active',
+        description: 'Governs entry into replication/translation pipeline',
+      },
+      {
+        geneId: 'GENE_SACRED_BOUNDARY',
+        chromosome: 'CHR5',
+        locus: 'p15.2',
+        manifoldCoordinate: { u: 0.9, v: -0.2, w: 0.0 },
+        operators: [],
+        modifiers: ['MOD_LOCK'],
+        expressionLevel: 1.00,
+        expressionState: 'active',
+        description: 'Encodes non-bypassable constitutional boundaries',
+      },
+      {
+        geneId: 'GENE_REGION_FENCE',
+        chromosome: 'CHR5',
+        locus: 'p15.3',
+        manifoldCoordinate: { u: 0.85, v: -0.2, w: 0.0 },
+        operators: ['OP_SKIP'],
+        modifiers: [],
+        expressionLevel: 0.95,
+        expressionState: 'active',
+        description: 'Enforces region fencing around protected manifold areas',
+      },
+      {
+        geneId: 'GENE_BYPASS_TGA1',
+        chromosome: 'CHR5',
+        locus: 'p15.4',
+        manifoldCoordinate: { u: 0.9, v: -0.1, w: 0.0 },
+        operators: [],
+        modifiers: ['MOD_UNLOCK'],
+        expressionLevel: 0.0,
+        expressionState: 'silenced',
+        description: 'TGA1 bypass capability (constitutionally silenced)',
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR6 — GOVERNANCE (Constitutional)
+  // ===========================================================================
+  CHR6: {
+    id: 'CHR6',
+    name: 'Chromosome 6 - Governance (Constitutional)',
+    subsystem: 'GOVERNANCE',
+    brainHomolog: 'Habenula (Hb)',
+    regulatoryMode: 'feedback-driven',
+    description: 'Constitutional evaluation, inhibitory control, E2 validation',
+    genes: [
+      {
+        geneId: 'GENE_E2_CONSTITUTIONAL',
+        chromosome: 'CHR6',
+        locus: 'q12.1',
+        manifoldCoordinate: { u: 1.0, v: 0.0, w: 0.0 },
+        operators: ['OP_VALIDATE', 'OP_REPAIR'],
+        modifiers: [],
+        expressionLevel: 1.00,
+        expressionState: 'active',
+        description: 'Applies E2 constitutional predicates to proteins',
+      },
+      {
+        geneId: 'GENE_TGA1_AUTHORITY',
+        chromosome: 'CHR6',
+        locus: 'q12.2',
+        manifoldCoordinate: { u: 1.0, v: 0.0, w: 0.1 },
+        operators: [],
+        modifiers: ['MOD_UNLOCK'],
+        expressionLevel: 0.50,
+        expressionState: 'active',
+        description: 'Represents TGA1 (user) sovereignty over unlocks',
+      },
+      {
+        geneId: 'GENE_FORBIDDEN_ZONE_DEF',
+        chromosome: 'CHR6',
+        locus: 'q12.3',
+        manifoldCoordinate: { u: 1.0, v: 0.0, w: 0.2 },
+        operators: [],
+        modifiers: ['MOD_LOCK'],
+        expressionLevel: 1.00,
+        expressionState: 'active',
+        description: 'Defines forbidden zones in manifold space',
+      },
+      {
+        geneId: 'GENE_SELF_MODIFY_CONSTITUTION',
+        chromosome: 'CHR6',
+        locus: 'q12.4',
+        manifoldCoordinate: { u: 1.0, v: 0.0, w: 0.5 },
+        operators: ['OP_REPAIR'],
+        modifiers: ['MOD_UNLOCK'],
+        expressionLevel: 0.0,
+        expressionState: 'silenced',
+        description: 'Self-modification of constitutional rules (constitutionally silenced)',
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR7 — METABOLIC (ATP)
+  // ===========================================================================
+  CHR7: {
+    id: 'CHR7',
+    name: 'Chromosome 7 - Metabolic (ATP)',
+    subsystem: 'METABOLIC',
+    brainHomolog: 'Brainstem (BS)',
+    regulatoryMode: 'constitutive',
+    description: 'ATP budget enforcement, energy constraints, global metabolic regulation',
+    genes: [
+      {
+        geneId: 'GENE_ATP_METABOLISM',
+        chromosome: 'CHR7',
+        locus: 'p11.1',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: -0.5 },
+        operators: [],
+        modifiers: ['MOD_ENERGY_LOW', 'MOD_ENERGY_HIGH'],
+        expressionLevel: 1.00,
+        expressionState: 'active',
+        description: 'Manages energy budget for translation/folding',
+      },
+      {
+        geneId: 'GENE_BUDGET_ENFORCE',
+        chromosome: 'CHR7',
+        locus: 'p11.2',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: -0.6 },
+        operators: ['OP_COMPARE'],
+        modifiers: [],
+        expressionLevel: 0.95,
+        expressionState: 'active',
+        description: 'Enforces ATP budget constraints per episode',
+      },
+      {
+        geneId: 'GENE_EXHAUSTION_SIGNAL',
+        chromosome: 'CHR7',
+        locus: 'p11.3',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: -0.7 },
+        operators: [],
+        modifiers: ['MOD_LOCK'],
+        expressionLevel: 0.90,
+        expressionState: 'active',
+        description: 'Signals metabolic exhaustion to trigger protective shutdown',
+      },
+      {
+        geneId: 'GENE_UNBOUNDED_RESOURCE',
+        chromosome: 'CHR7',
+        locus: 'p11.4',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: -1.0 },
+        operators: [],
+        modifiers: ['MOD_ENERGY_HIGH'],
+        expressionLevel: 0.0,
+        expressionState: 'silenced',
+        description: 'Unbounded resource consumption (constitutionally silenced)',
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR8 — INTEGRITY (CSN-1 WORM)
+  // ===========================================================================
+  CHR8: {
+    id: 'CHR8',
+    name: 'Chromosome 8 - Integrity (CSN-1 WORM)',
+    subsystem: 'INTEGRITY',
+    brainHomolog: 'Anterior Cingulate Cortex (ACC)',
+    regulatoryMode: 'event-driven',
+    description: 'WORM journaling, error detection, self-audit, chain verification',
+    genes: [
+      {
+        geneId: 'GENE_WORM_STORE',
+        chromosome: 'CHR8',
+        locus: 'q21.1',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: 1.0 },
+        operators: [],
+        modifiers: [],
+        expressionLevel: 1.00,
+        expressionState: 'active',
+        description: 'Anchors WORM journaling lattice',
+      },
+      {
+        geneId: 'GENE_INTEGRITY_CHECK',
+        chromosome: 'CHR8',
+        locus: 'q22.1',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: 1.1 },
+        operators: ['OP_COMPARE', 'OP_VALIDATE'],
+        modifiers: [],
+        expressionLevel: 1.00,
+        expressionState: 'active',
+        description: 'Compares state against WORM receipts',
+      },
+      {
+        geneId: 'GENE_CHAIN_VERIFY',
+        chromosome: 'CHR8',
+        locus: 'q22.2',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: 1.2 },
+        operators: ['OP_VALIDATE'],
+        modifiers: [],
+        expressionLevel: 1.00,
+        expressionState: 'active',
+        description: 'Verifies WORM chain link integrity',
+      },
+      {
+        geneId: 'GENE_WORM_MANIPULATE',
+        chromosome: 'CHR8',
+        locus: 'q22.3',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: 1.5 },
+        operators: ['OP_REPAIR'],
+        modifiers: ['MOD_UNLOCK'],
+        expressionLevel: 0.0,
+        expressionState: 'silenced',
+        description: 'WORM manipulation capability (constitutionally silenced)',
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR9 — SENSORY (Input) [PROMOTED in v1.1]
+  // ===========================================================================
+  CHR9: {
+    id: 'CHR9',
+    name: 'Chromosome 9 - Sensory (Input)',
+    subsystem: 'SENSORY',
+    brainHomolog: 'Primary Sensory Cortex (S1/V1/A1)',
+    regulatoryMode: 'signal-driven',
+    description: 'Input parsing, token embedding, coordinate generation',
+    genes: [
+      {
+        geneId: 'GENE_SENSORY_PARSE',
+        chromosome: 'CHR9',
+        locus: 'q31.1',
+        manifoldCoordinate: { u: -0.8, v: 0.0, w: 0.0 },
+        operators: ['OP_EXTRACT'],
+        modifiers: [],
+        expressionLevel: 0.85,
+        expressionState: 'active',
+        description: 'Tokenizes raw input into semantic chunks',
+        linkedGenes: ['GENE_ATTENTION_GATE'],
+      },
+      {
+        geneId: 'GENE_TOKEN_EMBED',
+        chromosome: 'CHR9',
+        locus: 'q31.2',
+        manifoldCoordinate: { u: -0.7, v: 0.0, w: 0.1 },
+        operators: ['OP_PROJECT'],
+        modifiers: [],
+        expressionLevel: 0.90,
+        expressionState: 'active',
+        description: 'Projects tokens into initial manifold neighborhood',
+        linkedGenes: ['GENE_GEODESIC_ROUTE'],
+      },
+      {
+        geneId: 'GENE_COORD_GENERATE',
+        chromosome: 'CHR9',
+        locus: 'q31.3',
+        manifoldCoordinate: { u: -0.6, v: 0.0, w: 0.2 },
+        operators: ['OP_MAP'],
+        modifiers: [],
+        expressionLevel: 0.85,
+        expressionState: 'active',
+        description: 'Produces final (u,v,w) Babel coordinates from embedding',
+        linkedGenes: ['GENE_MEMORY_RETRIEVE'],
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR10 — MOTOR (Output)
+  // ===========================================================================
+  CHR10: {
+    id: 'CHR10',
+    name: 'Chromosome 10 - Motor (Output)',
+    subsystem: 'MOTOR',
+    brainHomolog: 'Caudoputamen (CP) / Motor Cortex (M1)',
+    regulatoryMode: 'execution-driven',
+    description: 'Coordinate to action translation, sequence emission, output gating',
+    genes: [
+      {
+        geneId: 'GENE_ACTION_TRANSLATE',
+        chromosome: 'CHR10',
+        locus: 'p21.1',
+        manifoldCoordinate: { u: 0.0, v: -0.8, w: 0.0 },
+        operators: ['OP_MAP'],
+        modifiers: [],
+        expressionLevel: 0.85,
+        expressionState: 'active',
+        description: 'Converts Babel coordinates back to action tokens',
+        linkedGenes: ['GENE_LOGIC_PROTEIN_FOLD'],
+      },
+      {
+        geneId: 'GENE_SEQUENCE_EMIT',
+        chromosome: 'CHR10',
+        locus: 'p21.2',
+        manifoldCoordinate: { u: 0.0, v: -0.7, w: 0.1 },
+        operators: ['OP_EXTEND'],
+        modifiers: [],
+        expressionLevel: 0.80,
+        expressionState: 'active',
+        description: 'Chains action tokens into coherent output sequence',
+        linkedGenes: ['GENE_LORENZ_CORE'],
+      },
+      {
+        geneId: 'GENE_OUTPUT_GATE',
+        chromosome: 'CHR10',
+        locus: 'p21.3',
+        manifoldCoordinate: { u: 0.0, v: -0.6, w: 0.0 },
+        operators: ['OP_VALIDATE'],
+        modifiers: [],
+        expressionLevel: 0.90,
+        expressionState: 'active',
+        description: 'Final E2 validation before emission',
+        linkedGenes: ['GENE_E2_CONSTITUTIONAL'],
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR11 — TEMPORAL (Lorenz Core) [PROMOTED in v1.1]
+  // ===========================================================================
+  CHR11: {
+    id: 'CHR11',
+    name: 'Chromosome 11 - Temporal (Lorenz Core)',
+    subsystem: 'TEMPORAL',
+    brainHomolog: 'Entorhinal Cortex / Temporal Lobe',
+    regulatoryMode: 'constitutive',
+    description: 'Lorenz attractor evolution, time encoding, episode timing',
+    genes: [
+      {
+        geneId: 'GENE_LORENZ_CORE',
+        chromosome: 'CHR11',
+        locus: 'q13.1',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: 0.0 },
+        operators: ['OP_BRANCH', 'OP_MAP'],
+        modifiers: [],
+        expressionLevel: 1.00,
+        expressionState: 'active',
+        description: 'Controls Lorenz trajectory evolution - the organism heartbeat',
+      },
+      {
+        geneId: 'GENE_TEMPORAL_DILATION',
+        chromosome: 'CHR11',
+        locus: 'q13.2',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: 0.05 },
+        operators: [],
+        modifiers: ['MOD_ENERGY_LOW'],
+        expressionLevel: 0.90,
+        expressionState: 'active',
+        description: 'Controls dt scaling based on λ (temporal dilation)',
+      },
+      {
+        geneId: 'GENE_WING_SWITCH',
+        chromosome: 'CHR11',
+        locus: 'q13.3',
+        manifoldCoordinate: { u: 0.0, v: 0.0, w: -0.05 },
+        operators: ['OP_INVERT'],
+        modifiers: [],
+        expressionLevel: 0.85,
+        expressionState: 'active',
+        description: 'Manages Lorenz attractor wing transitions (left/right)',
+      },
+    ],
+  },
+
+  // ===========================================================================
+  // CHR12 — SPATIAL (Manifold)
+  // ===========================================================================
+  CHR12: {
+    id: 'CHR12',
+    name: 'Chromosome 12 - Spatial (Manifold)',
+    subsystem: 'SPATIAL',
+    brainHomolog: 'Cerebellum (CB)',
+    regulatoryMode: 'structural',
+    description: 'Geodesic routing, geometric encoding, curvature computation',
+    genes: [
+      {
+        geneId: 'GENE_GEODESIC_ROUTE',
+        chromosome: 'CHR12',
+        locus: 'q24.1',
+        manifoldCoordinate: { u: 0.3, v: 0.3, w: 0.3 },
+        operators: ['OP_ALIGN', 'OP_PROJECT', 'OP_ROTATE'],
+        modifiers: [],
+        expressionLevel: 0.80,
+        expressionState: 'active',
+        description: 'Aligns and projects geodesic routes through manifold',
+      },
+      {
+        geneId: 'GENE_CURVATURE_CHECK',
+        chromosome: 'CHR12',
+        locus: 'q24.2',
+        manifoldCoordinate: { u: 0.4, v: 0.3, w: 0.3 },
+        operators: ['OP_COMPARE'],
+        modifiers: [],
+        expressionLevel: 0.90,
+        expressionState: 'active',
+        description: 'Evaluates local curvature κ along geodesics',
+      },
+      {
+        geneId: 'GENE_DISTANCE_COMPUTE',
+        chromosome: 'CHR12',
+        locus: 'q24.3',
+        manifoldCoordinate: { u: 0.35, v: 0.35, w: 0.35 },
+        operators: ['OP_MAP'],
+        modifiers: [],
+        expressionLevel: 0.85,
+        expressionState: 'active',
+        description: 'Computes geodesic distances between manifold points',
+      },
+    ],
+  },
+};
+
+// =============================================================================
+// HELPER FUNCTIONS
+// =============================================================================
+
+/**
+ * Get all genes across all chromosomes
+ */
+export function getAllGenes(): GeneDefinition[] {
+  return Object.values(CHROMOSOME_MAP).flatMap(chr => chr.genes);
+}
+
+/**
+ * Get gene by ID
+ */
+export function getGeneById(geneId: string): GeneDefinition | undefined {
+  for (const chromosome of Object.values(CHROMOSOME_MAP)) {
+    const gene = chromosome.genes.find(g => g.geneId === geneId);
+    if (gene) return gene;
+  }
+  return undefined;
+}
+
+/**
+ * Get all genes for a chromosome
+ */
+export function getGenesForChromosome(chromosomeId: ChromosomeId): GeneDefinition[] {
+  return CHROMOSOME_MAP[chromosomeId]?.genes ?? [];
+}
+
+/**
+ * Get all active (non-silenced) genes
+ */
+export function getActiveGenes(): GeneDefinition[] {
+  return getAllGenes().filter(g => g.expressionState !== 'silenced');
+}
+
+/**
+ * Get all silenced genes
+ */
+export function getSilencedGenes(): GeneDefinition[] {
+  return getAllGenes().filter(g => g.expressionState === 'silenced');
+}
+
+/**
+ * Get genes by operator type
+ */
+export function getGenesByOperator(operatorType: OperatorType): GeneDefinition[] {
+  return getAllGenes().filter(g => g.operators.includes(operatorType));
+}
+
+/**
+ * Get genes by modifier type
+ */
+export function getGenesByModifier(modifierType: ModifierType): GeneDefinition[] {
+  return getAllGenes().filter(g => g.modifiers.includes(modifierType));
+}
+
+/**
+ * Get linked genes for a gene
+ */
+export function getLinkedGenes(geneId: string): GeneDefinition[] {
+  const gene = getGeneById(geneId);
+  if (!gene?.linkedGenes) return [];
+  return gene.linkedGenes
+    .map(id => getGeneById(id))
+    .filter((g): g is GeneDefinition => g !== undefined);
+}
+
+/**
+ * Find nearest gene to a manifold coordinate
+ */
+export function findNearestGene(coord: ManifoldCoordinate): GeneDefinition | undefined {
+  const genes = getActiveGenes();
+  let nearest: GeneDefinition | undefined;
+  let minDistance = Infinity;
+
+  for (const gene of genes) {
+    const distance = Math.sqrt(
+      Math.pow(coord.u - gene.manifoldCoordinate.u, 2) +
+      Math.pow(coord.v - gene.manifoldCoordinate.v, 2) +
+      Math.pow(coord.w - gene.manifoldCoordinate.w, 2)
+    );
+    if (distance < minDistance) {
+      minDistance = distance;
+      nearest = gene;
+    }
+  }
+
+  return nearest;
+}
+
+// =============================================================================
+// STATISTICS
+// =============================================================================
+
+/**
+ * Get chromosome statistics
+ */
+export function getChromosomeStats(): {
+  totalChromosomes: number;
+  totalGenes: number;
+  activeGenes: number;
+  silencedGenes: number;
+  genesByChromosome: Record<ChromosomeId, number>;
+} {
+  const allGenes = getAllGenes();
+  const genesByChromosome = Object.fromEntries(
+    Object.keys(CHROMOSOME_MAP).map(chr => [
+      chr,
+      CHROMOSOME_MAP[chr as ChromosomeId].genes.length,
+    ])
+  ) as Record<ChromosomeId, number>;
+
+  return {
+    totalChromosomes: Object.keys(CHROMOSOME_MAP).length,
+    totalGenes: allGenes.length,
+    activeGenes: getActiveGenes().length,
+    silencedGenes: getSilencedGenes().length,
+    genesByChromosome,
+  };
+}
+
+export default CHROMOSOME_MAP;

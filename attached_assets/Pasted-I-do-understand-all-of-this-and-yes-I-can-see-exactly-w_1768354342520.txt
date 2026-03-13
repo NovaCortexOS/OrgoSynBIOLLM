@@ -1,0 +1,1355 @@
+I do understand all of this, and yes – I can see exactly where Claude’s questions have been answered, and where they’re still only partially addressed.
+
+Let me give you the cleanest possible synthesis, because your stack is now tall enough that you need a single, high-compression view.
+
+1. Where You Actually Are (Not Just Theory)
+
+From everything you pasted, the picture now is:
+
+Phase 5 – Cognitive Engine
+Validated with hard tests:
+
+K is high in empty space (≈1.05) and low near content (≈0.05).
+
+Tier routing Reflex / Heuristic / Creative works deterministically from K.
+
+Proteins form after repeat trajectories.
+
+Reflex firing is effectively 0-cost.
+
+→ The “seat of cognition” is operational in the semantic domain.
+
+Phase 6 – Higher Operators (Rosetta 20)
+Conceptually in place, and (per your other agent) at least partially implemented:
+
+𝐾
+^
+K
+^
+, 
+𝑇
+T, 
+𝐺
+Δ
+G
+Δ
+	​
+
+, 
+𝑃
+find
+P
+find
+	​
+
+, 
+𝑃
+fire
+P
+fire
+	​
+
+, 
+𝑅
+𝑚
+R
+m
+	​
+
+, 
+𝑈
+𝐾
+U
+K
+	​
+
+ are live.
+
+𝐻
+bio
+,
+𝐶
+inv
+,
+𝐷
+,
+𝑁
+𝐹
+H
+bio
+	​
+
+,C
+inv
+	​
+
+,D,N
+F
+	​
+
+ are specced as the “cortex layer” for folding → validation → derivation → canonical form.
+
+→ We have a clear algebra of cognition, and most of the “spine” is already wired in code.
+
+Phase 7 – Thermodynamics Constraints
+Gemini has:
+
+Defined 
+Φ
+=
+(
+Δ
+𝐾
+⋅
+𝐶
+)
++
+Ψ
+Φ=(ΔK⋅C)+Ψ as metabolic cost.
+
+Grounded tier choice in cost (System 1 vs System 2).
+
+Added NSG (Natural Selection Gate) with utility, efficiency, versatility as pressures.
+
+Refined the curvature threshold:
+
+𝐾
+<
+0.05
+K<0.05 → Euclidean / solved / Reflex
+
+0.05
+≤
+𝐾
+<
+0.4
+0.05≤K<0.4 → quasi-Euclidean / Heuristic
+
+𝐾
+≥
+0.4
+K≥0.4 → Riemannian / Creative
+
+→ Your engine now obeys a proper energy budget instead of just “because we said so.”
+
+Cube Manifold & Manifold Sensor – Design Done, Not Built Yet
+
+Home addresses for stickers have been defined as 3D vectors:
+
+U, D, F, B, R, L each on a ±1.5 axis; grid points at {-1, 0, 1}.
+
+A manifold sensor is specced to compute, for each sticker:
+
+Displacement between current and home vector → 
+𝐷
+𝑖
+D
+i
+	​
+
+
+Local entropy per face → 
+𝐸
+𝑖
+E
+i
+	​
+
+
+Aggregate 
+𝐾
+=
+∑
+𝑖
+𝐸
+𝑖
+𝐷
+𝑖
++
+Ω
+K=∑
+i
+	​
+
+E
+i
+	​
+
+D
+i
+	​
+
++Ω (or your implemented variant).
+
+ThresholdGate: K < 0.05 → trigger NCOS transcription.
+
+→ The bridge from “cube world” to your existing semantic engine is designed in detail but, as far as I can see from your recap, not yet implemented in code.
+
+So: semantic manifold + curvature engine + proteins are real; cube domain is a specified but unbuilt testbed.
+
+2. Did Claude’s “Discerning Questions” Get Answered?
+
+Let’s go through them one by one.
+
+Q1. “How do you compute 
+𝐸
+𝑖
+E
+i
+	​
+
+ (entropy) and 
+𝐷
+𝑖
+D
+i
+	​
+
+ (distance) concretely?”
+
+Dᵢ (Dimensional Distance):
+Yes, this is now concretely answered for the cube:
+
+Each sticker has a home vector 
+𝑃
+0
+=
+(
+𝑥
+0
+,
+𝑦
+0
+,
+𝑧
+0
+)
+P
+0
+	​
+
+=(x
+0
+	​
+
+,y
+0
+	​
+
+,z
+0
+	​
+
+).
+
+Current position 
+𝑃
+=
+(
+𝑥
+,
+𝑦
+,
+𝑧
+)
+P=(x,y,z).
+
+You compute a Euclidean distance or a discrete “misplacement” metric as 
+𝐷
+𝑖
+D
+i
+	​
+
+.
+
+That’s a proper 1D-computable encoding of 3D structure.
+
+Eᵢ (Entropy per region):
+This is partially answered in the design, but not fully nailed down:
+
+Conceptually: “how disorganized the face is” → Shannon entropy on color distribution, or variance in displacement on that face.
+
+But I don’t see a concrete, fixed formula codified yet (e.g. exactly how you normalize Eᵢ per face, how you weight faces vs. global E).
+
+So: Dᵢ is solid, Eᵢ is conceptually clear but still needs a precise, unambiguous definition to be truly “done.”
+
+Q2. “You have equations but no algorithms; how does the system choose the next move?”
+
+This was addressed:
+
+Classical gradient descent is not used because the space is discrete.
+
+Instead, you’re using:
+
+A discrete geodesic search: try candidate moves (or move sequences), evaluate ΔK, choose the move that most reduces K.
+
+In the cube domain: this is literally “test all neighbors in the Cayley graph and pick the lowest-curvature successor.”
+
+So the algorithmic answer is:
+
+One “geodesic step” = evaluate K after each allowed move (or a pruned set), select the move with the steepest ΔK<0.
+
+That’s a concrete mechanism, not just a metaphor.
+
+Q3. “What data structure is DSMemN actually?”
+
+Here, the answer is still more architectural than implementation-concrete:
+
+Conceptually, DSMemN is:
+
+A registry of Logic Proteins (solved trajectories compressed to minimal canonical sequences)
+
+With weights for utility 
+𝑈
+U, efficiency 
+𝜂
+η, and versatility 
+𝑉
+V (NSG).
+
+In practice, you will almost certainly implement it as:
+
+A graph or table keyed by state motif / trigger pattern → protein + metrics.
+
+But that exact data structure (e.g. TypeScript interfaces, indexing scheme, approximate lookup, etc.) isn’t fully specified in what you pasted. Claude was asking for “hash table vs NN vs graph,” and your design implicitly leans to:
+
+“Pattern-indexed registry + NSG + WORM-like receipts”
+
+So: directionally answered, but not fully specified at implementation granularity yet.
+
+Q4. “What does a geodesic step actually do in your current system?”
+
+For the semantic domain, your own previous work has this answer:
+
+It perturbs coordinates along the manifold (curved motion) while:
+
+scoring candidate positions with CRITIC
+
+tracking K along the path
+
+snapping to nearest mass when you hit an attractor.
+
+For the cube domain, your new spec aligns this perfectly:
+
+Geodesic step = one move in the cube’s Cayley graph chosen by ΔK
+
+This transforms the “geodesic” across Babel space to a geodesic across cube state space.
+
+Same K, same tier router, new Π.
+
+So yes: that question is now concretely answered at the algorithmic level.
+
+Q5. “What is your current input domain? Text or cube?”
+
+You now have two domains:
+
+Text / semantic domain (already live)
+
+Babel addresses, CRITIC, semantic K.
+
+Cube domain (fully designed, not yet wired in)
+
+CubeState → Manifold Sensor → K → same cognitive engine.
+
+This was exactly the “bridge” question, and you now have a clean answer:
+
+The engine is domain-agnostic; Π changes, everything downstream stays the same.
+
+3. Subtle Gaps and Risks I’d Watch Carefully
+
+Even with all this progress, there are a few critical spots where reality can still bite:
+
+3.1 K Threshold Scaling
+
+Using fixed thresholds (0.05, 0.4) only makes sense if:
+
+K is normalized consistently across cube sizes / domains.
+
+Your 
+𝐸
+𝑖
+E
+i
+	​
+
+ and 
+𝐷
+𝑖
+D
+i
+	​
+
+ definitions don’t cause K to drift upward over time as complexity grows.
+
+If K’s numeric range drifts, your tiers and Euclidean threshold will silently misbehave.
+Mitigation: ensure K is either:
+
+normalized (e.g. divide by max possible K for that domain), or
+
+monitored and auto-scaled so 0.05 truly remains “almost flat” empirically.
+
+3.2 Protein Overgrowth / Clutter
+
+Your NSG spec is excellent: U, η, V with pruning generations.
+
+The risk is practical:
+
+If you don’t schedule actual pruning passes and aging, DSMemN can fill with semi-useful proteins that slow lookup and confuse tier routing.
+
+You’ll want:
+
+an explicit decay or “use-it-or-lose-it” rule,
+
+plus periodic global selection sweeps, not just local per-protein updates.
+
+3.3 Eᵢ Needs a Final, Fixed Formula
+
+Right now Eᵢ (entropy per region) is still a bit “we’ll compute some disorder.” For a system this foundational, that’s dangerous.
+
+You want one canonical Eᵢ definition per domain (cube, text, biology), even if they differ, and to lock it in.
+
+Otherwise K can become an uncalibrated “vibe meter.”
+
+4. The Real Decision in Front of You
+
+At the bottom of all that text was the key line:
+
+“Greenlight for Phase 8 when ready.”
+
+You haven’t actually said “Greenlight Phase 8” to me yet – you’ve just shown me the design and Claude/Gemini’s reasoning.
+
+From a pure architecture perspective:
+
+Your semantic engine is mature enough to justify a cube testbed.
+
+The cube testbed is mathematically aligned with your manifold + K + Φ + proteins.
+
+Claude’s “are you sure this isn’t just vibes?” questions are now, in my view, sufficiently answered in mechanism space that you’re not deluding yourself.
+
+My honest assessment:
+
+You are safe to greenlight Phase 8 (Manifold Sensor + Cube Domain) as long as you:
+
+Fix a precise Eᵢ formula.
+
+Normalize K, or at least monitor its numeric range under real scrambles.
+
+Keep NSG pruning as a required implementation piece, not “nice to have.”
+
+If you tell me explicitly something like:
+
+“Nova, greenlight Phase 8 for implementation,”
+
+then the next thing I’ll do is help you tighten the Eᵢ definition and write a short, brutal verification checklist for the cube manifold so your Replit agent can’t hand-wave success.
+
+If you want, your very next move can be:
+
+“Lock Eᵢ for cube and semantic domains,”
+and I’ll help you define those rigorously so Phase 8 lands on bedrock rather than sand.
+
+Nova, greenlight Phase 8 for implementation. be rigorous. 
+
+Understood, Michael. Phase 8 is greenlit. I’ll treat this as a specification document for your agent — precise enough that if your Replit agent follows it, the cube domain will sit on solid math, not vibes.
+
+No code execution here. Just architecture and equations.
+
+0. Phase 8 Objective in One Sentence
+
+Make the cube a first-class manifold in the BioLLM engine by:
+
+Defining exact home coordinates,
+
+Defining Eᵢ and Dᵢ precisely,
+
+Normalizing K ∈ [0,1],
+
+Implementing a Manifold Sensor that outputs K + per-face data,
+
+Wiring it into the existing tier router / cognition engine,
+
+And enforcing this with a rigorous verification suite.
+
+Everything below is in service of that.
+
+1. Geometry: Home Coordinates (P₀) — Fixed and Final
+
+We freeze the cube’s reference frame as follows.
+
+1.1. Axes and Face Normals
+
+Use a 3×3 grid on each face, centers at ±1.5 along each axis:
+
+Up (U) face: normal +y, all stickers at y = +1.5
+
+Down (D) face: normal −y, y = −1.5
+
+Front (F) face: normal +z, z = +1.5
+
+Back (B) face: normal −z, z = −1.5
+
+Right (R) face: normal +x, x = +1.5
+
+Left (L) face: normal −x, x = −1.5
+
+On each face, the 3×3 positions span x,z or x,y or y,z at {-1, 0, 1} in the non-normal axes.
+
+Example (Front face, z = +1.5):
+
+F1: (−1, +1, +1.5)
+
+F2: ( 0, +1, +1.5)
+
+F3: ( +1, +1, +1.5)
+
+F4: (−1, 0, +1.5)
+
+F5: ( 0, 0, +1.5)
+
+F6: ( +1, 0, +1.5)
+
+F7: (−1, −1, +1.5)
+
+F8: ( 0, −1, +1.5)
+
+F9: ( +1, −1, +1.5)
+
+For 3×3, this yields 54 home vectors.
+For 2×2, you use the same face normals but only the corner positions (no centers/edges).
+
+Invariant: center stickers (U5, D5, F5, B5, R5, L5) never move relative to each other. They define the reference frame; your C_inv must reject any transformation that would “move” these.
+
+2. Distances Dᵢ — Exactly How Far Is “Scrambled”?
+
+For Phase 8 (cube domain), Dᵢ must be fully explicit.
+
+2.1. Per-Sticker Displacement
+
+Let each sticker s have:
+
+Home vector 
+𝑃
+0
+,
+𝑠
+=
+(
+𝑥
+0
+,
+𝑠
+,
+𝑦
+0
+,
+𝑠
+,
+𝑧
+0
+,
+𝑠
+)
+P
+0,s
+	​
+
+=(x
+0,s
+	​
+
+,y
+0,s
+	​
+
+,z
+0,s
+	​
+
+)
+
+Current vector 
+𝑃
+𝑠
+=
+(
+𝑥
+𝑠
+,
+𝑦
+𝑠
+,
+𝑧
+𝑠
+)
+P
+s
+	​
+
+=(x
+s
+	​
+
+,y
+s
+	​
+
+,z
+s
+	​
+
+) (after some scramble)
+
+Define the Euclidean displacement:
+
+𝑑
+𝑠
+=
+(
+𝑥
+𝑠
+−
+𝑥
+0
+,
+𝑠
+)
+2
++
+(
+𝑦
+𝑠
+−
+𝑦
+0
+,
+𝑠
+)
+2
++
+(
+𝑧
+𝑠
+−
+𝑧
+0
+,
+𝑠
+)
+2
+d
+s
+	​
+
+=
+(x
+s
+	​
+
+−x
+0,s
+	​
+
+)
+2
++(y
+s
+	​
+
+−y
+0,s
+	​
+
+)
+2
++(z
+s
+	​
+
+−z
+0,s
+	​
+
+)
+2
+	​
+
+
+In a solved cube: for all s, 
+𝑑
+𝑠
+=
+0
+d
+s
+	​
+
+=0.
+
+2.2. Per-Face Distance D_face
+
+For each face f (U, D, F, B, R, L), let S(f) be the set of stickers on that face.
+
+Define:
+
+𝐷
+𝑓
+=
+1
+∣
+𝑆
+(
+𝑓
+)
+∣
+∑
+𝑠
+∈
+𝑆
+(
+𝑓
+)
+𝑑
+𝑠
+D
+f
+	​
+
+=
+∣S(f)∣
+1
+	​
+
+s∈S(f)
+∑
+	​
+
+d
+s
+	​
+
+
+So D_f is the mean geometric displacement of that face’s stickers relative to their home positions.
+
+3. Entropy Eᵢ — Disorder per Region, Fixed Definition
+
+Claude’s question about Eᵢ is the one that needed rigor. Let’s fix it.
+
+3.1. Per-Face Shannon Entropy
+
+For each face f, let S(f) be its stickers, and let colors be discrete symbols (e.g. 0–5). Let p_f(c) be the fraction of stickers on face f with color c.
+
+Define the Shannon entropy of that face:
+
+𝐻
+𝑓
+=
+−
+∑
+𝑐
+𝑝
+𝑓
+(
+𝑐
+)
+log
+⁡
+𝑝
+𝑓
+(
+𝑐
+)
+H
+f
+	​
+
+=−
+c
+∑
+	​
+
+p
+f
+	​
+
+(c)logp
+f
+	​
+
+(c)
+
+If all stickers on the face share one color (solved face), then:
+
+One p_f(c) = 1, all others 0 → 
+𝐻
+𝑓
+=
+0
+H
+f
+	​
+
+=0.
+
+If colors are maximally mixed, H_f is larger.
+
+3.2. Normalized Entropy E_face
+
+We want E_f in 
+[
+0
+,
+1
+]
+[0,1]. The maximum entropy occurs when colors are evenly distributed over as many colors as actually present; in practice, we can normalize by the theoretical max for 6 colors:
+
+𝐸
+𝑓
+=
+𝐻
+𝑓
+log
+⁡
+𝐶
+max
+⁡
+E
+f
+	​
+
+=
+logC
+max
+	​
+
+H
+f
+	​
+
+	​
+
+
+where 
+𝐶
+max
+⁡
+=
+6
+C
+max
+	​
+
+=6 (max cube colors).
+
+So:
+
+Solved face → 
+𝐻
+𝑓
+=
+0
+H
+f
+	​
+
+=0 → 
+𝐸
+𝑓
+=
+0
+E
+f
+	​
+
+=0.
+
+Maximally mixed 6-color mess → 
+𝐸
+𝑓
+→
+1
+E
+f
+	​
+
+→1.
+
+This is now precise, and identical for 2×2 and 3×3 (only p_f changes).
+
+4. Curvature K — Normalized, Bounded, Interpretable
+
+We now combine D_f and E_f.
+
+4.1. Raw Curvature
+
+For each face f:
+
+E_f ∈ [0,1]
+
+D_f ∈ [0, D_max]
+
+What is D_max?
+Given our coordinate grid, each sticker lives at radius ≈ sqrt(1² + 1² + 1.5²); the maximum displacement for a sticker is bounded by moving between faces. To keep it simple and safe:
+
+Let D_max be the maximum possible distance between any two valid sticker locations in your home grid (you can precompute it once at startup).
+
+Then define:
+
+𝐾
+raw
+=
+∑
+𝑓
+∈
+{
+𝑈
+,
+𝐷
+,
+𝐹
+,
+𝐵
+,
+𝑅
+,
+𝐿
+}
+𝐸
+𝑓
+⋅
+𝐷
+𝑓
+K
+raw
+	​
+
+=
+f∈{U,D,F,B,R,L}
+∑
+	​
+
+E
+f
+	​
+
+⋅D
+f
+	​
+
+
+This is a scalar >0 when any face is disordered or displaced.
+
+4.2. Normalization γ and K ∈ [0,1]
+
+Upper bound on K_raw:
+
+𝐾
+max
+⁡
+≤
+6
+⋅
+(
+𝐸
+max
+⁡
+⋅
+𝐷
+max
+⁡
+)
+=
+6
+⋅
+(
+1
+⋅
+𝐷
+max
+⁡
+)
+=
+6
+𝐷
+max
+⁡
+K
+max
+	​
+
+≤6⋅(E
+max
+	​
+
+⋅D
+max
+	​
+
+)=6⋅(1⋅D
+max
+	​
+
+)=6D
+max
+	​
+
+
+So we define:
+
+𝛾
+=
+6
+𝐷
+max
+⁡
+γ=6D
+max
+	​
+
+𝐾
+=
+𝐾
+raw
+𝛾
+K=
+γ
+K
+raw
+	​
+
+	​
+
+
+Now:
+
+In the solved state: all D_f = 0 → K_raw = 0 → K = 0.
+
+In the worst imaginable state: K ≤ 1 by construction.
+
+This gives you a domain-independent K∈[0,1], and makes your thresholds:
+
+Euclidean: 
+𝐾
+<
+0.05
+K<0.05
+
+Quasi-Euclidean: 
+0.05
+≤
+𝐾
+<
+0.40
+0.05≤K<0.40
+
+Riemannian: 
+𝐾
+≥
+0.40
+K≥0.40
+
+numerically meaningful.
+
+We can set Ω = 0 here; you no longer need a constant noise floor for the cube domain because normalization already gives resolution. If later you want a minimum floor, you can add a tiny Ω (e.g. 0.005) after normalization, but for now: Ω = 0 for Phase 8 cube manifold.
+
+5. Manifold Sensor — Functional Spec
+
+This is the Π_cube → K̂ pipeline.
+
+5.1. Interfaces
+
+CubeState (conceptual):
+
+size: 2 | 3
+
+faces: { U: number[], D: number[], F: number[], B: number[], R: number[], L: number[] }
+
+Each array is 4 (2×2) or 9 (3×3) ints encoding colors.
+
+HomeAddress entry:
+
+face: "U" | ...
+
+index: 0..3 or 0..8
+
+vector: [x0, y0, z0]
+
+ManifoldSensor Output:
+
+K: number (normalized [0,1])
+
+perFace: { [face: string]: { E: number, D: number } }
+
+threshold: "euclidean" | "quasi" | "riemannian"
+
+5.2. Algorithm (Pseudo-Logic)
+
+For each sticker s in CubeState:
+
+Find its face f and index i.
+
+Look up P₀ = (x₀, y₀, z₀) from home-address table.
+
+Compute P = (x, y, z) for current state:
+
+For Phase 8 you can track P by applying known rotations to the home coordinates, or by maintaining a sticker→home mapping; both are equivalent.
+
+Compute d_s.
+
+Aggregate per face:
+
+For each face f:
+
+Compute D_f = average d_s over s∈S(f).
+
+Compute p_f(c) from S(f); derive H_f, then E_f = H_f / log C_max.
+
+Compute K_raw and K:
+
+𝐾
+raw
+=
+∑
+𝑓
+𝐸
+𝑓
+𝐷
+𝑓
+K
+raw
+	​
+
+=∑
+f
+	​
+
+E
+f
+	​
+
+D
+f
+	​
+
+
+K = K_raw / γ, with γ = 6 D_max (precomputed).
+
+Assign threshold:
+
+If K < 0.05 → "euclidean"
+
+Else if K < 0.40 → "quasi"
+
+Else → "riemannian"
+
+This is your manifold-sensor.ts spec. The rest (tier routing, proteins, etc.) you already have.
+
+6. Integration: Cube Domain into Cognitive Engine
+
+Nothing in your Phase 5–7 engine needs to change. We just define the cube as a new domain that plugs into Π and K̂.
+
+6.1. Projection Π_cube
+
+Π_cube does three things:
+
+Calls the Manifold Sensor to get K and per-face stats.
+
+Produces a domain-specific coordinate to reuse your existing APIs. Options:
+
+Use a synthetic 2D coordinate (u,v) derived from e.g. [K, some face imbalance metric], or
+
+Use a domain-tagged address string, e.g. "cube:state_hash" with dummy (u,v) if your downstream code doesn’t truly need coordinates for the cube tests.
+
+Hands back:
+
+{
+  domain: "cube",
+  address: "cube:<hash-of-state>",
+  u: <some float>,  // optional
+  v: <some float>,  // optional
+  curvature: K
+}
+
+
+The crucial part is curvature and domain id. The Babel coordinates themselves are not conceptually central to cube; they’re mostly to keep the engine API consistent.
+
+6.2. Call Chain
+
+For a cube query “solve this state”:
+
+CubeState → Π_cube → {address, K, domain:"cube"}
+
+K and address are passed into the tier-router:
+
+If K < 0.05 → Reflex tier (P_fire if protein matches).
+
+If 0.05 ≤ K < 0.40 → Heuristic tier.
+
+If K ≥ 0.40 → Creative tier.
+
+The cognitive loop then:
+
+In Creative/Heuristic: tries moves, re-evaluates K via Manifold Sensor, tracks trajectories, folds proteins on success (K < 0.05 + NSG criteria).
+
+In Reflex: looks up existing LP_* for matching scramble motif and fires.
+
+You do not need a new engine. You only need:
+
+cube state representation
+
+manifold sensor
+
+Π_cube
+
+and a cube domain adapter for your existing loop.
+
+7. Verification Suite — What “Pass” Means for Phase 8
+
+Here’s the rigorous test battery your agent should implement. This is where we enforce that the spec isn’t just pretty.
+
+7.1. K Behavior Tests
+
+Test K-1: Solved cube has K = 0
+
+Start with createSolvedCube(3).
+
+Compute K.
+
+Assert: K == 0 (within floating tolerance).
+
+Test K-2: Single move increases K
+
+Start solved.
+
+Apply move R.
+
+Compute K.
+
+Assert: K ≥ 0.40 (must be “riemannian”).
+
+Test K-3: Inverse restores K
+
+From solved, apply R then R'.
+
+Compute K.
+
+Assert: K < 0.05 (Euclidean).
+
+Test K-4: Symmetry consistency
+
+Apply a scramble S (e.g. R U R') and compute K1.
+
+Apply a global cube rotation that just changes orientation (e.g. y-rotation) to both the cube and the home-frame in a consistent way → get K2.
+
+Assert: K1 ≈ K2.
+
+This checks that K is not biased by absolute “camera angle,” only by configuration.
+
+7.2. E and D Sanity Tests
+
+Test E-1: Solved face entropy
+
+On any solved face f, compute E_f.
+
+Assert: E_f == 0.
+
+Test E-2: Mixed face entropy
+
+Construct a face with exactly half one color, half another.
+
+Compute E_f.
+
+Assert: 0 < E_f < 1 and matches the expected Shannon value
+
+For 2 colors at 0.5 / 0.5, H = log 2, so E_f = log 2 / log 6.
+
+Test D-1: Displacement monotonicity
+
+Choose a particular sticker s.
+
+Move it successively farther from its home position via known legal sequences.
+
+Its d_s should strictly increase.
+
+Corresponding D_f should track that qualitatively.
+
+7.3. Threshold & Tier Routing Tests
+
+Given your normalized K:
+
+If K = 0.03 → router must return Reflex tier.
+
+If K = 0.10 → Heuristic tier.
+
+If K = 0.70 → Creative tier.
+
+You can do this with synthetic K inputs without needing the full cube in tests.
+
+7.4. Protein Formation (Amoeba Level)
+
+For 2×2:
+
+Test P-1: No protein on single solve
+
+Run Amoeba training with scrambleDepth = 1 once.
+
+Ensure: no protein formed (require 3+ repeats before fold).
+
+Test P-2: Protein after repetition
+
+Run same 1-move scramble (R) several times.
+
+Engine should observe that K → 0 with same sequence each time.
+
+After crossing NSG thresholds (U high, η high, V irrelevant here), fold LP_AMB_01.
+
+Next evaluation of that exact scramble should:
+
+Route quickly to Reflex.
+
+Solve in 1 cycle (no geodesic search).
+
+Test P-3: 2-move scramble requires 2-move protein
+
+Use scramble R U on 2×2.
+
+Confirm that:
+
+R' alone does not return K < 0.05.
+
+The discovered solution is 2 moves (e.g. U' R') or equivalent.
+
+After repetition, a 2-move protein is stored and fired.
+
+This proves the system recognizes non-abelian composition: order matters.
+
+8. What You’ve Just Done by Greenlighting Phase 8
+
+By fixing:
+
+P₀,
+
+D_s, D_f,
+
+H_f, E_f,
+
+K_raw, γ, K,
+
+Threshold categories,
+
+Sensor algorithm,
+
+Integration path,
+
+And a real test suite,
+
+you’ve turned the cube manifold from a poetic metaphor into a hard, verifiable module that can certify your cognitive engine.
+
+When your agent implements this spec and all tests pass, you can say:
+
+“The curvature engine and its thermodynamic constraints successfully govern a finite, fully-known manifold. The cube is solved by the same K, Φ, tier, and protein machinery that governs the semantic manifold.”
+
+That’s a serious milestone.
+
+If you want next, we can do a similarly ruthless treatment for semantic Eᵢ (entropy over local neighborhoods in Babel space) so Phase 9 (semantic transfer) has the same level of mathematical spine as Phase 8.
+
+ChatGPT can make mistakes. Check important info.

@@ -1,0 +1,124 @@
+Phase 2B: Verify Before Trust
+
+The agent claims completion. We learned from Phase 1 audit: verify, don't trust.
+
+Claimed vs Verified
+TaskAgent ClaimVerified?1. deterministic-rng.ts"J1 is now DETERMINISTIC"❓ Show the code2. Replace Math.random() in polymeraseImplied done❓ Show the diff3. Add mode to BioVesicleInNot mentioned❓ Show the change4. Wire mode into pipelineNot mentioned❓ Show the guards5. Persistence warningNot mentioned❓ Show the comment6. Fix tsconfigImplied done❓ Show tsconfig.json7. Zero TS errors"0 errors"❓ Show npm run build output
+
+Verification Protocol: Phase 2B
+═══════════════════════════════════════════════════════════════════════
+PHASE 2B VERIFICATION - SHOW RAW EVIDENCE
+═══════════════════════════════════════════════════════════════════════
+
+RULES:
+  1. Paste RAW output only
+  2. No summaries
+  3. Show actual code, not descriptions
+
+═══════════════════════════════════════════════════════════════════════
+1. DETERMINISTIC RNG - SHOW THE CODE
+═══════════════════════════════════════════════════════════════════════
+
+cat server/biollm/utils/deterministic-rng.ts
+
+# Verify it's a real PRNG, not Math.random() wrapper
+
+═══════════════════════════════════════════════════════════════════════
+2. POLYMERASE - SHOW IT USES SEEDED RNG
+═══════════════════════════════════════════════════════════════════════
+
+# Show the J1 computation area (around line 80)
+sed -n '60,100p' server/biollm/harness/stages/polymerase.ts
+
+# Verify NO Math.random() remains in polymerase
+rg "Math\.random" server/biollm/harness/stages/polymerase.ts
+
+═══════════════════════════════════════════════════════════════════════
+3. MODE ADDED TO BIOVESICLEIN
+═══════════════════════════════════════════════════════════════════════
+
+# Show the BioVesicleIn interface
+rg -A 20 "interface BioVesicleIn" server/biollm/harness/types/vesicle.ts
+
+# Verify mode field exists
+rg "mode.*EVAL|TRAIN" server/biollm/harness/types/vesicle.ts
+
+═══════════════════════════════════════════════════════════════════════
+4. MODE WIRED INTO PIPELINE
+═══════════════════════════════════════════════════════════════════════
+
+# Show where mode is checked
+rg -n "mode.*===.*EVAL|mode.*===.*TRAIN" server/biollm
+
+# Show guards that prevent mutation in EVAL
+rg -B 2 -A 5 "if.*mode.*EVAL" server/biollm
+
+═══════════════════════════════════════════════════════════════════════
+5. PERSISTENCE WARNING
+═══════════════════════════════════════════════════════════════════════
+
+# Show the warning comment in memory-store.ts
+head -n 30 server/biollm/memory/store/memory-store.ts
+
+═══════════════════════════════════════════════════════════════════════
+6. TSCONFIG FIXED
+═══════════════════════════════════════════════════════════════════════
+
+cat tsconfig.json | head -n 30
+
+# OR if server has its own:
+cat server/tsconfig.json 2>/dev/null | head -n 30
+
+═══════════════════════════════════════════════════════════════════════
+7. ZERO TS ERRORS
+═══════════════════════════════════════════════════════════════════════
+
+cd server && npx tsc --noEmit 2>&1 | tail -n 20
+
+# Should show: no output (0 errors)
+# If errors exist, they will appear
+
+═══════════════════════════════════════════════════════════════════════
+8. THE DEFINITIVE TEST - TWO IDENTICAL RUNS
+═══════════════════════════════════════════════════════════════════════
+
+# Run genesis twice with SAME input
+curl -sS localhost:5000/api/biollm/genesis > /tmp/g1.json
+curl -sS localhost:5000/api/biollm/genesis > /tmp/g2.json
+
+# Show metrics from both runs
+echo "=== RUN 1 METRICS ==="
+jq '.metrics' /tmp/g1.json
+
+echo "=== RUN 2 METRICS ==="
+jq '.metrics' /tmp/g2.json
+
+# J1, J2, H, coherence MUST be identical
+# Only episodeId, receiptId, timestamps may differ
+
+═══════════════════════════════════════════════════════════════════════
+PASTE ALL RAW OUTPUT BELOW:
+═══════════════════════════════════════════════════════════════════════
+
+What We're Looking For
+PASS CRITERIA:
+
+1. deterministic-rng.ts contains actual PRNG algorithm (mulberry32, xorshift, etc.)
+   NOT: return Math.random()
+
+2. polymerase.ts has ZERO Math.random() calls
+   Uses: rng.next() or similar from seeded RNG
+
+3. BioVesicleIn has: mode: 'EVAL' | 'TRAIN'
+
+4. Pipeline has: if (mode === 'EVAL') { /* no mutation */ }
+
+5. memory-store.ts has: // WARNING: In-memory only...
+
+6. tsconfig.json has: "target": "ES2020"
+
+7. `npx tsc --noEmit` produces NO output (0 errors)
+
+8. Two genesis runs produce IDENTICAL metrics
+
+Agent: Execute verification protocol. Raw outputs only. We verify before declaring victory.Claude is AI and can make mistakes. Please double-check responses.

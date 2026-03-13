@@ -1,0 +1,52 @@
+ Gradient Descent Step Algorithm
+We present a method for computing one step of gradient descent for a generic
+layered neural network in Algorithm 3.2.1, clarifying how the results of this section
+can be combined. The inputs are the network input point (x, y) ∈ E1 × EL+1, the
+parameter set θ = {θ1,...,θL} ∈ H1 ×···× HL, the learning rate η ∈ R+, and the
+type of problem being considered type ∈ {regression, classification}. It updates the
+set of network parameters θ via one step of gradient descent.
+Let us quickly describe Algorithm 3.2.1. We first generate the network prediction
+using forward propagation from lines 2–4 and store the state at each layer. We then
+use these states in the backpropagation step, which begins at line 5. At the top layer
+(i = L), we initialize the error vector eL to either yˆR − y for regression, or yˆC − y
+for classification, since D∗ωL+1(xL+1) = id and
+∇θLJ (x, y; θ ) = ∇∗
+θLfL(xL) · D∗ωL+1(xL+1) · eL = ∇∗
+θLfL(xL) · eL,
+where J is either JR or JC. When i = L, we update the error vector ei in line 12
+through multiplication by D∗fi+1(xi+1) in accordance with (3.11). Then, line 13
+uses either ei = D∗ωi+1(xi+1) · (F (x; θ ) − y) in the case of regression, or ei =
+D∗ωi+1(xi+1) · (σ (F (x; θ )) − y) for classification, to calculate ∇θi J (x, y; θ ) as
+per (3.7) or (3.10), respectively. Notice that the difference between classification
+and regression simply comes down to changing the error vector initialization.
+We can extend Algorithm 3.2.1 linearly to a batch of input points
+{(x(j ), y(j ))}j∈A, where A ⊂ [n], by averaging the contribution to the gradient
+from each point (x(j ), y(j )) over the batch. We can also extend Algorithm 3.2.1 to
+more complex versions of gradient descent, e.g. momentum and adaptive gradient
+step methods; these methods are reviewed in [7] but are not in the scope of this
+book. We can also incorporate a simple form of regularization into this framework
+as described in Remark 3.2.
+Remark 3.2 We can easily incorporate a standard 
+2-regularizing term into this
+framework. Consider a new objective function JT (x, y; θ ) = J (x, y; θ ) + λT (θ ),
+where λ ∈ R+ is the regularization parameter, J is either JR or JC, and
+T (θ ) = 1
+2 θ2 = 1
+2
+
+L
+i=1
+θi2 = 1
+2
+
+L
+i=1
+θi, θi
+is the regularization term. It follows that ∇θiJT (x, y; θ ) = ∇θi J (x, y; θ ) + λθi,
+since ∇θi T (θ ) = θi by the canonical isomorphism described in Remark 3.1. This
+implies that gradient descent can be updated to include the regularizing term, i.e. we
+can change line 14 in Algorithm 3.2.1 to
+θi ← θi − η
+	
+∇θi J (x, y; θ ) + λθi
+

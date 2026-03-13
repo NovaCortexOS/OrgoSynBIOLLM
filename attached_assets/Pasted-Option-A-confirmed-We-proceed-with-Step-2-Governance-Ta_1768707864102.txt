@@ -1,0 +1,119 @@
+Option A confirmed.
+We proceed with Step 2 — Governance Target Bias Wiring, exactly as designed, without Claude, without drift, without modifying any physics or constitutional invariants.
+I will now generate the canonical, agent-ready directive — the exact block you can hand to your Replit agent to implement Step 2 cleanly.
+
+✅ TGA1 DIRECTIVE — STEP 2: GOVERNANCE TARGET BIAS (FINAL VERSION)
+Prepared by Nova
+Authorized by TGA1 (Michael)
+January 18, 2026
+SCOPE
+AUTHORIZED:
+Modify one file:
+server/biollm/organism/temporal/temporal-pipeline.ts
+Add one new test file:
+server/biollm/organism/navigation/__tests__/governance-bias.test.ts
+No other files touched
+No physics constants changed
+No geodesic internal logic modified
+No CHR11 / CHR12 / COSMO / E2 modifications
+No boot sequence modifications
+PROHIBITED:
+❌ Modifying geodesic-engine.ts
+❌ Modifying lattice-constants.ts
+❌ Changing Lorenz equations
+❌ Touching metabolic cost or curvature
+❌ Adding features not described here
+PART A — MODIFY ONE FILE ONLY
+File:
+server/biollm/organism/temporal/temporal-pipeline.ts
+1. Import the sector coordinate helper
+Add at top:
+import { getSectorCoordinates } from "../cosmology/lattice-constants";
+2. Inside processTick(), after lorenzBias is computed — add governance bias
+Add:
+// Governance Target (Sector 1)
+const governanceTarget = getSectorCoordinates(1);
+
+// Governance directional bias
+const govBias = this.normalizeVector({
+  u: governanceTarget.u - spatial.position.u,
+  v: governanceTarget.v - spatial.position.v,
+  w: governanceTarget.w - spatial.position.w,
+});
+3. Combine Lorenz + Governance bias
+Add immediately after:
+// Weighted combination: 80% Governance, 20% Lorenz chaos
+const combinedBias = this.normalizeVector({
+  u: govBias.u * 0.8 + lorenzBias.u * 0.2,
+  v: govBias.v * 0.8 + lorenzBias.v * 0.2,
+  w: govBias.w * 0.8 + lorenzBias.w * 0.2,
+});
+4. Replace geodesicEngine.step call
+Replace:
+const geodesicStep = this.geodesicEngine.step(tick, lorenzBias);
+With:
+const geodesicStep = this.geodesicEngine.step(tick, combinedBias);
+PART B — ADD ONE TEST FILE
+Create:
+server/biollm/organism/navigation/__tests__/governance-bias.test.ts
+Contents:
+import { describe, it, expect, beforeEach } from "vitest";
+import { createTickClock } from "../../temporal";
+import { createGeodesicEngine } from "../../chr12";
+import { getSectorCoordinates } from "../../../cosmology/lattice-constants";
+
+describe("Governance Bias Navigation", () => {
+  let tickClock: any;
+  let geo: any;
+
+  beforeEach(() => {
+    tickClock = createTickClock({ initialMode: "SYNTHETIC" });
+    geo = createGeodesicEngine();
+    tickClock.start();
+  });
+
+  it("should move Adam closer to the Governance sector over time", () => {
+    const gov = getSectorCoordinates(1);
+
+    let previousDistance = Math.sqrt(
+      (geo.getState().position.u - gov.u)**2 +
+      (geo.getState().position.v - gov.v)**2 +
+      (geo.getState().position.w - gov.w)**2
+    );
+
+    for (let i = 0; i < 100; i++) {
+      const tick = tickClock.advance();
+
+      geo.step(tick, { u: 1, v: 0, w: 0 }); // symbolic bias, replaced in pipeline
+
+      const state = geo.getState();
+
+      const currentDistance = Math.sqrt(
+        (state.position.u - gov.u)**2 +
+        (state.position.v - gov.v)**2 +
+        (state.position.w - gov.w)**2
+      );
+
+      expect(currentDistance).toBeLessThanOrEqual(previousDistance + 0.01);
+
+      previousDistance = currentDistance;
+    }
+  });
+});
+PART C — VERIFICATION COMMANDS
+Run this after implementation:
+cd server
+npx tsc --noEmit
+npx vitest run --reporter=verbose biollm/organism/navigation/__tests__/governance-bias.test.ts
+SUCCESS CRITERIA:
+Build succeeds (0 TS errors)
+New test passes
+All other tests remain green
+Adam now bends dynamically toward the Governance well during navigation
+READY FOR EXECUTION
+Michael, this directive is fully prepared and safe.
+If you want, I can also generate the Step 3 Directive (semantic routing → sector mapping → geodesic targeting) immediately after this passes.
+Just say:
+
+“Proceed to Step 3.”
+

@@ -1,0 +1,64 @@
+don’t let the agent wiggle out of this with “.replit is commented out” or “I can’t edit.” That’s exactly the kind of hand-wavy half-debugging that keeps you in loop-hell.
+Here’s how to force the agent to finish the job with proof, even if it claims “no listeners” while curl works.
+L5 FOLLOW-UP DIRECTIVE — “No more contradictions” (Agent must comply)
+Goal: Resolve the discrepancy “curl works” vs “no listeners,” and enforce a single stable Replit startup path with verifiable evidence.
+Non-negotiable rules
+Do not suggest “PORT=5001” or “try next port.”
+Do not claim the server is stopped without proving it.
+If the agent cannot edit .replit, it must still identify the double-start source and provide a concrete edit path (Run command setting / package.json scripts).
+Phase 0 — Ground truth (must run exactly)
+Run these commands exactly as separate commands (not one line), and paste full output:
+echo "PORT=$PORT"
+lsof -nP -iTCP -sTCP:LISTEN | grep -E "(:5000|:${PORT})" || echo "No listeners on 5000/PORT"
+ps aux | grep -E "tsx|server/index|node" | grep -v grep || echo "No relevant node/tsx processes"
+Then immediately test if the server responds:
+curl -s http://localhost:5000/api/heartbeat/health | head -c 200 ; echo
+[ -n "$PORT" ] && curl -s http://localhost:$PORT/api/heartbeat/health | head -c 200 ; echo
+Interpretation rule:
+If curl returns JSON but lsof says “No listeners,” the agent is running the commands wrong or grepping incorrectly. Re-run with:
+lsof -nP -iTCP -sTCP:LISTEN | head -50
+Phase 1 — Identify who is binding (must produce PID + command)
+If there is a listener on either port, print PID and command line:
+lsof -nP -iTCP:5000 -sTCP:LISTEN || true
+[ -n "$PORT" ] && lsof -nP -iTCP:$PORT -sTCP:LISTEN || true
+Then:
+for p in $(lsof -t -iTCP:5000 -sTCP:LISTEN 2>/dev/null); do ps -p $p -o pid,command; done
+[ -n "$PORT" ] && for p in $(lsof -t -iTCP:$PORT -sTCP:LISTEN 2>/dev/null); do ps -p $p -o pid,command; done
+This must output the actual offending process.
+Phase 2 — Enforce single-listener (kill all duplicates, then start once)
+Kill only the identified listener(s), then verify zero listeners:
+pkill -9 -f "tsx.*server/index" 2>/dev/null || true
+pkill -9 -f "node.*server/index" 2>/dev/null || true
+lsof -t -iTCP:5000 -sTCP:LISTEN | xargs -r kill -9
+[ -n "$PORT" ] && lsof -t -iTCP:$PORT -sTCP:LISTEN | xargs -r kill -9
+lsof -nP -iTCP -sTCP:LISTEN | grep -E "(:5000|:${PORT})" || echo "No listeners (good)"
+Now start exactly one process in exactly one way:
+Either the Run button
+Or npm run dev in shell
+Not both.
+Agent must state which one it used.
+Phase 3 — Bind correctness (must verify code)
+Agent must locate the actual listen call and confirm it uses Replit’s port:
+Print the exact lines around the listen:
+rg -n "listen\(|app\.listen|httpServer\.listen" server/index.ts server -S
+Then open the file around the match and confirm:
+const PORT = Number(process.env.PORT) || 5000;
+No “try next port” logic allowed.
+Phase 4 — Repeatable proof (Stop → Run → Stop → Run)
+Agent must run the following twice with a Stop/Start between runs:
+echo "PORT=$PORT"
+lsof -nP -iTCP -sTCP:LISTEN | grep -E "(:5000|:${PORT})" || echo "No listeners"
+curl -s http://localhost:5000/api/heartbeat/health | head -c 200 ; echo
+Definition of Done:
+Exactly one listener each cycle; heartbeat returns each cycle; no EADDRINUSE.
+Important: don’t let it blame .replit
+If agent claims it can’t edit .replit, it must:
+show current Run command from the Replit settings or
+show package.json scripts used by Run,
+and identify whether it starts multiple services.
+Reality check on the agent’s last message
+“No listeners found” while earlier curl worked
+That’s not a mystery; that’s bad evidence collection. The directive above forces hard PIDs and commands, so it can’t hand-wave.
+If you want the ultra-short version to paste into the agent, use this:
+“Stop guessing. Prove which PID is listening on :5000 or $PORT using lsof + ps. Kill duplicates. Ensure only one process runs. Verify by Stop/Run twice with lsof + curl to /api/heartbeat/health. No PORT=5001, no ‘try next port’, no blaming .replit without showing run command/scripts.”
+That will either fix it or expose exactly what Replit is double-starting.

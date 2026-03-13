@@ -1,0 +1,70 @@
+
+Thought for 20s
+Here’s a clean build list that will fix both failure modes (random River hit + root fallback) without destabilizing the tower physics.
+Task List
+P0 — Repro + Canary Harness (must land first)
+Goal: make the bug impossible to “reintroduce quietly.”
+Add a small canary suite that runs in CI and in dev boot:
+whatisyourname?
+what is your name?
+Yournameisnova
+your name is nova
+whoareyou
+who are you
+Each canary asserts:
+winningTower != COGITO_ROOT
+towersAligned >= 1 OR explicitNoMatch == true (never silent root prose)
+source != WikipediaRiver (for identity intent)
+output contains a minimal identity response (whatever your “self-label” is)
+Log top-10 candidates for each canary: (towerId, sim, alignmentScore, distance).
+Acceptance: canaries fail on current build; pass after P1–P4.
+P1 — Query Normalization (fix the OOV collapse)
+Goal: make concatenated/camelCase inputs produce the same routing as spaced versions.
+Implement a deterministic normalization pipeline that runs before embedding:
+
+Unicode normalize (NFKC)
+Lowercase
+Replace separators with spaces: _ - / . ? ! : ; ,
+CamelCase split: Yournameisnova → Your name is nova
+Collapse repeated whitespace
+Preserve two variants for embedding:
+raw_clean (cleaned but not segmented)
+segmented (camelCase + heuristics)
+Heuristic segmentation for glued tokens (minimal viable):
+Start with a small “high-impact lexicon” for control intents:
+{what, is, your, name, who, are, you, my, i, am, nova}
+Perform greedy longest-match segmentation over alphabetic runs.
+Keep fallback: if segmentation confidence low, keep original token intact (don’t hallucinate splits).
+Acceptance: whatisyourname and what is your name produce the same top-K tower shortlist (order can differ slightly, but identity towers must appear).
+P2 — Identity Intent Routing (bypass brittle global search)
+Goal: identity queries should never depend on 2048-tower global alignment.
+Add a pre-router that classifies identity intent before tower selection.
+
+Patterns (cheap + robust):
+
+Contains your name, who are you, what are you, identify yourself
+Glued forms: whatisyourname, whoareyou, yournameis*
+Optional: i am * / my name is * (handle user self-identification separately)
+Routing behavior:
+For identity intent:
+route to a dedicated IDENTITY basin group (or a tiny whitelist of identity-capable towers)
+skip Wikipedia river entirely
+run tower selection inside that subspace only
+Acceptance:
+Identity intent never hits WikipediaRiver.
+towersAligned >= 1 for identity queries after P3; if not, returns explicit no-match (never COGITO_ROOT prose).
+P3 — Fail-Closed Alignment (remove root fallthrough)
+Goal: alignment failure becomes controlled, not philosophical.
+Replace the current fallback:
+
+If towersAligned == 0:
+
+Retry once with the segmented normalized query variant (if not already used).
+Expand candidate set: take top-K by embedding similarity even if alignment gate fails.
+If still nothing crosses a minimum relevance threshold:
+return { explicitNoMatch: true, reason: "NO_ENTITLED_TOWER" }
+optionally propose the normalized rewrite (“did you mean…”) without generating content.
+Never default to COGITO_ROOT unless:
+the query explicitly targets it (entitled by intent), or
+you are in a “free-running meditation mode” (and even then it should be explicit).
+Acceptance: winningTower == COGITO_ROOT is impossible for identity intent and impossible for towersAligned==0 cases.

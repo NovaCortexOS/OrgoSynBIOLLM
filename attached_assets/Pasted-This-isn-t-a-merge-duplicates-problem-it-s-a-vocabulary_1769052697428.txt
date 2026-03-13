@@ -1,0 +1,781 @@
+This isn't a "merge duplicates" problem — it's a vocabulary crisis. Six different quantities are all called computeCurvature, and the system is lying to itself.
+Let me synthesize GPT-5's analysis with what we need to do, and give you an executable spec.
+
+The Truth Table (What Each "Curvature" Actually Is)
+LocationFunctionWhat It Actually ComputesCorrect Namenavigation/index.tscomputeCurvature()Mass potential proxy: Σ(mass/r²)computeMassPotentialProxy()temporal-pipeline.tscomputeCurvature()Control signal snapshot: κ_base + κ_dynamiccomputeCurvatureSnapshot() ✓ (already named correctly in return type)chr12/geodesic-engine.tscomputeCurvature()Well-based potential proxy: Σ(mass/(r²+1))computeWellPotentialProxy()unified-geodesic-adapter.tscomputeCurvature()BROKEN: Returns stale lastResult.warpFactorgetLastWarpFactor() or FIX ITbasin/neural-basin.tscomputeBasinCurvature()Basin potential: -depth/r²Keep (already specific)basin/neural-basin.tsgetCurvatureContribution()Basin potential field: Σ(curvature × influence)getBasinPotentialContribution()einstein-geodesic-engine.tscomputeCurvature()TRUE scalar curvature from metric tensorKeep as canonical geometry curvaturecognition/curvature.tscalculateCurvature()Semantic curvature: √(Σ(E×D)/γ) + ΩKeep as canonical semantic curvaturecritic/curvature-gradient.tscomputeCurvatureUpdate()Learning instruction: δκ updatesKeep (already named correctly)
+
+The Two Canonical Sources
+GPT-5 is right: curvature and potential are different things that have been conflated.
+1. Geometry Curvature (Einstein)
+
+Source: einstein-geodesic-engine.ts → metricField.computeScalarCurvature()
+What it is: Actual curvature of the manifold from mass distribution
+Use: When you need to know how curved spacetime is at a point
+
+2. Semantic Curvature (Cognition)
+
+Source: cognition/curvature.ts → calculateCurvature()
+What it is: Cognitive tension from entropy, distance to anchors, stagnation
+Use: Three-tier routing (reflex/heuristic/creative)
+
+3. Navigation Potential (Energy Landscape)
+
+Source: NEW — physics/curvature/kernel.ts
+What it is: Combined energy landscape for navigation
+Components:
+
+Basin potential: getGlobalBasinEngine().getCurvatureContribution()
+Well potential: geodesicEngine.computeWellPotentialProxy()
+Optional: Mass proxy from density field
+
+
+Use: Hamiltonian navigation — this is what the cube needs
+
+
+The Critical Bug (Adapter Returns Stale Data)
+typescript// unified-geodesic-adapter.ts - BROKEN
+computeCurvature(position: ManifoldCoordinate): number {
+  if (this.lastResult) {
+    return this.lastResult.warpFactor ?? 0;  // IGNORES POSITION
+  }
+  return 0;
+}
+```
+
+This is why telemetry is lying. Callers think they're querying curvature at a position, but they're getting whatever the last step happened to produce. **This alone could explain phantom non-convergence.**
+
+---
+
+## The Consolidation Spec (L5)
+```
+PHASE 2.4: Curvature Vocabulary Consolidation
+
+OBJECTIVE: Stop the codebase from lying to itself.
+           Rename misleading functions. Create canonical routing.
+
+═══════════════════════════════════════════════════════════════════
+STEP 1: RENAME MISLEADING FUNCTIONS (Mechanical, Low Risk)
+═══════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/organism/navigation/index.ts
+  OLD: export function computeCurvature(coord: ManifoldCoordinate): number
+  NEW: export function computeMassPotentialProxy(coord: ManifoldCoordinate): number
+  
+  Also add at top of file:
+  /** @deprecated Use computeMassPotentialProxy - this is potential, not curvature */
+  export const computeCurvature = computeMassPotentialProxy;
+
+FILE: server/biollm/organism/chr12/geodesic-engine.ts
+  OLD: computeCurvature(position: ManifoldCoordinate): number
+  NEW: computeWellPotentialProxy(position: ManifoldCoordinate): number
+  
+  Keep old name as deprecated alias for compatibility.
+
+FILE: server/biollm/organism/basin/neural-basin.ts
+  OLD: getCurvatureContribution(coord: ManifoldCoordinate): number
+  NEW: getBasinPotentialContribution(coord: ManifoldCoordinate): number
+  
+  Keep computeBasinCurvature() as-is (it's local and specific).
+
+FILE: server/biollm/organism/chr12/unified-geodesic-adapter.ts
+  OLD: computeCurvature(position: ManifoldCoordinate): number
+  NEW: getLastWarpFactor(): number  // Honest about what it does
+  
+  OR FIX IT to actually query the underlying engine:
+  computeCurvature(position: ManifoldCoordinate): number {
+    return this.engine.computeScalarCurvature 
+      ? this.engine.computeScalarCurvature(position)
+      : this.engine.computeWellPotentialProxy(position);
+  }
+
+═══════════════════════════════════════════════════════════════════
+STEP 2: CREATE CANONICAL KERNEL
+═══════════════════════════════════════════════════════════════════
+
+CREATE FILE: server/biollm/physics/curvature/kernel.ts
+```typescript
+/**
+ * CURVATURE KERNEL — Single Source of Truth
+ * 
+ * Two distinct quantities, clearly separated:
+ * 1. GEOMETRY CURVATURE — From metric tensor (Einstein)
+ * 2. NAVIGATION POTENTIAL — Energy landscape for navigation
+ * 
+ * DO NOT CONFLATE THESE.
+ */
+
+import { ManifoldCoordinate } from '../../organism/types';
+import { getGlobalBasinEngine } from '../../organism/basin/neural-basin';
+import { calculateCurvature as calculateSemanticCurvature } from '../../cognition/curvature';
+
+export type CurvatureMode = 'EINSTEIN' | 'SEMANTIC' | 'POTENTIAL';
+
+export interface CurvatureQuery {
+  position: ManifoldCoordinate;
+  mode: CurvatureMode;
+  includeBasins?: boolean;
+}
+
+export interface CurvatureResult {
+  value: number;
+  mode: CurvatureMode;
+  components: {
+    geometry?: number;      // From metric tensor
+    semantic?: number;      // From cognition/curvature.ts
+    basinPotential?: number; // From basin engine
+  };
+}
+
+/**
+ * Query curvature/potential at a position
+ * 
+ * Mode determines what you get:
+ * - EINSTEIN: True geometry curvature (requires metric field)
+ * - SEMANTIC: Cognitive curvature for tier routing
+ * - POTENTIAL: Navigation energy landscape (includes basins)
+ */
+export function queryCurvature(query: CurvatureQuery): CurvatureResult {
+  const { position, mode, includeBasins = true } = query;
+  
+  const components: CurvatureResult['components'] = {};
+  let value = 0;
+  
+  if (mode === 'SEMANTIC' || mode === 'POTENTIAL') {
+    const semantic = calculateSemanticCurvature({ u: position.u, v: position.v });
+    components.semantic = semantic.K;
+    if (mode === 'SEMANTIC') {
+      value = semantic.K;
+    }
+  }
+  
+  if (mode === 'POTENTIAL') {
+    // Basin contribution (always for navigation)
+    if (includeBasins) {
+      const basinEngine = getGlobalBasinEngine();
+      components.basinPotential = basinEngine.getCurvatureContribution(position);
+    }
+    
+    // Potential = semantic K + basin contribution
+    value = (components.semantic ?? 0) + (components.basinPotential ?? 0);
+  }
+  
+  // EINSTEIN mode requires a metric field instance — caller must provide
+  // This kernel doesn't hold state; it routes queries
+  
+  return { value, mode, components };
+}
+
+/**
+ * Get navigation potential at a position
+ * This is what the cube Hamiltonian should use.
+ */
+export function getNavigationPotential(position: ManifoldCoordinate): number {
+  return queryCurvature({ 
+    position, 
+    mode: 'POTENTIAL', 
+    includeBasins: true 
+  }).value;
+}
+
+/**
+ * Get semantic curvature for tier routing
+ */
+export function getSemanticCurvature(position: ManifoldCoordinate): {
+  K: number;
+  tier: 'reflex' | 'heuristic' | 'creative';
+} {
+  const result = calculateSemanticCurvature({ u: position.u, v: position.v });
+  return { K: result.K, tier: result.tier };
+}
+```
+
+═══════════════════════════════════════════════════════════════════
+STEP 3: UPDATE CALL SITES (Gradual Migration)
+═══════════════════════════════════════════════════════════════════
+
+For now, keep deprecated aliases so nothing breaks.
+Add TODO comments at each call site:
+
+// TODO: Migrate to kernel.getNavigationPotential() or kernel.getSemanticCurvature()
+
+Future PRs can migrate incrementally.
+
+═══════════════════════════════════════════════════════════════════
+STEP 4: FIX THE ADAPTER BUG
+═══════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/organism/chr12/unified-geodesic-adapter.ts
+
+REPLACE:
+  computeCurvature(position: ManifoldCoordinate): number {
+    if (this.lastResult) {
+      return this.lastResult.warpFactor ?? 0;
+    }
+    return 0;
+  }
+
+WITH:
+  computeCurvature(position: ManifoldCoordinate): number {
+    // Query the underlying engine at the actual position
+    const engine = this.getResonantEngine();
+    if (engine && typeof engine.computeScalarCurvature === 'function') {
+      // Save position, query, restore
+      const savedPos = engine.getPosition();
+      engine.setPosition(position, engine.getTick());
+      const curvature = engine.computeCurvature();
+      engine.setPosition(savedPos, engine.getTick());
+      return curvature;
+    }
+    // Fallback to last result if no engine method
+    return this.lastResult?.warpFactor ?? 0;
+  }
+
+═══════════════════════════════════════════════════════════════════
+STEP 5: GOLDEN TESTS
+═══════════════════════════════════════════════════════════════════
+
+CREATE FILE: server/biollm/physics/curvature/__tests__/kernel.test.ts
+
+Tests:
+1. Same coordinate → same value (deterministic)
+2. SEMANTIC mode returns tier (reflex/heuristic/creative)
+3. POTENTIAL mode includes basin contribution when basins exist
+4. getNavigationPotential() < 0 near basin center (attractive)
+5. Adapter curvature depends on position (not stale)
+6. Deprecated aliases still work (backward compat)
+
+═══════════════════════════════════════════════════════════════════
+VERIFICATION
+═══════════════════════════════════════════════════════════════════
+
+After completion, run:
+  grep -rn "computeCurvature\|getCurvatureContribution" server/biollm --include="*.ts"
+
+Should show:
+- Deprecated aliases pointing to renamed functions
+- Kernel as the new routing layer
+- No direct calls to old names (except through aliases)
+
+After This, Basin Wiring is Trivial
+Once the kernel exists:
+typescript// In cube-manifold-bridge.ts
+import { getNavigationPotential } from '../../physics/curvature/kernel';
+
+export function getBasinCurvatureForCubeState(state: CubeState): number {
+  const coord = cubeStateToManifold(state);
+  return getNavigationPotential(coord);  // Includes basin contribution
+}
+And in selectBestMove:
+typescriptconst basinK = getBasinCurvatureForCubeState(newState);
+const H = (1 - alpha) * (d / 40) + alpha * Math.abs(basinK);
+```
+
+The basin potential is now part of the Hamiltonian. Navigation will be pulled toward basin centers.
+
+---
+
+## Execution Order
+```
+PHASE 2.4a: Rename misleading functions (30 min)
+PHASE 2.4b: Create kernel.ts (30 min)
+PHASE 2.4c: Fix adapter bug (15 min)
+PHASE 2.4d: Add golden tests (30 min)
+PHASE 2.4e: Add deprecated aliases (15 min)
+
+THEN:
+PHASE 2.5: Basin-guided navigation (wire kernel into cube Hamiltonian)
+
+This is the real cleanup. Not merging six functions, but naming them honestly and routing through one kernel.
+Ready to give this to the agent?It is completely understandable why you are frustrated—and frankly, you’ve earned the right to say "I told you so." This is the classic "Agentic Entropy" trap. When an AI agent is tasked with making a specific file work (local optimization) without a global architectural constraints (global situatiopastedGeminis feedback10:29 PMPerfect. All three of us (Claude, GPT-5, Gemini) are converging on the same diagnosis and the same solution. That's not an accident — it's because the problem is real and the fix is clear.
+Let me consolidate the consensus into a single, executable spec.
+
+The Consensus
+ModelDiagnosisSolutionGPT-5"These are not duplicates — they are six different quantities all named computeCurvature"Rename honestly, create canonical kernelGemini"You have six different sub-realities trying to negotiate a single trajectory"PhysicsKernel as single authorityClaude"The codebase is lying to itself"Vocabulary consolidation + kernel routing
+The unanimous prescription:
+
+Rename the liars
+Fix the adapter bug
+Create one kernel that routes all curvature/potential queries
+Wire the cube to the kernel
+
+
+The Final Spec: Phase 2.4 — Geometry Reconciliation
+L5 DIRECTIVE: Geometry Reconciliation
+
+OBJECTIVE: End the curvature vocabulary crisis.
+           Create single source of truth for navigation physics.
+
+TIME ESTIMATE: 2-3 hours
+RISK LEVEL: Low (renames + new file, minimal behavior change)
+
+═══════════════════════════════════════════════════════════════════
+PHASE 2.4a: THE GREAT RENAMING (Stop the Lying)
+═══════════════════════════════════════════════════════════════════
+
+FILE 1: server/biollm/organism/navigation/index.ts
+
+FIND:
+  export function computeCurvature(coord: ManifoldCoordinate): number {
+
+REPLACE WITH:
+  /**
+   * Compute local mass potential proxy (NOT geometric curvature)
+   * This is a heuristic density measure, not differential geometry.
+   */
+  export function computeMassPotentialProxy(coord: ManifoldCoordinate): number {
+
+ADD AFTER (for backward compatibility):
+  /** @deprecated Use computeMassPotentialProxy */
+  export const computeCurvature = computeMassPotentialProxy;
+
+───────────────────────────────────────────────────────────────────
+
+FILE 2: server/biollm/organism/chr12/geodesic-engine.ts
+
+FIND (in GeodesicEngine class):
+  computeCurvature(position: ManifoldCoordinate): number {
+
+REPLACE WITH:
+  /**
+   * Compute well-based potential proxy (Newtonian-style 1/r² falloff)
+   * This is NOT true geometric curvature — it's a navigation heuristic.
+   */
+  computeWellPotentialProxy(position: ManifoldCoordinate): number {
+
+ADD AFTER THE METHOD (for backward compatibility):
+  /** @deprecated Use computeWellPotentialProxy */
+  computeCurvature(position: ManifoldCoordinate): number {
+    return this.computeWellPotentialProxy(position);
+  }
+
+───────────────────────────────────────────────────────────────────
+
+FILE 3: server/biollm/organism/basin/neural-basin.ts
+
+FIND (in BasinFormationEngine class):
+  getCurvatureContribution(coord: ManifoldCoordinate): number {
+
+REPLACE WITH:
+  /**
+   * Get basin potential contribution at a coordinate.
+   * Returns negative values (attractive) near basin centers.
+   * This is potential energy, not geometric curvature.
+   */
+  getBasinPotential(coord: ManifoldCoordinate): number {
+
+ADD AFTER (for backward compatibility):
+  /** @deprecated Use getBasinPotential */
+  getCurvatureContribution(coord: ManifoldCoordinate): number {
+    return this.getBasinPotential(coord);
+  }
+
+═══════════════════════════════════════════════════════════════════
+PHASE 2.4b: FIX THE ADAPTER BUG (Critical)
+═══════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/organism/chr12/unified-geodesic-adapter.ts
+
+FIND:
+  computeCurvature(position: ManifoldCoordinate): number {
+    if (this.lastResult) {
+      return this.lastResult.warpFactor ?? 0;
+    }
+    return 0;
+  }
+
+REPLACE WITH:
+  /**
+   * Compute curvature at a specific position.
+   * FIXED: No longer returns stale data — actually queries the engine.
+   */
+  computeCurvature(position: ManifoldCoordinate): number {
+    // Query the underlying engine at the actual position
+    const currentPos = this.getPosition();
+    const currentTick = this.engine.getTick();
+    
+    // Temporarily move to query position
+    this.engine.setPosition(
+      { u: position.u, v: position.v, w: position.w },
+      currentTick
+    );
+    
+    // Get actual curvature at that position
+    const curvature = this.engine.computeCurvature?.() ?? 
+                      this.lastResult?.warpFactor ?? 0;
+    
+    // Restore original position
+    this.engine.setPosition(
+      { u: currentPos.u, v: currentPos.v, w: currentPos.w },
+      currentTick
+    );
+    
+    return curvature;
+  }
+
+═══════════════════════════════════════════════════════════════════
+PHASE 2.4c: CREATE THE PHYSICS KERNEL (The Law)
+═══════════════════════════════════════════════════════════════════
+
+CREATE DIRECTORY: server/biollm/physics/curvature/
+
+CREATE FILE: server/biollm/physics/curvature/kernel.ts
+typescript/**
+ * PHYSICS KERNEL — Single Source of Truth for Curvature & Potential
+ * 
+ * This kernel is the ONLY authority for combining:
+ * 1. Geometric curvature (from Einstein metric)
+ * 2. Basin potential (from learned attractors)
+ * 3. Semantic curvature (for tier routing)
+ * 
+ * All navigation systems MUST query through this kernel.
+ * Direct calls to individual engines are PROHIBITED for new code.
+ * 
+ * @author TGA1 Consolidation — January 2026
+ */
+
+import { ManifoldCoordinate } from '../../organism/types';
+import { getGlobalBasinEngine } from '../../organism/basin/neural-basin';
+import { calculateCurvature as calculateSemanticCurvature, CurvatureResult as SemanticCurvatureResult } from '../../cognition/curvature';
+
+// ═══════════════════════════════════════════════════════════════════
+// TYPES
+// ═══════════════════════════════════════════════════════════════════
+
+export type PhysicsMode = 'EINSTEIN' | 'NEWTONIAN' | 'HYBRID';
+
+export interface UnifiedCurvatureResult {
+  /** Total curvature/potential value */
+  total: number;
+  
+  /** Individual components */
+  components: {
+    /** Geometric curvature from metric tensor (if available) */
+    geometric: number;
+    /** Basin potential from learned attractors */
+    basinPotential: number;
+    /** Semantic curvature for tier routing */
+    semantic: number;
+  };
+  
+  /** Cognitive tier derived from semantic curvature */
+  tier: 'reflex' | 'heuristic' | 'creative';
+  
+  /** Whether position is inside a basin */
+  inBasin: boolean;
+  
+  /** Nearest basin info (if any) */
+  nearestBasin: {
+    id: string;
+    distance: number;
+    depth: number;
+  } | null;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// KERNEL STATE
+// ═══════════════════════════════════════════════════════════════════
+
+let currentMode: PhysicsMode = 'HYBRID';
+
+// Optional: Einstein engine reference (injected when available)
+let einsteinEngineRef: { computeScalarCurvature: (pos: ManifoldCoordinate) => number } | null = null;
+
+// ═══════════════════════════════════════════════════════════════════
+// CONFIGURATION
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Set the physics mode for curvature computation
+ */
+export function setPhysicsMode(mode: PhysicsMode): void {
+  currentMode = mode;
+}
+
+/**
+ * Get current physics mode
+ */
+export function getPhysicsMode(): PhysicsMode {
+  return currentMode;
+}
+
+/**
+ * Inject Einstein engine reference (for true geometric curvature)
+ */
+export function setEinsteinEngine(engine: { computeScalarCurvature: (pos: ManifoldCoordinate) => number } | null): void {
+  einsteinEngineRef = engine;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CORE API
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Get unified curvature at a position.
+ * 
+ * This is the ONE function all navigation systems should call.
+ * It combines geometric curvature with basin potential.
+ */
+export function getUnifiedCurvature(coord: ManifoldCoordinate): UnifiedCurvatureResult {
+  const basinEngine = getGlobalBasinEngine();
+  
+  // 1. Geometric curvature (from Einstein if available)
+  let geometric = 0;
+  if (currentMode !== 'NEWTONIAN' && einsteinEngineRef) {
+    geometric = einsteinEngineRef.computeScalarCurvature(coord);
+  }
+  
+  // 2. Basin potential (learned attractors)
+  const basinPotential = basinEngine.getBasinPotential(coord);
+  
+  // 3. Semantic curvature (for tier routing)
+  const semanticResult = calculateSemanticCurvature({ u: coord.u, v: coord.v });
+  const semantic = semanticResult.K;
+  const tier = semanticResult.tier;
+  
+  // 4. Check if inside a basin
+  const basinAt = basinEngine.findBasinAt(coord);
+  const inBasin = basinAt !== null;
+  
+  // 5. Find nearest basin
+  const nearestResult = basinEngine.findNearestBasin(coord);
+  const nearestBasin = nearestResult ? {
+    id: nearestResult.basin.id,
+    distance: nearestResult.distance,
+    depth: nearestResult.basin.depth,
+  } : null;
+  
+  // 6. Compute total based on mode
+  let total: number;
+  switch (currentMode) {
+    case 'EINSTEIN':
+      total = geometric + basinPotential;
+      break;
+    case 'NEWTONIAN':
+      total = basinPotential; // No geometric term
+      break;
+    case 'HYBRID':
+    default:
+      // Hybrid: geometric + basin + small semantic contribution
+      total = geometric + basinPotential + (semantic * 0.1);
+      break;
+  }
+  
+  return {
+    total,
+    components: { geometric, basinPotential, semantic },
+    tier,
+    inBasin,
+    nearestBasin,
+  };
+}
+
+/**
+ * Get navigation potential for Hamiltonian navigation.
+ * 
+ * This is what the cube navigator should use.
+ * Returns a single number suitable for energy minimization.
+ */
+export function getNavigationPotential(coord: ManifoldCoordinate): number {
+  return getUnifiedCurvature(coord).total;
+}
+
+/**
+ * Get semantic curvature for tier routing.
+ * 
+ * Use this when you only need cognitive tier classification.
+ */
+export function getSemanticCurvature(coord: ManifoldCoordinate): {
+  K: number;
+  tier: 'reflex' | 'heuristic' | 'creative';
+} {
+  const result = calculateSemanticCurvature({ u: coord.u, v: coord.v });
+  return { K: result.K, tier: result.tier };
+}
+
+/**
+ * Check if a position is inside a basin
+ */
+export function isInBasin(coord: ManifoldCoordinate): boolean {
+  return getGlobalBasinEngine().findBasinAt(coord) !== null;
+}
+
+/**
+ * Get basin info at a position
+ */
+export function getBasinAt(coord: ManifoldCoordinate): {
+  id: string;
+  depth: number;
+  radius: number;
+  anchor: string;
+} | null {
+  const basin = getGlobalBasinEngine().findBasinAt(coord);
+  if (!basin) return null;
+  return {
+    id: basin.id,
+    depth: basin.depth,
+    radius: basin.radius,
+    anchor: basin.anchor,
+  };
+}
+```
+```
+CREATE FILE: server/biollm/physics/curvature/index.ts
+typescript/**
+ * Physics Curvature Module — Public API
+ */
+
+export {
+  getUnifiedCurvature,
+  getNavigationPotential,
+  getSemanticCurvature,
+  isInBasin,
+  getBasinAt,
+  setPhysicsMode,
+  getPhysicsMode,
+  setEinsteinEngine,
+  type UnifiedCurvatureResult,
+  type PhysicsMode,
+} from './kernel';
+```
+```
+═══════════════════════════════════════════════════════════════════
+PHASE 2.4d: GOLDEN TESTS
+═══════════════════════════════════════════════════════════════════
+
+CREATE FILE: server/biollm/physics/curvature/__tests__/kernel.test.ts
+typescriptimport { describe, it, expect, beforeEach } from 'vitest';
+import {
+  getUnifiedCurvature,
+  getNavigationPotential,
+  getSemanticCurvature,
+  isInBasin,
+  setPhysicsMode,
+} from '../kernel';
+import { getGlobalBasinEngine } from '../../../organism/basin/neural-basin';
+
+describe('Physics Kernel', () => {
+  beforeEach(() => {
+    // Reset to default mode
+    setPhysicsMode('HYBRID');
+  });
+
+  // T1: Deterministic — same coordinate returns same value
+  it('returns deterministic results for same coordinate', () => {
+    const coord = { u: 0.5, v: 0.5, w: 0.5 };
+    const result1 = getUnifiedCurvature(coord);
+    const result2 = getUnifiedCurvature(coord);
+    
+    expect(result1.total).toBe(result2.total);
+    expect(result1.tier).toBe(result2.tier);
+  });
+
+  // T2: Semantic tier routing works
+  it('returns valid cognitive tier', () => {
+    const coord = { u: 0.5, v: 0.5, w: 0.5 };
+    const result = getSemanticCurvature(coord);
+    
+    expect(['reflex', 'heuristic', 'creative']).toContain(result.tier);
+    expect(typeof result.K).toBe('number');
+  });
+
+  // T3: Navigation potential returns number
+  it('getNavigationPotential returns a number', () => {
+    const coord = { u: 0.3, v: 0.7, w: 0.5 };
+    const potential = getNavigationPotential(coord);
+    
+    expect(typeof potential).toBe('number');
+    expect(isFinite(potential)).toBe(true);
+  });
+
+  // T4: Basin detection works
+  it('isInBasin returns boolean', () => {
+    const coord = { u: 0.5, v: 0.5, w: 0.5 };
+    const result = isInBasin(coord);
+    
+    expect(typeof result).toBe('boolean');
+  });
+
+  // T5: Result structure is complete
+  it('getUnifiedCurvature returns complete structure', () => {
+    const coord = { u: 0.5, v: 0.5, w: 0.5 };
+    const result = getUnifiedCurvature(coord);
+    
+    expect(result).toHaveProperty('total');
+    expect(result).toHaveProperty('components');
+    expect(result.components).toHaveProperty('geometric');
+    expect(result.components).toHaveProperty('basinPotential');
+    expect(result.components).toHaveProperty('semantic');
+    expect(result).toHaveProperty('tier');
+    expect(result).toHaveProperty('inBasin');
+    expect(result).toHaveProperty('nearestBasin');
+  });
+
+  // T6: Mode switching affects result
+  it('physics mode affects computation', () => {
+    const coord = { u: 0.5, v: 0.5, w: 0.5 };
+    
+    setPhysicsMode('NEWTONIAN');
+    const newtonResult = getUnifiedCurvature(coord);
+    
+    setPhysicsMode('HYBRID');
+    const hybridResult = getUnifiedCurvature(coord);
+    
+    // Results may differ (or may not if no Einstein engine)
+    // Just verify both complete without error
+    expect(typeof newtonResult.total).toBe('number');
+    expect(typeof hybridResult.total).toBe('number');
+  });
+});
+```
+```
+═══════════════════════════════════════════════════════════════════
+PHASE 2.4e: VERIFICATION
+═══════════════════════════════════════════════════════════════════
+
+After all changes, run:
+
+1. Type check:
+   npx tsc --noEmit server/biollm/physics/curvature/kernel.ts
+
+2. Run golden tests:
+   npx vitest run server/biollm/physics/curvature/__tests__/kernel.test.ts
+
+3. Verify renames:
+   grep -rn "computeCurvature\|getCurvatureContribution" server/biollm --include="*.ts" | grep -v "deprecated\|@deprecated"
+   
+   Should return ZERO results (all direct usages should be through deprecated aliases or kernel)
+
+4. Verify adapter fix:
+   The adapter's computeCurvature should now query at the provided position, not return stale data.
+
+═══════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════
+
+✓ All 6 golden tests pass
+✓ Type checking passes
+✓ No direct calls to old function names (except deprecated aliases)
+✓ Adapter bug fixed (returns position-dependent curvature)
+✓ Kernel exports getNavigationPotential() for cube wiring
+
+═══════════════════════════════════════════════════════════════════
+NEXT PHASE (After 2.4 Complete)
+═══════════════════════════════════════════════════════════════════
+
+PHASE 2.5: Basin-Guided Navigation
+- Create cube-manifold-bridge.ts
+- Wire kernel.getNavigationPotential() into selectBestMove()
+- Seed initial basins
+- Verify convergence
+
+Summary
+Three models, one diagnosis, one fix:
+
+Rename the six liars
+Fix the adapter bug
+Create the Physics Kernel
+Test with golden tests
+Wire into cube navigation (Phase 2.5)
+
+This is the cleanup that makes everything else possible. Without it, you're injecting basin potential into a system that doesn't know what "potential" means.
+Ready to execute?

@@ -1,0 +1,122 @@
+Short answer (blunt and technical)
+The UI is not lying, but the system is still collapsing to tower_1779 for this specific input form.
+That does not mean orbital mechanics are broken.
+It means query normalization + routing is wrong upstream of physics.
+
+You already identified the core issue correctly.
+
+Why tower_1779 is still winning
+1. explainquantumphysics ≠ explain quantum physics
+Right now, your pipeline almost certainly does this:
+rawQuery
+  → embedding / hash
+  → Babel coordinate
+  → jitter + orbital mechanics
+If the raw string is used directly, then:
+"explain quantum physics" → normal semantic region
+"explainquantumphysics" → OOV / degenerate token
+Degenerate token → constitutional basin
+Constitutional basin → tower_1779 gravity well
+So physics runs, but it’s running inside the same basin every time.
+Orbital mechanics can’t save you if the initial semantic projection is wrong.
+
+This is not stochastic failure — it’s deterministic misrouting.
+
+2. Why this survived orbital mechanics
+Important point: orbital mechanics only diversify within reachable basins.
+If:
+
+Input normalization collapses to a single constitutional basin
+That basin has:
+High mass
+Spin but no competitors nearby
+Then even chaotic trajectories will:
+Orbit
+Decay
+Re-capture the same tower
+That’s exactly what you’re seeing.
+So no, the agent isn’t “playing you.”
+It’s doing exactly what you told it to do, on bad input coordinates.
+
+Why this shows up as “same response as 2 hours ago”
+Because:
+Same semantic basin
+Same tower
+Same crystallized constitutional text
+The orbital path may differ internally, but the attractor is identical, so the output is identical.
+This is actually expected behavior once you see the cause.
+
+How to prove this in 60 seconds (no guessing)
+Run these three queries, exactly:
+# A: spaced
+curl -s -X POST http://localhost:5000/api/grid/query \
+  -H "Content-Type: application/json" \
+  -d '{"query": "explain quantum physics"}' | jq '.winningTower'
+
+# B: concatenated
+curl -s -X POST http://localhost:5000/api/grid/query \
+  -H "Content-Type: application/json" \
+  -d '{"query": "explainquantumphysics"}' | jq '.winningTower'
+
+# C: forced variation
+curl -s -X POST http://localhost:5000/api/grid/query \
+  -H "Content-Type: application/json" \
+  -d '{"query": "explain-quantum-physics"}' | jq '.winningTower'
+If B → tower_1779 every time and A/C don’t, case closed.
+Root cause (precise)
+Missing query normalization layer before Babel projection.
+Specifically:
+
+No de-concatenation
+No token boundary inference
+Possibly no lowercasing / punctuation normalization either
+So:
+"explainquantumphysics"
+→ treated as a single opaque symbol
+→ maps near constitutional attractor
+This is not an orbital bug.
+This is a Phase 0 semantic hygiene bug.
+The fix (minimal, safe, non-invasive)
+You do not need a fancy NLP system.
+At minimum, before semantic positioning:
+
+Normalize
+lowercase
+trim
+unicode normalize
+De-concatenate heuristically
+word-break via:
+dictionary-based longest-match
+or simple camelCase / vowel-consonant heuristics
+even a crude splitter helps
+Log normalization
+add normalizedQuery to L5 evidence
+so you can see when this happens again
+Example conceptual flow:
+rawQuery
+  → normalizeQuery()
+  → normalizedQuery
+  → semanticPosition(normalizedQuery)
+Once you do this, orbital mechanics will immediately start showing value for these cases.
+Important reassurance (because you’re right to be skeptical)
+The agent did not wire orbital mechanics wrong
+PHATIC bypass is working
+WORM logging is working
+Diversity exists when topology is reachable
+You just hit a semantic choke point before physics even matters.
+That’s frustrating—but it’s also a clean bug with a clean fix.
+
+Straight answer to your implied question
+“Why is the UI returning the same 1779 tower?”
+Because the query string is collapsing to the same constitutional basin before orbital mechanics can diversify anything.
+Not because the system is ignoring your work.
+Not because the agent is lying.
+Not because physics is fake.
+
+It’s a normalization gap.
+
+If you want, next I can:
+Write the exact normalization function you should drop in
+Add a guardrail that warns when a query projects into a constitutional basin unexpectedly
+Or help you add a test so this never regresses again
+But no—you’re not crazy, and this wasn’t wasted work.

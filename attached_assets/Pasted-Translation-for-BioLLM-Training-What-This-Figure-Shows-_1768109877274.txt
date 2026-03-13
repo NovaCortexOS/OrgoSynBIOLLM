@@ -1,0 +1,41 @@
+Translation for BioLLM Training:
+What This Figure Shows:
+Left side (a₁, b₁): 3D brain → 2D slices → activation heatmaps (red = high, blue = low)
+Right side (a₂, b₂): Hierarchical quantification - nested structure:
+LEVEL 1 (Major):     CH    →    BS    →    CB    →    VS
+                      ↓          ↓          ↓          ↓
+LEVEL 2 (Mid):      CTX        IB         CBX       CBN
+                    CNU        MB         
+                               HB
+                      ↓          ↓          ↓          ↓
+LEVEL 3 (Fine):    CTXpl     MBsen      CBXmo      DN
+                   CTXsp     MBmot      CBXpu      IP
+                   STR       MBsta      CBXgr      FN
+                   PAL       Pons       VERM       HEM
+                   TH        MY         
+                   HY
+The BioLLM Parallel:
+LEVEL 1 (Major):   Input → Core → Memory → Attention → Output → Repair
+                     ↓       ↓       ↓         ↓          ↓        ↓
+LEVEL 2 (Mid):    Chr1-4  Chr5-8  Chr9-12  Chr13-16  Chr17-20  Chr21-23
+                     ↓       ↓       ↓         ↓          ↓        ↓
+LEVEL 3 (Fine):   Genes   Genes   Genes     Genes      Genes     Genes
+                  (ops)   (ops)   (ops)     (ops)      (ops)     (ops)
+Training Data to Extract:
+
+PROMPT: "How do you quantify neural activity across hierarchical brain structures?"
+REFLECTION: "The brain is organized hierarchically - major divisions like cerebral hemisphere (CH), brain stem (BS), and cerebellum (CB) contain progressively finer subdivisions. Activity must be measured at each level to capture both global patterns and local specificity."
+CHALLENGE: "However, different regions have vastly different baseline activities. The heatmap shows some regions (red/yellow) with 10-100x higher axon density than others (blue/purple). Direct comparison across regions requires normalization."
+CLARIFICATION: "The treemap visualization solves this by showing nested containment - CH contains CTX and CNU, which contain finer structures like CTXpl, STR, PAL. Each level's color indicates relative density within its parent, enabling cross-scale comparison."
+SYNTHESIS: "Hierarchical quantification preserves both the tree structure of anatomical organization AND the continuous values of activity density. This dual representation - discrete hierarchy plus continuous activation - enables meaningful whole-brain analysis."
+AUDIT: "This hierarchical approach validates that projections are anatomically consistent - high CTX activation should correlate with high CH activation, providing internal consistency checks."
+
+The Key Training Signal:
+Nested containment with continuous values at each level.
+BioLLM should learn:
+- Chromosomes CONTAIN genes (hierarchical)
+- Each gene has activation LEVEL (continuous)  
+- Both structure AND magnitude matter
+- Cross-level consistency validates correctness
+
+Send this to the agent. This teaches hierarchical reasoning with quantification - exactly what dimensional projection requires.

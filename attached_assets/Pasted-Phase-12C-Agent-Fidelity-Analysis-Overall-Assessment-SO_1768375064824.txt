@@ -1,0 +1,133 @@
+Phase 12C Agent Fidelity Analysis
+
+Overall Assessment: ✅ SOUND
+The agent's comprehension is accurate at the architectural level. The summary captures the core concepts correctly. However, I've identified a few specifics that should be explicitly confirmed before execution.
+
+Fidelity Check: What the Agent Got Right
+ComponentAgent's UnderstandingVerdictWORM Receipts"Append-only, bounded array"✅ CorrectCausal Chain"Receipt[n].prevHash = hash(Receipt[n-1])"✅ CorrectEvent Reducer"state = reducer(state, event)"✅ CorrectNever-Fabricate"Missing = null, never invent"✅ CorrectSX1 Witness Stub"Witnessed locally, SX1 deferred"✅ CorrectBounded Storage"pushBounded(), MAX_RECEIPTS=5000"✅ CorrectDeferred ItemsLists mesh, ATP, NICS, cluster, quorum✅ CorrectTelomerase IntegrationBuild → Chain → Witness → Append✅ CorrectFile StructureMatches specification✅ Correct
+
+Items Requiring Explicit Confirmation
+1. BioMemoryEvent Types (Not Enumerated)
+The agent should implement these specific event types:
+typescripttype BioMemoryEvent =
+  | { type: 'EPISODE_START'; episodeId: string; vesicleIn: BioVesicleIn }
+  | { type: 'TRAJECTORY_PROPOSED'; J1: number; steps: TrajectoryStep[] }
+  | { type: 'VETO_ISSUED'; J2: number; violations: string[] }
+  | { type: 'REPULSIVE_MASS_ADDED'; coords: number[]; magnitude: number }
+  | { type: 'EPISODE_COMPLETE'; verdict: string; H: number }
+  | { type: 'CONSTITUTIONAL_VIOLATION'; invariant: string }
+Recommendation: Confirm agent will implement all 6 event types.
+
+2. BioMemoryState Shape (Not Detailed)
+The agent should implement this exact state shape:
+typescriptinterface BioMemoryState {
+  receipts: LocalWormReceipt[];     // Episode outcomes
+  events: BioMemoryEvent[];         // Detailed trace
+  repulsiveMasses: RepulsiveMass[]; // Active pain ghosts
+  violations: ViolationRecord[];    // Constitutional breaches
+  chainHead: string | null;         // Latest receipt hash
+  updatedAt: number;
+}
+Recommendation: Confirm agent will include repulsiveMasses and violations arrays in state (not just receipts and events).
+
+3. Witness Failure Blocks Return (Critical)
+The specification states:
+
+"If witness fails → fail episode"
+
+This is the "Silence = Failure" invariant. The agent mentions witness emission but doesn't explicitly confirm the blocking behavior.
+Recommendation: Confirm agent understands that witnessReceipt() failure must cause episode failure (not silent continuation).
+
+4. MAX_WITNESSES Constant (Missing)
+The agent mentions:
+
+MAX_RECEIPTS = 5000
+MAX_EVENTS = 10000
+
+But the specification also includes:
+
+MAX_WITNESSES = 5000
+
+Recommendation: Confirm agent will include witness bounding.
+
+5. LocalWormReceipt Type Field (Ensure Complete)
+The receipt type should include all outcome types:
+typescripttype: 'EPISODE_COMPLETE' | 'VETO' | 'FALLBACK' | 'ERROR'
+```
+
+**Recommendation:** Confirm agent will handle all 4 receipt types.
+
+---
+
+## Integration Verification Points
+
+When Phase 12C executes, verify these integration hooks:
+
+| Stage | Memory Event |
+|-------|-------------|
+| helicase | `EPISODE_START` |
+| polymerase | `TRAJECTORY_PROPOSED` |
+| proofreading (veto) | `VETO_ISSUED` + `REPULSIVE_MASS_ADDED` |
+| proofreading (violation) | `CONSTITUTIONAL_VIOLATION` |
+| telomerase | `EPISODE_COMPLETE` + LocalWormReceipt |
+
+---
+
+## Telomerase Upgrade Path Verification
+
+The agent correctly states telomerase will:
+1. Build LocalWormReceipt
+2. Chain to previous receipt
+3. Call witnessReceipt()
+4. Append to BioMemoryState
+
+**Additional verification needed:** Telomerase must also:
+- Verify witness succeeded before returning
+- Update `chainHead` in state
+- Handle receipt type based on verdict (EPISODE_COMPLETE vs VETO vs FALLBACK vs ERROR)
+
+---
+
+## Test Coverage Verification
+
+The agent mentions P12C-1 through P12C-10. Confirm these specific tests will be implemented:
+
+| Test | Covers |
+|------|--------|
+| P12C-1 | Append-only (no modification) |
+| P12C-2 | Causal chain links correctly |
+| P12C-3 | Chain integrity detects tampering |
+| P12C-4 | Never-fabricate returns null |
+| P12C-5 | Witness emitted for every receipt |
+| P12C-6 | **Witness failure blocks return** ← Critical |
+| P12C-7 | Bounded storage evicts oldest |
+| P12C-8 | Reducer produces correct state |
+| P12C-9 | Telomerase integrates with memory |
+| P12C-10 | Phase 12/12B tests still pass |
+
+---
+
+## Pre-Execution Checklist
+
+Before greenlight, confirm agent will:
+```
+□ Define all 6 BioMemoryEvent types
+□ Define BioMemoryState with receipts, events, repulsiveMasses, violations, chainHead
+□ Implement witness failure → episode failure (not silent)
+□ Include MAX_WITNESSES = 5000
+□ Handle all 4 receipt types (COMPLETE, VETO, FALLBACK, ERROR)
+□ Emit events at helicase, polymerase, proofreading, telomerase stages
+□ Update chainHead on receipt append
+□ Implement all 10 verification tests
+□ Verify P12C-6 specifically (witness blocking)
+
+Recommendation
+Agent fidelity is HIGH. The architectural understanding is correct.
+Before greenlight:
+
+Confirm the 5 specific items above with the agent
+Or include them in the execution directive as explicit requirements
+
+Risk Level: LOW — The gaps are implementation details, not architectural misunderstandings.
+
+Verdict: Ready for greenlight with explicit confirmations on the 5 items noted.Claude is AI and can make mistakes. Please double-check responses.

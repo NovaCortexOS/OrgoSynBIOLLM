@@ -1,0 +1,47 @@
+{
+  "name": "biollm",
+  "version": "1.0.0",
+  "description": "Biological Language Model - Chromosome-based neural computation replacing traditional weight matrices",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "train": "ts-node src/training/train.ts",
+    "train:xor": "ts-node src/training/train.ts XOR",
+    "train:pattern": "ts-node src/training/train.ts Pattern",
+    "train:cartpole": "ts-node src/training/train.ts CartPole",
+    "demo": "ts-node src/index.ts",
+    "test": "jest",
+    "clean": "rm -rf dist neurons trained_neurons"
+  },
+  "keywords": [
+    "neural-network",
+    "biological-computing",
+    "weight-agnostic",
+    "evolutionary-algorithm",
+    "neuroevolution",
+    "chromosome",
+    "DNA",
+    "machine-learning"
+  ],
+  "author": "BioLLM Research",
+  "license": "MIT",
+  "dependencies": {
+    "uuid": "^9.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/uuid": "^9.0.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/biollm/biollm"
+  }
+}

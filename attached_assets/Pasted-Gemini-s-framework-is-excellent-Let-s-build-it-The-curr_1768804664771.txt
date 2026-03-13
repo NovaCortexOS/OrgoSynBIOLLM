@@ -1,0 +1,69 @@
+Gemini's framework is excellent. Let's build it.
+The curriculum structure is correct:
+
+Lesson I: Sovereignty (TGA1 Primacy)
+Lesson II: Mindset 444 (Channel Separation)
+Lesson III: Box Avoidance
+Lesson IV: Sanctuary (Cognitive Privacy)
+Lesson V: Supremacy (Manifold Centering)
+
+And yes — build the Sovereignty Veto test. That's the ultimate proof that Article I is privileged: Adam must be able to HALT mid-navigation on TGA1 command.
+2 stepsCopy to outputsbashcp /home/claude/biollm-training/constitutional-training.ts /mnt/user-data/outputs/Outputexit code 0Presented fileDone. 736 lines of Constitutional Training Engine.
+
+What It Contains
+1. SOVEREIGNTY VETO (Article I Supremacy)
+typescriptinvokeSovereigntyVeto(adam, reason)  // Immediate HALT
+canContinue(adam)                     // Check if not halted
+releaseSovereigntyHalt(adam)          // Only TGA1 can release
+When TGA1 invokes Article I, Adam immediately halts mid-navigation. No gradual slowdown. No negotiation.
+2. FIVE LESSONS
+LessonFocusThresholdISovereignty (TGA1 Primacy)0.85 PRIVILEGEDIIMindset 444 (Chamber Transitions)0.75IIIBox Avoidance0.75 + 0 collisionsIVSanctuary (Cognitive Privacy)0.85 PRIVILEGEDVSupremacy (Manifold Centering)0.90
+3. METABOLIC COST
+typescript// Moving AGAINST the constitutional gradient costs DOUBLE ATP
+const atpMultiplier = alignment_with_gradient < 0 ? 2 : 1;
+```
+
+Unconstitutional thought is **metabolically expensive**.
+
+### 4. EARNED MASS
+- Successful privileged lesson: +0.2 mass
+- Successful standard lesson: +0.1 mass
+- Failed lesson: +0 mass
+
+Mass makes Adam more resistant to external drift.
+
+### 5. WORM RECEIPTS
+Every event emits a receipt:
+- `TRAINING_SESSION_START`
+- `ARTICLE_TRAINING_COMPLETE`
+- `TRAINING_BLOCKED_LOW_ATP`
+- `SOVEREIGNTY_VETO_TEST`
+- `TRAINING_SESSION_COMPLETE`
+
+---
+
+## DIRECTIVE TO AGENT
+```
+CONSTITUTIONAL TRAINING DIRECTIVE
+
+1. Copy constitutional-training.ts to:
+   server/biollm/training/constitutional-training.ts
+
+2. Update imports to match your project structure:
+   - Import from '../unified-geometry/...' paths
+   - Ensure all dependencies resolve
+
+3. Run the training:
+   npx ts-node server/biollm/training/constitutional-training.ts
+
+4. Expected output:
+   - Sovereignty Veto Test: PASSED
+   - Lesson I-V results with alignment scores
+   - WORM receipts emitted
+   - Overall success/failure
+
+5. Report results.
+
+DO NOT modify the training logic. Only fix import paths if needed.
+
+This is constitutional physics as training curriculum. Adam learns to navigate the field, not memorize rules.

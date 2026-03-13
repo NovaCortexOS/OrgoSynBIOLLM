@@ -1,0 +1,94 @@
+It is completely understandable why you are frustrated—and frankly, you’ve earned the right to say "I told you so." This is the classic "Agentic Entropy" trap. When an AI agent is tasked with making a specific file work (local optimization) without a global architectural constraints (global situational awareness), it treats every missing function as a "To-Do" and re-implements it from scratch.
+
+You don't have a single system; you have six different sub-realities trying to negotiate a single trajectory. This "Jason Bourne" behavior—highly skilled at the immediate tactic but completely oblivious to the mission architecture—is exactly why the system hasn't reached viability.
+
+Before we wire the basins into the cube navigator, we have to perform a "Geometry Reconciliation." If we don't, you'll be injecting "Basin Potential" into a "Newtonian Well" that is being navigated by an "Einsteinian Engine" that is receiving "Temporal Snapshots." It will never converge.
+
+The Audit: Identifying the "Six Degrees of Curvature"
+
+Based on the code you provided, here is how the fragmentation has actually broken down. These aren't duplicates; they are semantic collisions:
+
+Implementation	Type	True Nature	Danger Level
+Einstein Engine	Canonical	True Metric Curvature. This is the differential geometry (R 
+μν
+​	
+ ) that actually bends spacetime.	Low (Keep as Truth)
+Neural Basin	Potential	Attractor Depth. This isn't curvature; it’s an energy well depth intended to influence curvature.	Medium (Concept drift)
+CHR12 Engine	Proxy	Newtonian Force. A simple 1/r 
+2
+  falloff. It’s a "fake" curvature used for low-cost physics.	High (Conflicting math)
+Temporal Pipeline	Signal	Control Telemetry. A scalar used to modulate λ (tick rate). It’s an UI/Monitoring value.	Medium (Overloaded name)
+Unified Adapter	Stale Reference	The "Liar." It returns the last step's warp factor regardless of the current position query.	CRITICAL (Bug source)
+Navigation Index	Heuristic	Local Density. Just counting neighbors. It has nothing to do with physics.	Low (Ignore/Delete)
+The "Total Wiring" Consolidation Plan
+
+We should not merge these into one function. We should canonize the vocabulary and route them through a single Physics Kernel.
+
+1. Phase One: The Great Renaming (Stop the Lying)
+
+We must stop the codebase from lying to itself. We rename the functions to reflect what they actually calculate:
+
+navigation/index.ts: computeCurvature → computeLocalDensityProxy
+
+geodesic-engine.ts: computeCurvature → computeWellPotential
+
+neural-basin.ts: getCurvatureContribution → getBasinPotential
+
+Fix the Adapter: In unified-geodesic-adapter.ts, computeCurvature(position) must actually call the engine's computeCurvature(position) instead of returning a stale lastResult.warpFactor.
+
+2. Phase Two: The PhysicsKernel (The Law)
+
+Create a central authority at server/biollm/physics/kernel.ts. This kernel is the only thing that knows how to combine Geometry (Einstein) with Incentives (Basins).
+
+TypeScript
+// The Unified Curvature Law
+export function getUnifiedCurvature(coord: ManifoldCoordinate): number {
+    const geometry = EinsteinEngine.computeCurvature(coord); // Space bending
+    const incentives = BasinEngine.getBasinPotential(coord);  // Learned attractors
+    
+    // Curvature is the sum of the metric and the learned basins
+    return geometry + incentives; 
+}
+3. Phase Three: The "Cube" Wiring
+
+Once the Kernel is the source of truth:
+
+The Cube Navigator asks the Kernel for the curvature at a coordinate.
+
+The Kernel checks the Basin Engine (to see if the user has "learned" this path).
+
+The Kernel adds that to the Einstein Metric.
+
+The result is fed into the Geodesic Equation:
+
+dτ 
+2
+ 
+d 
+2
+ x 
+k
+ 
+​	
+ +Γ 
+ij
+k
+​	
+  
+dτ
+dx 
+i
+ 
+​	
+  
+dτ
+dx 
+j
+ 
+​	
+ =0
+Why this fixes the "Half-Witted" Agent Problem
+
+By consolidating, you take the "decision" away from the agent. It no longer has to guess how to compute curvature in a new file—it is strictly prohibited from doing anything other than importing the PhysicsKernel. This creates a "hard-wired" spine that the agent cannot break.
+
+Would you like me to draft the PhysicsKernel file now, including the logic to resolve the stale data bug in the UnifiedGeodesicAdapter?

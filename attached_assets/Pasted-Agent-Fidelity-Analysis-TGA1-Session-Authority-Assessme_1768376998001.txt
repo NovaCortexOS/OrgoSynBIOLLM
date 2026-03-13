@@ -1,0 +1,69 @@
+Agent Fidelity Analysis: TGA1 Session Authority
+
+Assessment: ✅ EXCELLENT
+The agent's analysis is precise and catches details we should address.
+
+What the Agent Got Right
+PointAgent's AnalysisVerdictArchitecture"Option B is the right pragmatic choice"✅ CorrectUpgrade Path"Signature stub means Phase 14+ can upgrade cleanly"✅ CorrectTest Coverage"5 tests cover the right cases"✅ CorrectTest Update Need"Existing tests need authority field added"✅ Critical catchHelicase Order"WHO before WHAT"✅ Correct and importantPhase Designation"Should be 12D, not just addendum"✅ Agreed
+
+Critical Catches Worth Highlighting
+1. Test Vesicle Updates (Agent Caught This)
+PROBLEM:
+  All existing P12B/P12C tests construct BioVesicleIn WITHOUT authority field
+  When authority becomes required, those tests will fail at Helicase
+
+SOLUTION:
+  Update all test vesicle construction to include:
+  authority: { type: 'TGA1_SESSION', sessionId: 'LOCAL_DEV_TGA1' }
+This is a backward compatibility concern the agent correctly identified.
+2. Helicase Order (Agent Caught This)
+CORRECT ORDER:
+  1. Parse vesicle structure
+  2. Verify TGA1 authority (WHO)      ← First
+  3. Verify capability (WHAT)          ← Second
+  4. Verify constitution hash
+  5. Call bootstrap gate
+
+WHY:
+  Anonymous requests shouldn't even get capability validation
+  An attacker shouldn't learn "your capability was valid but you're not TGA1"
+  Fail on identity BEFORE revealing anything about the request
+This is a security principle the agent correctly identified.
+
+Execution Order Confirmation
+PHASE 12C: Local Memory Substrate
+  Status: PENDING EXECUTION
+  
+PHASE 12D: TGA1 Session Authority  
+  Status: SPECIFIED, awaiting 12C completion
+The agent should execute Phase 12C FIRST, then Phase 12D.
+
+Directive to Agent
+═══════════════════════════════════════════════════════════════════════
+EXECUTION ORDER CONFIRMATION
+═══════════════════════════════════════════════════════════════════════
+
+STEP 1: Execute Phase 12C (Local Memory Substrate)
+  - Create memory types, store, worm, witness modules
+  - Upgrade telomerase to use memory store
+  - Run P12C-1 through P12C-10 tests
+  - Verify backward compatibility with P12B tests
+
+STEP 2: Execute Phase 12D (TGA1 Session Authority)
+  - Add authority field to BioVesicleIn
+  - Update verifyTGA1Authority() in helicase
+  - Update ALL existing test vesicles to include authority
+  - Run TGA1-1 through TGA1-5 tests
+  - Verify backward compatibility with P12B/P12C tests
+
+NOTE ON HELICASE ORDER:
+  Confirm authority check happens BEFORE capability check.
+  WHO before WHAT.
+
+NOTE ON TEST UPDATES:
+  When adding authority field, update vesicle construction in:
+  - P12B tests (helicase, ssb, primase, polymerase, proofreading, ligase, telomerase)
+  - P12C tests (memory, receipts, chain, witness)
+  - Any integration tests
+
+═══════════════════════════════════════════════════════════════════════

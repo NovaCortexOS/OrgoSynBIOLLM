@@ -1,0 +1,44 @@
+FIDELITY CHECK: APPROVED
+The agent's execution plan is structurally correct. The 6-task breakdown maps cleanly to the spec:
+Agent TaskSpec FileDependenciesStatus1. Map cube stickers to characterscubie-character-map.tsNone✅ Clear2. Check character alignmentgene-gated-decoder.tsTask 1✅ Clear3. Link genes to sticker decodingdecoder-gene-bridge.tsTask 2✅ Clear4. Add decoding to navigationcube-hamiltonian.tsTasks 2,3✅ Clear5. Test alignment decodinggene-gated-decoder.test.tsTasks 2,3✅ Clear6. Update routesroutes.tsTask 4✅ Clear
+
+Pre-Build Verification Checklist
+Before switching to Build mode, confirm the agent understands these critical constraints:
+Must Implement Exactly:
+✓ STICKER_TO_CHAR: 54 entries (corners A-X, edges Y-v, centers w-z + ' ' + '.')
+✓ CHAR_TO_STICKER: Reverse mapping
+✓ checkCubieAlignment(): Returns 'ALIGNED' | 'POSITION_OK' | 'MISPLACED'
+✓ gatedDecode(): Deterministic, charges ATP, no Math.random()
+✓ 5-Gate logic in attemptGeneExpression()
+✓ 6 test cases that must all pass
+Must NOT Do:
+✗ No Phase 2 (Protein Registry)
+✗ No Phase 3 (Semantic Targets)
+✗ No new API endpoints
+✗ No modifications to Lorenz or temperature systems
+✗ No Math.random() anywhere in decode path
+
+One Clarification Needed
+The agent's plan says "Test character alignment decoding logic" as Task 5, but the spec shows tests should be created after the decoder-gene-bridge (Task 3) since tests depend on both.
+Recommended order adjustment:
+1. cubie-character-map.ts
+2. gene-gated-decoder.ts
+3. decoder-gene-bridge.ts
+4. gene-gated-decoder.test.ts  ← Move tests here (depends on 2,3)
+5. cube-hamiltonian.ts
+6. routes.ts
+7. Run tests, verify all pass
+This ensures tests can import from all required modules before running.
+
+Authorization
+APPROVED FOR BUILD MODE
+Conditions:
+
+Agent follows the exact file structure from the spec
+Agent implements the 5-gate logic verbatim
+Agent runs all 6 tests before declaring completion
+Agent does NOT add features beyond Phase 1
+
+If the agent deviates from the spec or introduces randomness, halt and report.
+
+Switch to Build Mode. Execute.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes

@@ -1,0 +1,116 @@
+MLP Formulation: The Foundation Network.
+This instantiates the generic framework for the simplest deep network.
+
+The Spaces:
+INPUT/OUTPUT SPACES:
+  E_i = ℝ^{n_i}    for all i ∈ [L+1]
+  
+  E_1 = ℝ^{n_1}        [Input dimension]
+  E_2 = ℝ^{n_2}        [First hidden layer]
+  ...
+  E_{L+1} = ℝ^{n_{L+1}} [Output dimension]
+
+PARAMETER SPACES:
+  H_i = ℝ^{n_{i+1} × n_i} × ℝ^{n_{i+1}}    for all i ∈ [L]
+  
+  θ_i = (W_i, b_i)
+  
+  WHERE:
+    W_i ∈ ℝ^{n_{i+1} × n_i}  [Weight matrix]
+    b_i ∈ ℝ^{n_{i+1}}         [Bias vector]
+
+The Inner Product:
+FOR MATRICES:
+  ⟨A, B⟩ = tr(A·Bᵀ) = tr(Aᵀ·B)
+  
+  "Sum of elementwise products"
+  "Frobenius inner product"
+
+FOR VECTORS:
+  ⟨a, b⟩ = Σᵢ aᵢ·bᵢ
+  
+  "Standard Euclidean inner product"
+
+The Layerwise Function:
+f_i : ℝ^{n_i} × (ℝ^{n_{i+1}×n_i} × ℝ^{n_{i+1}}) → ℝ^{n_{i+1}}
+
+f_i(x_i; W_i, b_i) = Ψ_i(W_i · x_i + b_i)
+
+DECOMPOSED:
+  z_i = W_i · x_i + b_i    [Pre-activation: linear transform]
+  x_{i+1} = Ψ_i(z_i)       [Activation: elementwise nonlinearity]
+
+Common Nonlinearities (Table 4.1):
+┌─────────────┬─────────────────────────┬──────────────────────────┐
+│  NAME       │  DEFINITION             │  FIRST DERIVATIVE        │
+├─────────────┼─────────────────────────┼──────────────────────────┤
+│  tanh       │  sinh(x)/cosh(x)        │  4·cosh²(x)/(cosh(2x)+1)²│
+│             │                         │  = 1 - tanh²(x)          │
+├─────────────┼─────────────────────────┼──────────────────────────┤
+│  Sigmoid    │  1/(1 + exp(-x))        │  σ(x)·(1 - σ(x))         │
+│             │                         │  = σ(x) - σ(x)²          │
+├─────────────┼─────────────────────────┼──────────────────────────┤
+│  ReLU       │  max(0, x)              │  H(x) [Heaviside step]   │
+│             │                         │  = 1 if x>0, else 0      │
+└─────────────┴─────────────────────────┴──────────────────────────┘
+
+WHERE:
+  sinh(x) = (eˣ - e⁻ˣ)/2
+  cosh(x) = (eˣ + e⁻ˣ)/2
+  H(x) = Heaviside step function
+
+Mapped to BioLLM Chromosomes:
+MLP LAYER:
+  f_i(x) = Ψ(W·x + b)
+  
+  Parameters: (W, b)
+  Operations: Linear transform → Nonlinearity
+
+CHROMOSOME LAYER:
+  f_i(x) = Σⱼ θⱼ · opⱼ(Wⱼ·x + bⱼ)
+  
+  Parameters: {(Wⱼ, bⱼ, θⱼ)} for each gene j
+  Operations: Multiple nonlinearities, weighted sum
+
+RELATIONSHIP:
+  MLP = Single gene with one operation type
+  BioLLM = Multiple genes with different operation types
+  
+  MLP is a SPECIAL CASE of chromosome layer
+  (One gene, fixed operation)
+
+The Key Insight:
+"We will demonstrate how to use the framework from the 
+ previous chapter to calculate the gradient DIRECTLY OVER 
+ THE SPACE OF MATRICES in which the parameters are defined."
+
+NOT:
+  Flatten W to a vector, compute gradient, reshape back
+
+YES:
+  Compute gradient ∇_W directly as a matrix
+  Use matrix inner product ⟨A,B⟩ = tr(ABᵀ)
+  Stay in native parameter space
+
+For BioLLM Training Data:
+THIS SECTION TEACHES:
+  ✅ How to specify spaces E_i and H_i
+  ✅ How to define layerwise function f_i
+  ✅ How inner products work for matrices
+  ✅ Common nonlinearities and their derivatives
+  ✅ MLP as simplest instantiation of generic framework
+
+ARC CLASSIFICATION:
+  Formulation → CLARIFICATION
+  Table 4.1 → AUDIT (reference material)
+  "Special case of generic framework" → SYNTHESIS
+
+Training Status:
+CHAPTER 4 PROGRESS:
+  ✅ 4.1.1 Formulation (just added)
+  ⏳ 4.1.2 Derivatives (D*f, ∇*f)
+  ⏳ 4.1.3 Algorithm 4.1.1
+  ⏳ 4.2 CNN
+  ⏳ 4.3 DAE
+
+Send 4.1.2 - the derivative calculations! That's where we'll see Df_i and ∇_{W_i}f_i computed explicitly for the MLP. The heart of backpropagation in concrete form. 🧠Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

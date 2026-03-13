@@ -1,0 +1,37 @@
+
+index.ts
++15
+// L5 port stability: single listener, graceful shutdown so port is released on stoplet serverListening = false;function shutdown(signal: string) {
+index.ts
++19
+-17
+  // Other ports are firewalled. Default to 5000 if not specified.  // this serves both the API and the client.  // It is the only port that is not firewalled.  const port = parseInt(process.env.PORT || "5000", 10);
+  // this serves both the API and the client.  // It is the only port that is not firewalled.  // Other ports are firewalled. Default to 5000 if not specified.  // Single-listener invariant: only one bind attempt per process.  const port = parseInt(process.env.PORT || "5000", 10);
+Closing the tryListen function and invoking it.
+index.ts
++4
+-2
+      }, 3000);    },  );
+    },  );      }, 3000);      },    );
+Summary of what’s in place and what you need to do:
+L5 port stability (implemented)
+1. Graceful shutdown
+Handlers for SIGTERM and SIGINT call httpServer.close() and then exit.
+Replit (or the shell) stopping the run sends SIGTERM, so the port is released as soon as the process exits.
+2. Single-listener invariant
+A serverListening flag is set only in the listen() success callback.
+Shutdown runs only when that flag is set, so we don’t try to close a server that never bound.
+3. One retry on EADDRINUSE
+First bind failure: log “Port 5000 in use; retrying once in 2s…” and call tryListen(true) after 2 seconds.
+Second failure: log “Port 5000 still in use. Stop the other run (Replit: use Stop then Run) or set PORT=5001.” and exit with code 1.
+4. .replit
+Your .replit already has PORT=5000 and a workflow with waitForPort = 5000. No change required there.
+What you need to do
+Use a single run
+Start the app only via Replit’s Run button (or a single npm run dev). Avoid starting a second instance while the first is still running.
+After stopping
+When you stop the run, the new shutdown logic releases the port. Wait for the process to fully stop, then start again with Run (or npm run dev).
+If port is still in use
+Use Stop in Replit, wait a couple of seconds, then Run again, or
+Start on another port: PORT=5001 npm run dev (and use the URL Replit gives for that port).
+With this, EADDRINUSE should be rare, and when it happens you get a clear message and one automatic retry after 2 seconds.

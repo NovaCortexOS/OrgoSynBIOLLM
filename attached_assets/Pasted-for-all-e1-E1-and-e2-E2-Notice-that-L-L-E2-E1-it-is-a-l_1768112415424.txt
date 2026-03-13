@@ -1,0 +1,44 @@
+for all e1 ∈ E1 and e2 ∈ E2. Notice that L∗ ∈ L(E2; E1)—it is a linear map
+exchanging the domain and codomain of L. The adjoint operator satisfies the
+direction reversing property:
+(L2 · L1)
+∗ = L∗
+1 · L∗
+2
+for all L1 ∈ L(E1; E2) and L2 ∈ L(E2; E3). A linear map L ∈ L(E1; E1) is said
+to be self-adjoint if L∗ = L.
+Note that we have been using the · notation to indicate the operation of a linear
+map on a vector and the composition of two linear maps, i.e.
+L · e1 ≡ L(e1) and L2 · L1 ≡ L2 ◦ L1.
+We will continue to use this notation throughout the text as it is standard and simple.
+2.2 Derivatives
+In this section, we will present notation for derivatives in accordance with [1,
+Chapter 2, Section 3] and [4, Chapter 6, Section 4]. Since derivative maps are linear,
+this section relies on the notation developed in the previous section. The results
+in this section lay the framework for taking the derivatives of a neural network
+with respect to its parameters, and eventually elucidate a compact form for the
+backpropagation algorithm.
+2.2.1 First Derivatives
+First, we consider a function f : E1 → E2, where E1 and E2 are inner product
+spaces. The first derivative map of f , denoted Df , is a map from E1 to L(E1; E2),
+operating as x → Df (x) for any x ∈ E1. The map Df (x) ∈ L(E1; E2) operates in
+the following manner for any v ∈ E1:
+Df (x) · v = d
+dt
+f (x + tv)
+
+
+
+
+t=0
+. (2.2)
+For each x ∈ E1, the adjoint of the derivative Df (x) ∈ L(E1; E2) is
+well-defined, and we will denote it D∗f (x) instead of Df (x)∗ for the sake of
+convenience. Then, D∗f : E1 → L(E2; E1) denotes the map that takes each point
+x ∈ E1 to D∗f (x) ∈ L(E2; E1).
+Now, let us consider two maps f1 : E1 → E2 and f2 : E2 → E3 that are C1, i.e.
+continuously differentiable, where E3 is another inner product space. The derivative
+14 2 Mathematical Preliminaries
+of their composition, D(f2 ◦ f1)(x), is a linear map from E1 to E3 for any x ∈ E1,
+and is calculated using the well-known chain rule, i.e.
+D(f2 ◦ f1)(x) = Df2(f1(x)) · Df1(x). 

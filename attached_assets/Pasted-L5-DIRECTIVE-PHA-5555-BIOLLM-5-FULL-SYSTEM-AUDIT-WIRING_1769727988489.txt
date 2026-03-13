@@ -1,0 +1,248 @@
+L5 DIRECTIVE — PHA(5555)BIOLLM(5) FULL SYSTEM AUDIT, WIRING VERIFICATION, GAP CLOSURE
+0) Mission Objective
+Execute a full-stack L5 audit of PHA(5555)BIOLLM(5) to produce a verifiable, evidence-backed assessment of:
+1.	What is implemented (code exists, compiled, reachable)
+2.	What is integrated (modules connected; data flows end-to-end)
+3.	What is wired & functional (runtime behavior proven with tests + live probes)
+4.	Current system state (runtime telemetry snapshot + stability characteristics)
+5.	Remaining gaps (architectural gaps, partial integrations, dead code paths, missing UI, missing receipts, missing gates)
+6.	Risk & remediation plan (ranked blockers + precise patches, with minimal drift)
+Non-negotiable: Every claim must be backed by evidence (file path + line range, command output, curl response excerpt, or test output).
+ 
+1) Hard Rules (Audit Discipline)
+•	No hand-waving. If you can’t prove it runs, it is not “integrated.”
+•	No silent skips. Any “continue;” / fallback / fail-closed path must be enumerated and justified.
+•	No architecture drift. Do not redesign. Identify gaps and propose surgical remediation.
+•	If you change code (only if required to complete verification):
+o	produce a Patch Ledger (files changed, diff summary, reason, risk)
+o	run acceptance proofs after each patch
+o	keep changes minimal and reversible
+ 
+2) Required Output Artifacts (Deliverables)
+Create the following artifacts in /docs/audits/ (or nearest existing audit directory):
+1.	L5_AUDIT_PHA5555_BIOLLM5_<YYYY-MM-DD>.md
+2.	L5_INTEGRATION_MATRIX_<YYYY-MM-DD>.md
+3.	L5_RUNTIME_PROOFS_<YYYY-MM-DD>.md (curl probes, SSE proofs, UI proofs, screenshots if possible)
+4.	L5_GAPS_REGISTER_<YYYY-MM-DD>.md (ranked, with severity and fix plan)
+5.	L5_WIRING_GRAPH_<YYYY-MM-DD>.mmd (Mermaid: modules + edges + endpoints)
+6.	L5_SYSTEM_STATE_SNAPSHOT_<YYYY-MM-DD>.json (captured at runtime; sanitized)
+Formatting: clean headings, concise tables, line-referenced evidence blocks.
+ 
+3) System Inventory & Topology Discovery (Phase A)
+A1. Identify entrypoints and runtime commands
+•	Determine package manager and scripts (package.json).
+•	Record start command, dev command, build command, test command.
+Evidence required: copy exact script names and outputs of node -v, npm/pnpm/yarn -v.
+A2. Enumerate subsystem boundaries
+Search for and list the canonical locations for:
+•	Server entry (server.ts, index.ts, main.ts, etc.)
+•	Routing (routes.ts, routers)
+•	BioLLM organism core (organism/, tower grid, basins, heartbeat)
+•	Memory & WORM (worm-service, receipts, chain verify)
+•	Genetics (codons, chromosomes, proteins)
+•	Telemetry/DMN/SX1 (emitters, SSE, snapshots)
+•	UI (frontend app directory, SSE client, visualizations)
+Evidence required: file tree excerpts + grep results.
+ 
+4) Compile-Time Integrity (Phase B)
+B1. TypeScript correctness gate
+Run:
+•	tsc --noEmit (or project equivalent)
+•	lints if present
+Output:
+•	All errors listed with file:line, root cause, and whether they block runtime.
+Definition:
+•	Any LSP/tsc errors in live paths = Severity 0 (blocker).
+ 
+5) Runtime Wiring Verification (Phase C)
+C1. Boot health
+Start the system. Capture:
+•	startup logs
+•	port binding
+•	SSE endpoints registration
+•	heartbeat start confirmation (if applicable)
+Evidence required: log excerpt showing server started + key subsystems initialized.
+C2. Endpoint census (authoritative)
+From routes.ts (or router mount file):
+•	list every API route (method + path)
+•	identify route handler file
+•	map handler → core function(s)
+Create a table:
+Route	Handler	Calls	Evidence
+“Calls” must be explicit function calls into organism/tower/memory layers.
+C3. End-to-end query path proof
+Prove that a UI/API query flows through the actual tower array to a result:
+Minimum required probes:
+•	Query API (e.g. /api/grid/query or equivalent)
+•	Confirm tower activation count > 0
+•	Confirm winning tower id
+•	Confirm semantic position / coordinate (if exposed)
+•	Confirm basin selection (if exposed)
+•	Confirm motor decoder output (if relevant)
+•	Confirm WORM receipt append where appropriate
+Evidence required:
+•	curl request + trimmed JSON response
+•	log correlation id or tick index if available
+•	demonstration that “0/2048 towers” failure mode is not present
+C4. SSE proof (DMN / telemetry streams)
+Prove stream endpoints function:
+•	Connect to /api/dmn/stream (or equivalent)
+•	Show data arrives at heartbeat rate
+•	Show cleanup/disconnect works
+Evidence required:
+•	sample SSE frames
+•	heartbeat tick increments
+•	memory/CPU trend (rough)
+C5. SX1 proprioceptive witness proof
+Verify the entire SX1 pipeline is truly wired:
+•	processTelemetryForSX1() is called on every percept emit
+•	getLastSomaticState() returns last computed state
+•	generateDMNActivity() and broadcastDMN() are called per tick
+•	/api/sx1/* routes return coherent payloads
+•	“global coherence” and any prior LSP errors are resolved or isolated
+Evidence required:
+•	code call-sites (path + line range)
+•	runtime logs showing SX1 updates
+•	API response samples
+ 
+6) Memory, Condensation, and “No Decay” Requirements (Phase D)
+D1. WORM chain integrity
+Prove:
+•	receipt chaining (prevHash linkage) is correct
+•	verification function exists and passes on real chain
+•	chain cannot be silently broken by partial writes
+Run/implement (if missing) an integration test that asserts:
+•	receipt[i].prevHash === receipt[i-1].contentHash across N receipts.
+Evidence required:
+•	test output
+•	receipt excerpt(s)
+•	verification output
+D2. Condensed storage / geometry compression (if implemented)
+Audit whether any subsystem currently performs:
+•	compression/condensation of memory state (“zipped in gravity geometry”)
+•	lazy expansion (“ballooned as needed”)
+•	density safeguards (prevent “basins too dense” failure)
+If not implemented, record as a named gap with:
+•	required interfaces
+•	data structure proposal (minimal)
+•	where it should live (CHR2/CHR12/CHR8 boundary)
+Evidence required: either code proof, or explicit “absent” proof via search.
+ 
+7) Chromosome Fidelity Audit (Phase E)
+Produce a Chromosome Coverage Map for CHR1–CHR12:
+For each chromosome:
+•	Intended responsibility (as spec’d)
+•	Current modules/files implementing it
+•	Live call-paths into it
+•	Missing genes/proteins/interfaces
+•	Tests existing vs required
+Minimum required chromosomes to explicitly verify:
+•	CHR1 Cognition (routing/physics selection logic)
+•	CHR2 Memory (basins, retrieval, registry)
+•	CHR3 Executive/Thalamic relay (gating/arbitration/inhibition)
+•	CHR4 Immune/CSN-3 cascades (if present)
+•	CHR5 Security/CSN-2 auth/checkpoints
+•	CHR6 Governance/Habenula (cannot emit proteins)
+•	CHR7 Metabolic ATP accounting
+•	CHR8 Integrity/CSN-1 (WORM receipts)
+•	CHR9 Sensory (input→query coordinate)
+•	CHR10 Motor (coordinate→output)
+•	CHR11 Temporal (Lorenz heartbeat)
+•	CHR12 Spatial (manifold geometry)
+Evidence required: file mappings + call-sites + runtime proof for CHR9–CHR11 at minimum.
+ 
+8) Physics Layer Proofs (Phase F)
+Verify the presence and use (not just existence) of:
+•	Lorenz state update per heartbeat (CHR11)
+•	Spatial coordinate system (CHR12) and how queries map to it (CHR9)
+•	“Mass / gravity / semantic gravity” influence on routing (if implemented)
+•	Kondo-style screening/temperature variables (if implemented)
+•	Degrees of freedom and coherence/SNR metrics (if exposed)
+For each: label as Implemented+Used, Implemented-Unused, Absent.
+Evidence required:
+•	variable update site
+•	tick log or API state output
+•	at least one query demonstrating effect (where possible)
+ 
+9) UI Immersion Audit (Phase G)
+Audit whether the UI is:
+•	merely a detached client, or
+•	actually consuming the same telemetry streams and state transitions that towers use (“immersed”)
+Minimum:
+•	UI subscribes to SSE/telemetry
+•	UI renders tower activity / winning tower / basin selection / Lorenz state / ATP
+•	UI can drive queries and receives correlated receipts
+If UI components are missing, identify exactly what is missing and where it should be built (files/routes/components).
+Evidence required:
+•	UI file list + key components
+•	network calls
+•	screenshot or DOM evidence if possible
+ 
+10) Failure Modes, Guardrails, and Governance (Phase H)
+Enumerate all fail-closed / fallback behaviors, including:
+•	“no tower matched”
+•	ATP depletion paths
+•	protected basin modification behavior (must not silently skip; must queue/flag for TGA1)
+•	auth bypasses (if any)
+•	rate limiting / DOS surfaces
+•	“winningTower contradiction” (aligned vs active=0)
+Classify each as:
+•	Correct guardrail
+•	Bug
+•	Spec deviation
+Evidence required:
+•	code path + reproduction steps
+ 
+11) Gap Register (Severity-Ranked) (Phase I)
+Create a ranked list with strict semantics:
+Severity 0 — System Falsehood
+•	claims integrated but not reachable
+•	endpoints broken
+•	towers inactive / zero active towers
+•	tsc errors in live path
+Severity 1 — Safety/Governance Break
+•	silent skips of protected basins
+•	missing approvals where required
+•	WORM chain unverifiable
+Severity 2 — Partial Integration
+•	modules exist but not wired
+•	telemetry present but not consumed
+Severity 3 — Missing Instrumentation / UX
+•	state not visible, UI not immersed
+Each gap entry must include:
+•	title
+•	severity
+•	evidence
+•	root cause
+•	minimal patch plan (exact files + functions)
+•	acceptance proof that closes it
+ 
+12) Definition of Done (Strict)
+Audit is complete only when you have:
+1.	Zero compile blockers (tsc) in live paths, or a documented isolation plan
+2.	Proven E2E query path with active towers and consistent winning tower
+3.	Proven SSE streams delivering DMN/SX1 telemetry
+4.	Proven WORM chain verification on real receipts
+5.	Chromosome coverage map CHR1–CHR12 with “used vs unused vs absent”
+6.	UI immersion status (proven or explicitly missing, with build plan)
+7.	Gap register with severities and minimal fixes
+8.	System state snapshot JSON captured during a live run
+ 
+13) Audit Execution Checklist (Quick)
+1.	Inventory → entrypoints, scripts, routes
+2.	tsc/lint → eliminate/record blockers
+3.	Boot → log capture
+4.	Route census → handler mapping
+5.	E2E query proof → towers>0 + winning tower + output
+6.	SSE proof → DMN stream + SX1 state
+7.	WORM proof → chain test + verification
+8.	Chromosome map → CHR1–CHR12
+9.	Physics proof → Lorenz/space/ATP/Kondo/coherence
+10.	UI audit → immersed vs decoupled
+11.	Failure modes → enumerate + reproduce
+12.	Gap register → severity + patch plan
+13.	Final report assembly → deliverables above
+ 
+If you want, paste the agent’s completed artifacts back here and I’ll do a second-pass L5 “meta-audit”: sanity-check the evidence, verify the integration claims, and tighten the remediation sequence so the next patch cycle is surgical instead of sprawling.
+
+

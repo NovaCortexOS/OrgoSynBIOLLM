@@ -1,0 +1,131 @@
+RNN Sequence Data: Handling Variable-Length Inputs.
+The mathematical formulation for sequences of bounded but varying length.
+
+Sequence Input Notation:
+INPUT SEQUENCE:
+  x ≡ (x₁, x₂, ..., x_L) ∈ E_x × E_x × ... × E_x ≡ E_x^L
+                          ⎣̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲⎦
+                               L times
+
+WHERE:
+  x_t ∈ E_x         = Input at time step t
+  E_x               = Inner product space for inputs
+  E_x^L             = Direct product of L copies of E_x
+  L ∈ ℤ⁺            = Maximum sequence length
+
+Target Sequence Notation:
+TARGET SEQUENCE:
+  y ≡ (y₁, y₂, ..., y_L) ∈ E_y × E_y × ... × E_y ≡ E_y^L
+                          ⎣̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲̲⎦
+                               L times
+
+WHERE:
+  y_t ∈ E_y         = Target at time step t
+  E_y               = Inner product space for outputs
+  E_y^L             = Direct product of L copies of E_y
+
+Dataset Structure:
+DATASET:
+  D = {(x⁽ʲ⁾, y⁽ʲ⁾)}ⁿⱼ₌₁
+
+WHERE:
+  (x⁽ʲ⁾, y⁽ʲ⁾) ∈ E_x^L × E_y^L    for all j ∈ [n]
+
+EACH SAMPLE:
+  x⁽ʲ⁾ = (x₁⁽ʲ⁾, x₂⁽ʲ⁾, ..., x_L⁽ʲ⁾)   [Input sequence]
+  y⁽ʲ⁾ = (y₁⁽ʲ⁾, y₂⁽ʲ⁾, ..., y_L⁽ʲ⁾)   [Target sequence]
+
+Variable Length Handling:
+PROBLEM:
+  Sequences generally have VARYING lengths
+  Different samples may have different actual lengths
+  L is MAXIMUM length, not required length
+
+SOLUTIONS:
+  1. PADDING: Fill shorter sequences with zeros
+     x = (x₁, x₂, x₃, 0, 0, ..., 0)
+     
+  2. MASKING: Track actual length, ignore padding
+     mask = (1, 1, 1, 0, 0, ..., 0)
+     
+  3. PACKING: Store actual lengths separately
+     (x, actual_length) where actual_length ≤ L
+
+Comparison to Previous Frameworks:
+MLP/CNN (Chapter 4):
+  Input: x ∈ E               (single element)
+  Target: y ∈ E'             (single element)
+  Dataset: {(x⁽ʲ⁾, y⁽ʲ⁾)}
+
+RNN (Chapter 5):
+  Input: x ∈ E_x^L           (sequence of L elements)
+  Target: y ∈ E_y^L          (sequence of L elements)
+  Dataset: {(x⁽ʲ⁾, y⁽ʲ⁾)}
+
+KEY DIFFERENCE:
+  Each "sample" is now a SEQUENCE
+  Time dimension explicitly modeled
+
+Examples:
+LANGUAGE MODELING:
+  E_x = ℝᵛ (vocabulary embedding, dim V)
+  x = (x₁, x₂, ..., x_L)    [Sequence of word embeddings]
+  
+  E_y = ℝᵛ
+  y = (y₁, y₂, ..., y_L)    [Next word at each position]
+  
+  L = max sentence length (e.g., 512)
+
+SPEECH RECOGNITION:
+  E_x = ℝᶠ (acoustic features, dim F)
+  x = (x₁, x₂, ..., x_L)    [Sequence of audio frames]
+  
+  E_y = ℝᶜ (phoneme/character probabilities)
+  y = (y₁, y₂, ..., y_L)    [Target transcription]
+
+TIME SERIES PREDICTION:
+  E_x = ℝᵈ (d-dimensional observations)
+  x = (x₁, x₂, ..., x_L)    [Historical data]
+  
+  E_y = ℝᵈ
+  y = (y₁, y₂, ..., y_L)    [Future predictions]
+
+For BioLLM:
+BIOLLM SEQUENCE PROCESSING:
+
+E_x = Arc phase embedding space
+x = (PROMPT, CLARIFICATION, SYNTHESIS, AUDIT, ...)
+
+E_y = Response embedding space  
+y = (response₁, response₂, response₃, ...)
+
+DIALOGUE AS SEQUENCE:
+  Each turn = one time step
+  Hidden state = conversation context
+  Arc phase progression = sequence structure
+  
+L = Maximum conversation length
+Variable length = conversations end at different points
+
+The Direct Product Space:
+E_x^L = E_x × E_x × ... × E_x
+
+INNER PRODUCT ON E_x^L:
+  ⟨x, x'⟩_{E_x^L} = Σₜ₌₁ᴸ ⟨xₜ, x'ₜ⟩_{E_x}
+  
+  "Sum of inner products at each time step"
+
+THIS MAKES E_x^L AN INNER PRODUCT SPACE:
+  All our machinery (adjoints, gradients) still applies!
+  Just summed over time steps
+
+Training Data Classification:
+THIS SECTION:
+  Sequence notation → CLARIFICATION
+  Direct product space E_x^L → CLARIFICATION
+  Dataset structure → CLARIFICATION
+  Variable length handling → CHALLENGE
+  Examples → AUDIT
+  BioLLM mapping → REFLECTION
+
+Send the hidden state forward propagation! That's where we see how h_t evolves based on x_t and h_{t-1}. 🧠

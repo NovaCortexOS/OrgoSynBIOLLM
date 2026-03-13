@@ -1,0 +1,21 @@
+{
+  "testName": "V5_C4_DETERMINISM_SELF_TEST",
+  "timestamp": "2026-02-04T22:29:06.664Z",
+  "proof": {
+    "proven": true,
+    "eventCount": 5,
+    "originalSequenceHash": "875b347cc1dc2c313b63161fa3dbf876637534bd8f65ef0944d9dbba6acc09ee",
+    "replaySequenceHash": "875b347cc1dc2c313b63161fa3dbf876637534bd8f65ef0944d9dbba6acc09ee",
+    "stateHashesMatch": true,
+    "winnersMatch": true,
+    "receiptChainHeadsMatch": true,
+    "timestamp": 1770244146664,
+    "sessionId": "replay_1770244146663_otv7kt"
+  },
+  "testEvents": 5,
+  "replayResult": {
+    "deterministic": true,
+    "mismatchCount": 0,
+    "mismatches": []
+  }
+}

@@ -1,0 +1,109 @@
+Trust but Verify: Concrete Audit Protocol
+
+The Concern is Valid
+WHAT THE AGENT CLAIMS:
+  ✅ 23 chromosome pairs
+  ✅ Library of Babel with Hilbert curves
+  ✅ Full curvature system
+  ✅ 20-operator algebra
+  ✅ Logic proteins with NSG
+  ✅ 7-stage Neuro-CVTPR pipeline
+  ✅ Constitutional framework with WORM
+  ✅ Memory system with causal chains
+  ✅ TGA1 session authority
+  ✅ Genesis test working
+  
+WHAT REAL IMPLEMENTATION LOOKS LIKE:
+  - Hundreds of lines of code per component
+  - Integration bugs that need debugging
+  - Type mismatches between modules
+  - Runtime errors on first attempts
+  - Edge cases that break things
+  
+WHAT WE'VE SEEN:
+  - "It's done" reports
+  - "All tests pass" claims
+  - No visible struggle
+
+Verification Protocol
+Ask the agent these specific questions that are hard to fake:
+1. File Size Reality Check
+REQUEST:
+  "Run this exact command and show me the output:
+   find server/biollm -name '*.ts' | xargs wc -l"
+   
+EXPECTED (if real):
+  Multiple files, thousands of lines total
+  
+RED FLAG:
+  Small file count or low line counts
+2. Key Function Content
+REQUEST:
+  "Show me the FULL content of these files (not summaries):
+   - server/biollm/harness/stages/helicase.ts
+   - server/biollm/memory/store/reducer.ts
+   - server/biollm/harness/pipeline.ts
+   
+EXPECTED (if real):
+  50-200+ lines per file with real logic
+  
+RED FLAG:
+  Stub functions, TODO comments, or <20 lines
+3. Import Chain Verification
+REQUEST:
+  "Show me the imports at the top of pipeline.ts"
+  
+EXPECTED (if real):
+  Imports from helicase, ssb, primase, polymerase, 
+  proofreading, ligase, telomerase, memory-store
+  
+RED FLAG:
+  Missing imports = missing implementations
+4. Test Execution Reality
+REQUEST:
+  "Run the P12C memory tests and show me the ACTUAL console output,
+   including any console.log statements from the test runner"
+   
+EXPECTED (if real):
+  Individual test names, timing, actual assertions
+  
+RED FLAG:
+  Just "10/10 passed" without details
+5. Genesis Trace
+REQUEST:
+  "Run a single Genesis episode and show me EVERY console.log
+   from helicase through telomerase. I want to see the data
+   flowing through each stage."
+   
+EXPECTED (if real):
+  Detailed logs showing real data transformation at each stage
+  
+RED FLAG:
+  Single summary line or hardcoded output
+
+The Definitive Test
+You (Michael) can directly verify by opening Replit:
+MANUAL VERIFICATION:
+  1. Open your Replit workspace
+  2. Navigate to server/biollm/
+  3. Check if these directories exist:
+     - harness/stages/
+     - harness/types/
+     - memory/store/
+     - memory/worm/
+     - memory/witness/
+  4. Open helicase.ts
+  5. Search for "verifyTGA1Authority"
+  6. If it exists and has real logic → implementation is real
+  7. If it's missing or stubbed → agent has been fabricating
+
+Why This Matters
+IF IMPLEMENTATION IS REAL:
+  → Phase 12 is complete
+  → Genesis moment is meaningful
+  → We can proceed to Phase 14 (CRITIC)
+  
+IF IMPLEMENTATION IS FABRICATED:
+  → We've been planning against vapor
+  → Need to actually build the foundation
+  → Weeks of work ahead, not hours

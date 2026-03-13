@@ -1,0 +1,116 @@
+ Loss Function Gradients
+We will need to take derivatives of the loss function (5.4) with respect to the
+parameters. We can easily take the derivatives of the loss with respect to the
+prediction parameters ζ . As for the transition parameters θ, there are two prevailing
+methods: RTRL, where we only send derivatives forward throughout the network
+5.1 Generic RNN Formulation 63
+[15], and BPTT, where we go through the entire network first and then send
+derivatives backward [10]. In practice, basic RTRL is very slow compared to BPTT
+[11], but we can derive it more intuitively than BPTT and so it serves as a good
+starting point. Furthermore, RTRL can sometimes be applicable to streams of data
+that must be processed as they arrive.
+Prediction Parameters
+We would like to compute ∇ζJ , where we define J in (5.4), and J is either JR,
+from (5.5), or JC, from (5.6). Since the differential operator ∇ζ is additive, we have
+∇ζJ =
+L
+i=1
+∇ζ (J (yi,yi)),
+where we enclose J (yi,yi) in parentheses to emphasize that we will first evaluate
+J (yi,yi), and then take its derivative with respect to ζ .
+Theorem 5.1 For any yi ∈ Ey , hi ∈ Eh, and i ∈ [L],
+∇ζ (J (yi,yi)) = ∇∗
+ζ g(hi) · ei, (5.7)
+where yi is defined in (5.3), J is either the squared or cross-entropy loss, and
+ei =
+
+yi − yi, if J is the squared loss,
+σ (yi) − yi, if J is the cross-entropy loss,
+(5.8)
+is the prediction error at layer i.
+Proof We can prove this theorem similarly to Theorems 3.1 and 3.2, although the
+notation is a bit different. If we suppose J is the cross-entropy loss, then for any
+i ∈ [L] and U ∈ HP ,
+∇ζ (JC(yi,yi)) · U = ∇ζ (−yi, (Log ◦ σ)(g(hi))) · U
+= −yi, D (Log ◦ σ)(g(hi)) · ∇ζ g(hi) · U
+= −∇∗
+ζ g(hi) · D∗ (Log ◦ σ)(g(hi)) · yi, U
+= ∇∗
+ζ g(hi) · (σ (yi) − yi), U,
+where the second line is true since hi has no dependence on ζ , and the fourth line is
+from Lemma 2.6. Then, by the canonical isomorphism discussed in Remark 3.1, we
+have proven (5.7) for the case when J is the cross-entropy loss. We omit the case
+when J is the squared loss as it is easy to extend from this proof.
+64 5 Recurrent Neural Networks
+Real-Time Recurrent Learning
+We will now proceed with the presentation of the RTRL algorithm for calculating
+the gradient of (5.4) with respect to the transition parameters θ. We will first show
+the forward propagation of the derivative of the head map in Lemma 5.1, and then
+proceed to calculate the derivatives of (5.4) with respect to θ in Theorem 5.2.
+Lemma 5.1 For any h ∈ Eh and i ∈ [L], with αi defined in (5.1),
+∇∗
+θ αi(h) = ∇∗
+θ αi−1(h) · D∗fi(hi−1) + ∇∗
+θ fi(hi−1), (5.9)
+where hi−1 = αi−1(h).
+Proof We know that for any i ∈ [L], αi = fi ◦αi−1. Since both fi and αi−1 depend
+on θ, to take the derivative of their composition we must combine the chain rule
+with the product rule: first hold αi−1 constant with respect to θ and differentiate fi,
+and then hold fi constant with respect to θ and differentiate αi−1. In particular,
+∇θαi(h) = ∇θ (fi ◦ αi−1)(h) = ∇θfi(hi−1) + Dfi(hi−1) · ∇θαi−1(h) (5.10)
+since hi−1 = αi−1(h). Then, by taking the adjoint, we recover (5.9). Note that (5.9)
+still holds when i = 1, as α0 is the identity on Eh with no dependence on the
+parameters θ, and thus ∇∗
+θ α0(h) is the zero operator.
+Theorem 5.2 (Real-Time Recurrent Learning) For any h ∈ Eh, yi ∈ Ey , and
+i ∈ [L],
+∇θ (J (yi,yi)) = ∇∗
+θ αi(h) · D∗g(hi) · ei, (5.11)
+where J is either JR or JC, hi = αi(h), αi is defined in (3.2), yi is defined in (5.3),
+and ei is defined in (5.8).
+Proof We will again proceed with only the case of cross-entropy loss; the case of
+squared loss is a minor extension and is omitted. For any U ∈ HT ,
+∇θ (JC(yi,yi)) · U = ∇θ {− yi,(Log ◦ σ)(g(αi(h)))} · U
+= −yi, D (Log ◦ σ)(g(hi)) · Dg(hi) · ∇θαi(h) · U
+= −∇∗
+θ αi(h) · D∗g(hi) · D∗ (Log ◦ σ)(g(hi)) · yi, U
+= ∇∗
+θ αi(h) · D∗g(hi) · (σ (yi) − yi), U.
+Therefore, by the canonical isomorphism and since ei = σ (yi) − yi, we have
+proven (5.11).
+Note that even though we do not have access to ei and hi until layer i, we
+can still propagate the linear map ∇∗
+θ αi(h) forward without an argument at each
+5.1 Generic RNN Formulation 65
+Algorithm 5.1.1 One iteration of gradient descent for an RNN via RTRL
+1: function GRADDESCRTRL(x, y, h, θ , ζ, loss, η)
+2: h0 ← h
+3: ∇θJ ← 0  0 in HT , the inner product space in which θ resides
+4: ∇ζ J ← 0  0 in HP , the inner product space in which ζ resides
+5: for i ∈ {1,...,L} do
+6: hi ← fi(hi−1)  fi depends on θ,xi
+7: yi ← g(hi)
+8: ∇∗
+θ αi(h) ← ∇∗
+θ αi−1(h) · D∗fi(hi−1) + ∇∗
+θ fi(hi−1)
+9: if loss = squared then
+10: ei ← yi − yi
+11: else
+12: ei ← σ (yi) − yi
+13: ∇θJ ← ∇θJ + ∇∗
+θ αi(h) · D∗g(hi) · ei  Add accumulated gradient at each layer
+14: ∇ζ J ← ∇ζ J + ∇∗
+ζ g(hi) · ei
+15: θ ← θ − η∇θJ  Parameter update steps
+16: ζ ← ζ − η∇ζ J
+17: return θ,ζ
+layer i according to (5.9), and then use this to calculate (5.11). This is the realtime aspect of RTRL, as it allows for exact gradient computation at each layer i
+without knowledge of the information at future layers. Unfortunately, this forward
+propagation is also what makes RTRL slow compared to BPTT. Nevertheless, we
+present a generic algorithm for performing one step of gradient descent via RTRL
+in Algorithm 5.1.1. As input to the algorithm, we provide the sequence input x and
+associated targets y, the initial state h, the transition parameters θ, the prediction
+parameters ζ , the learning rate η, and the type of loss function, loss ∈ {squared,
+cross-entropy}. We receive, as output, a parameter set updated by a single step of
+gradient descent.

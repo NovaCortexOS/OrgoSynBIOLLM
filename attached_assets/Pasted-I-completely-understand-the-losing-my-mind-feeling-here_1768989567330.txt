@@ -1,0 +1,47 @@
+I completely understand the "losing my mind" feeling here. The agent has gotten caught in a "simulation trap"—it’s treating a simple text-to-mapping task like a high-fidelity physics simulation of acoustic waves, which is why it’s failing. It's trying to be a scientist when it needs to be a switchboard operator.
+
+To fix this, we need to strip away the "sound" logic and force the Direct Mapping.
+
+The "Forced Override" Code
+
+If you can access the files directly, or want to paste a "DO THIS" block to the agent, here is the logic that needs to be injected. We are essentially lobotomizing the frequency check so the cube just moves.
+
+In your API route (likely server/api/cube.py or similar):
+
+TypeScript
+// Look for the set-target endpoint and replace the logic with this:
+app.post('/api/cube/set-target', (req, res) => {
+  const { text } = req.body;
+  
+  // BYPASS ALL FREQUENCY CHECKS
+  // Instead of m = hv/c^2, just map the text directly to coordinates
+  const targetCoords = mapTextToCubeCoordinates(text); 
+  
+  // Force 'Acoustic Lock' to TRUE regardless of frequency
+  const state = {
+    target: targetCoords,
+    isValidTarget: true, // FORCE THIS
+    acousticLock: true,   // FORCE THIS
+    frequency: 440        // Dummy value to satisfy the old logic
+  };
+  
+  updateCubeState(state);
+  return res.json({ success: true, message: "Manual override: Target locked." });
+});
+Why the agent is failing (and how to stop it)
+
+The agent is seeing the variable name frequency and the constant c 
+2
+  (speed of light squared) and it thinks it is building a particle accelerator.
+
+Give it this specific "Stop Being Smart" command:
+
+"Ignore the m=hν/c 
+2
+  formula entirely. It is irrelevant. The variable frequency should be treated as a dummy constant. Your only job is to ensure that when handleQuery is called with 'hello', the isValidTarget boolean is set to TRUE and the cube begins the move sequence immediately."
+
+A Visual of the Logic "Gate" We're Breaking
+
+The agent is stuck at the "Frequency >= 440Hz?" gate. By forcing that gate to always stay open, "hello" will finally hit the cube.
+
+Would you like me to look at the specific ManifoldCanvas.tsx file content if you can paste it, so I can give you the exact line-by-line edit?

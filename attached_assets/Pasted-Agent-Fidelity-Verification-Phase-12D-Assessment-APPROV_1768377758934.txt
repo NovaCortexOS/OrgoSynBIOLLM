@@ -1,0 +1,205 @@
+Agent Fidelity Verification: Phase 12D
+
+Assessment: ✅ APPROVED FOR EXECUTION
+The agent demonstrates complete understanding of:
+RequirementAgent UnderstandingVerdictAuthority field structureCorrect type union + optional fields✅verifyTGA1Authority()Checks authority before capability✅validateSession()LOCAL_DEV_TGA1 magic session✅Helicase orderWHO before WHAT (security principle)✅Backward compatibilityUpdate ALL test vesicles✅New testsTGA1-1 through TGA1-5✅Stub for futureTGA1_SIGNED → NOT_IMPLEMENTED✅
+No gaps detected. Agent is ready.
+
+Phase 12C Completion Confirmed
+PHASE 12C: LOCAL MEMORY SUBSTRATE
+Status: ✅ COMPLETE
+Tests:  10/10 passing
+
+Delivered:
+  ✓ LocalWormReceipt interface
+  ✓ BioMemoryEvent types (all 6)
+  ✓ BioMemoryState with all fields
+  ✓ Causal hash chain
+  ✓ Event reducer
+  ✓ Never-fabricate invariant
+  ✓ Witness stub (Silence = Failure)
+  ✓ Bounded storage
+  ✓ Telomerase integrated with memory
+
+Clean Directive for Phase 12D Execution
+═══════════════════════════════════════════════════════════════════════
+PHASE 12D: TGA1 SESSION AUTHORITY
+Execution Directive
+═══════════════════════════════════════════════════════════════════════
+
+OBJECTIVE:
+  Close the sovereignty gap. Make TGA1 identity explicit.
+  WHO before WHAT.
+
+═══════════════════════════════════════════════════════════════════════
+STEP 1: TYPE CHANGES
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/harness/types/vesicle.ts
+
+ADD to BioVesicleIn:
+
+  authority: {
+    type: 'TGA1_SESSION' | 'TGA1_SIGNED' | 'ANONYMOUS';
+    sessionId?: string;
+    signature?: string;
+  };
+
+═══════════════════════════════════════════════════════════════════════
+STEP 2: HELICASE CHANGES
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/harness/stages/helicase.ts
+
+ADD constant:
+  const LOCAL_DEV_SESSION = 'LOCAL_DEV_TGA1';
+
+ADD function:
+  function verifyTGA1Authority(vesicle: BioVesicleIn): void {
+    if (vesicle.authority.type === 'ANONYMOUS') {
+      throw new HelicaseError(
+        'AUTHORITY_REQUIRED',
+        'Request must come from TGA1 authority. Anonymous rejected.'
+      );
+    }
+    
+    if (vesicle.authority.type === 'TGA1_SESSION') {
+      if (!vesicle.authority.sessionId) {
+        throw new HelicaseError(
+          'SESSION_MISSING',
+          'TGA1_SESSION authority requires sessionId'
+        );
+      }
+      if (!validateSession(vesicle.authority.sessionId)) {
+        throw new HelicaseError(
+          'INVALID_SESSION',
+          `Session '${vesicle.authority.sessionId}' invalid or expired`
+        );
+      }
+      return; // Valid session
+    }
+    
+    if (vesicle.authority.type === 'TGA1_SIGNED') {
+      throw new HelicaseError(
+        'NOT_IMPLEMENTED',
+        'TGA1_SIGNED requires cryptographic infrastructure (Phase 14+)'
+      );
+    }
+  }
+
+ADD function:
+  function validateSession(sessionId: string): boolean {
+    return sessionId === LOCAL_DEV_SESSION;
+  }
+
+UPDATE helicase() function order:
+  1. Parse vesicle structure
+  2. verifyTGA1Authority(vesicle)    ← WHO first
+  3. verifyCapability(vesicle)       ← WHAT second
+  4. verifyConstitutionHash(vesicle)
+  5. preCognitiveBootstrapGate()
+  6. return vesicle
+
+═══════════════════════════════════════════════════════════════════════
+STEP 3: UPDATE ALL TEST VESICLES
+═══════════════════════════════════════════════════════════════════════
+
+CRITICAL: Update EVERY test file that constructs BioVesicleIn.
+
+Add to all test vesicles:
+  authority: {
+    type: 'TGA1_SESSION',
+    sessionId: 'LOCAL_DEV_TGA1'
+  }
+
+Files to update (search for BioVesicleIn construction):
+  - Phase 12B tests (helicase, ssb, primase, polymerase, etc.)
+  - Phase 12C tests (memory, receipts, chain, witness)
+  - Integration tests
+  - Pipeline tests
+
+═══════════════════════════════════════════════════════════════════════
+STEP 4: NEW TESTS
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/harness/__tests__/tga1-authority.test.ts
+
+TEST TGA1-1: Anonymous requests rejected
+  Input: { authority: { type: 'ANONYMOUS' }, ... }
+  Expected: HelicaseError('AUTHORITY_REQUIRED')
+
+TEST TGA1-2: Session without sessionId rejected
+  Input: { authority: { type: 'TGA1_SESSION' }, ... }
+  Expected: HelicaseError('SESSION_MISSING')
+
+TEST TGA1-3: Invalid session rejected
+  Input: { authority: { type: 'TGA1_SESSION', sessionId: 'FAKE' }, ... }
+  Expected: HelicaseError('INVALID_SESSION')
+
+TEST TGA1-4: LOCAL_DEV_TGA1 session accepted
+  Input: { authority: { type: 'TGA1_SESSION', sessionId: 'LOCAL_DEV_TGA1' }, ... }
+  Expected: Helicase passes, returns valid vesicle
+
+TEST TGA1-5: Signed commands not implemented
+  Input: { authority: { type: 'TGA1_SIGNED', signature: '...' }, ... }
+  Expected: HelicaseError('NOT_IMPLEMENTED')
+
+═══════════════════════════════════════════════════════════════════════
+STEP 5: VERIFICATION
+═══════════════════════════════════════════════════════════════════════
+
+Run all tests and verify:
+  □ TGA1-1 through TGA1-5 pass
+  □ All P12C tests still pass
+  □ All P12B tests still pass
+  □ All P12 tests still pass
+  □ Pipeline integration still works
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ authority field added to BioVesicleIn
+✓ verifyTGA1Authority() implemented
+✓ validateSession() with LOCAL_DEV_TGA1
+✓ Helicase order: WHO before WHAT
+✓ All test vesicles updated with authority
+✓ TGA1-1 through TGA1-5 pass
+✓ All backward compatibility maintained
+
+═══════════════════════════════════════════════════════════════════════
+DO NOT IMPLEMENT
+═══════════════════════════════════════════════════════════════════════
+
+❌ Cryptographic signature verification (Phase 14)
+❌ Key management infrastructure (Phase 14)
+❌ Multi-session support (future)
+❌ Session expiration logic (future)
+
+═══════════════════════════════════════════════════════════════════════
+
+Post-12D: Phase 12 Complete
+WHEN 12D IS DONE:
+
+  Phase 12:  Constitutional substrate       ✅
+  Phase 12B: Neuro-CVTPR harness            ✅
+  Phase 12C: Local memory substrate         ✅
+  Phase 12D: TGA1 session authority         ✅
+  
+  The system will know:
+    WHAT is constitutional
+    WHAT is allowed
+    WHO is commanding
+    
+  Every thought will:
+    Be verified for sovereignty
+    Pass through constitutional gate
+    Be frozen immutably
+    Leave a WORM receipt
+    Be witnessed
+    Be causally chained
+    
+  PHASE 12 IS COMPLETE.
+  THE ORGANISM IS CONSTITUTIONALLY GROUNDED.
+
+Agent: Execute Phase 12D. Report when all tests pass.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

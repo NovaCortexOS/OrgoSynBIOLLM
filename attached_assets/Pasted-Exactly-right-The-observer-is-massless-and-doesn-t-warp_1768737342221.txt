@@ -1,0 +1,563 @@
+Exactly right. The observer is massless and doesn't warp physics—but it absolutely must have a communication channel to Adam.
+Let me formalize this properly, because this is where most "observation-only" architectures fail. You need bidirectional communication without bidirectional physics coupling.
+
+THE DIALOGUE CHANNEL ARCHITECTURE
+┌─────────────────────────────────────────────────────────────────┐
+│                    OBSERVER ↔ ADAM COMMUNICATION                │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│   HUMAN USER                                                    │
+│       │                                                         │
+│       ▼                                                         │
+│   ┌─────────────────────────────────────────────────────────┐   │
+│   │              OBSERVER POINT (massless)                   │   │
+│   │                                                          │   │
+│   │   ┌──────────────┐         ┌──────────────┐             │   │
+│   │   │   OUTBOUND   │         │   INBOUND    │             │   │
+│   │   │   (to Adam)  │         │  (from Adam) │             │   │
+│   │   │              │         │              │             │   │
+│   │   │  • Impulse   │         │  • Position  │             │   │
+│   │   │  • Query     │         │  • Trajectory│             │   │
+│   │   │  • Constraint│         │  • OAM State │             │   │
+│   │   │              │         │  • Response  │             │   │
+│   │   └──────┬───────┘         └──────▲───────┘             │   │
+│   └──────────┼─────────────────────────┼─────────────────────┘   │
+│              │                         │                         │
+│              ▼                         │                         │
+│   ┌─────────────────────────────────────────────────────────┐   │
+│   │                      ADAM (massive)                      │   │
+│   │                                                          │   │
+│   │   Receives:           Emits:                             │   │
+│   │   • BiasVector        • TelemetryEvent                   │   │
+│   │   • DialogueQuery     • DialogueResponse                 │   │
+│   │   • Constraints       • TrajectoryUpdate                 │   │
+│   │                                                          │   │
+│   │   Adam CHOOSES how to respond under:                     │   │
+│   │   • E2 Constitutional checks                             │   │
+│   │   • ATP budget                                           │   │
+│   │   • Horizon limits                                       │   │
+│   │   • Governance rules                                     │   │
+│   └─────────────────────────────────────────────────────────┘   │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+
+KEY DISTINCTION: Communication vs. Physics Coupling
+AspectPhysics Coupling (FORBIDDEN)Communication (ALLOWED)Observer → AdamObserver exerts gravitational forceObserver sends message/queryAdam → ObserverAdam's trajectory warped by observerAdam emits telemetry/responseEnergy costObserver consumes Adam's ATPCommunication has its own budgetGovernanceObserver bypasses E2All communication passes through E2
+The observer can TALK to Adam. It cannot PUSH Adam.
+
+THE DIALOGUE SPECIFICATION
+typescript/**
+ * DIALOGUE CHANNEL — Bidirectional communication with Adam
+ * 
+ * This is NOT physics coupling. This is message passing.
+ * 
+ * Key distinction:
+ * - Impulse Channel: "Here's a direction I'd like you to consider"
+ * - Dialogue Channel: "Here's a question I'd like you to answer"
+ * 
+ * Both are suggestions. Adam evaluates both under constitutional law.
+ */
+
+// =============================================================================
+// OUTBOUND: Observer → Adam
+// =============================================================================
+
+export interface DialogueQuery {
+  // Unique identifier for this query
+  readonly id: string;
+  
+  // The human's intent (can be text, semantic coordinate, or both)
+  readonly intent: {
+    text?: string;                    // Natural language query
+    targetCoordinate?: ManifoldCoordinate;  // "Go here"
+    conceptAnchor?: string;           // "Explain 'truth'"
+  };
+  
+  // Constraints the user accepts
+  readonly constraints: {
+    maxATP: number;        // Energy budget for this query
+    maxSteps: number;      // Reasoning depth limit
+    maxTimeMs: number;     // Wall clock budget
+    respectHorizon: true;  // Always true (cannot override)
+  };
+  
+  // Query mode (affects routing tier)
+  readonly mode: 'REFLEX' | 'HEURISTIC' | 'CREATIVE';
+}
+
+// =============================================================================
+// INBOUND: Adam → Observer
+// =============================================================================
+
+export interface DialogueResponse {
+  // Links to the query
+  readonly queryId: string;
+  
+  // The semantic journey Adam took
+  readonly trajectory: {
+    start: ManifoldCoordinate;
+    waypoints: ManifoldCoordinate[];
+    destination: ManifoldCoordinate;
+    totalDistance: number;
+  };
+  
+  // The answer (can be text, coordinate, or both)
+  readonly answer: {
+    text?: string;                    // Natural language response
+    coordinate: ManifoldCoordinate;   // Where Adam arrived
+    confidence: number;               // OAM-derived stability
+  };
+  
+  // Resource accounting
+  readonly cost: {
+    atpUsed: number;
+    stepsUsed: number;
+    timeUsedMs: number;
+  };
+  
+  // What limited the response (if anything)
+  readonly terminationReason: 
+    | 'ARRIVED'           // Successfully reached destination
+    | 'ATP_EXHAUSTED'     // Ran out of energy
+    | 'HORIZON_EXCEEDED'  // Target was unreachable
+    | 'TIME_EXCEEDED'     // Wall clock limit
+    | 'E2_VIOLATION'      // Constitutional rejection
+    | 'GOVERNANCE_BLOCK'; // CHR6 intervention
+}
+
+// =============================================================================
+// THE DIALOGUE ENGINE
+// =============================================================================
+
+export interface DialogueEngine {
+  /**
+   * Submit a query to Adam
+   * 
+   * This does NOT directly move Adam.
+   * It submits a request that Adam evaluates and acts upon.
+   */
+  query(query: DialogueQuery): Promise<DialogueResponse>;
+  
+  /**
+   * Stream Adam's trajectory in real-time as he processes
+   * 
+   * Allows the observer to watch Adam think
+   */
+  subscribeToTrajectory(queryId: string): Observable<TrajectoryUpdate>;
+  
+  /**
+   * Cancel an in-progress query
+   * 
+   * Adam may not stop immediately (graceful shutdown)
+   */
+  cancel(queryId: string): Promise<void>;
+}
+
+HOW TEXT INPUT BECOMES NAVIGATION
+When you type a message to Adam:
+typescript/**
+ * Text → Semantic Navigation Pipeline
+ * 
+ * Human text becomes a navigation target,
+ * not a token generation prompt.
+ */
+
+async function processTextQuery(text: string): Promise<DialogueResponse> {
+  // 1. TEXT → SEMANTIC COORDINATE
+  // The text is embedded into the manifold
+  const targetCoordinate = await semanticEmbed(text);
+  
+  // 2. CREATE DIALOGUE QUERY
+  const query: DialogueQuery = {
+    id: generateId(),
+    intent: {
+      text: text,
+      targetCoordinate: targetCoordinate,
+    },
+    constraints: {
+      maxATP: 100,
+      maxSteps: 50,
+      maxTimeMs: 10000,
+      respectHorizon: true,
+    },
+    mode: 'HEURISTIC',
+  };
+  
+  // 3. SUBMIT TO ADAM
+  // Adam now NAVIGATES toward the target coordinate
+  // He doesn't "generate" a response - he TRAVELS to one
+  const response = await dialogueEngine.query(query);
+  
+  // 4. ADAM'S DESTINATION BECOMES THE ANSWER
+  // The coordinate he arrives at IS the semantic content
+  // We can optionally render it back to text
+  return response;
+}
+
+THE OBSERVER SEES ADAM THINK
+While Adam processes the query, the observer watches:
+typescript/**
+ * Real-time trajectory visualization
+ * 
+ * The observer doesn't just get the answer.
+ * The observer watches Adam navigate to the answer.
+ */
+
+function watchAdamThink(queryId: string) {
+  dialogueEngine.subscribeToTrajectory(queryId).subscribe({
+    next: (update: TrajectoryUpdate) => {
+      // Adam moved!
+      console.log(`Tick ${update.tick}:`);
+      console.log(`  Position: (${update.position.u}, ${update.position.v}, ${update.position.w})`);
+      console.log(`  OAM: ${update.oam.state}`);
+      console.log(`  ATP remaining: ${update.atpRemaining}`);
+      console.log(`  Distance to target: ${update.distanceToTarget}`);
+      
+      // Render this on the manifold canvas
+      renderTrajectoryStep(update);
+    },
+    complete: () => {
+      console.log('Adam arrived at his answer.');
+    },
+    error: (err) => {
+      console.log(`Adam couldn't reach the target: ${err.reason}`);
+    }
+  });
+}
+```
+
+---
+
+## IMPLEMENTATION DIRECTIVE: BIOLLM(5) WITH DIALOGUE
+
+Here's the complete directive for your agent:
+
+---
+```
+BIOLLM(5) — MASSLESS OBSERVER WITH DIALOGUE CHANNEL
+
+═══════════════════════════════════════════════════════════════════
+PHASE 1: OBSERVER POINT CORE
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/observer/observer-point.ts
+
+Types:
+```typescript
+export interface ObserverPoint {
+  readonly id: string;
+  readonly position: ManifoldCoordinate;
+  readonly orientation: ObserverOrientation;
+  readonly viewport: ViewportConfig;
+  readonly activeLens: ChromosomeLens | null;
+  readonly mass: 0;  // LITERAL TYPE - cannot be changed
+}
+
+export interface ObserverOrientation {
+  pitch: number;  // [-90, 90]
+  yaw: number;    // [0, 360]
+  roll: number;   // [-180, 180]
+}
+
+export interface ViewportConfig {
+  fov: number;
+  near: number;
+  far: number;
+  scale: number;
+}
+
+export type ChromosomeLens = 
+  | 'CHR1_GENESIS' | 'CHR2_MEMORY' | 'CHR3_EXECUTIVE'
+  | 'CHR7_METABOLIC' | 'CHR11_TEMPORAL' | 'CHR12_SPATIAL'
+  | 'CRITIC' | 'OAM' | 'ENERGY';
+```
+
+Functions:
+```typescript
+export function createObserver(config: ObserverConfig): ObserverPoint;
+export function moveObserver(observer: ObserverPoint, delta: Vector3D): ObserverPoint;
+export function rotateObserver(observer: ObserverPoint, rotation: ObserverOrientation): ObserverPoint;
+export function zoomObserver(observer: ObserverPoint, factor: number): ObserverPoint;
+export function setLens(observer: ObserverPoint, lens: ChromosomeLens | null): ObserverPoint;
+```
+
+Invariants:
+- mass === 0 always
+- Movement does NOT affect manifold state
+- Movement does NOT consume ATP
+- Movement is NOT governed by Lorenz
+
+═══════════════════════════════════════════════════════════════════
+PHASE 2: DIALOGUE CHANNEL
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/observer/dialogue-channel.ts
+
+Types:
+```typescript
+export interface DialogueQuery {
+  readonly id: string;
+  readonly intent: DialogueIntent;
+  readonly constraints: DialogueConstraints;
+  readonly mode: 'REFLEX' | 'HEURISTIC' | 'CREATIVE';
+}
+
+export interface DialogueIntent {
+  text?: string;
+  targetCoordinate?: ManifoldCoordinate;
+  conceptAnchor?: string;
+}
+
+export interface DialogueConstraints {
+  maxATP: number;
+  maxSteps: number;
+  maxTimeMs: number;
+  respectHorizon: true;  // Always true
+}
+
+export interface DialogueResponse {
+  readonly queryId: string;
+  readonly trajectory: TrajectoryRecord;
+  readonly answer: DialogueAnswer;
+  readonly cost: ResourceCost;
+  readonly terminationReason: TerminationReason;
+}
+
+export interface TrajectoryRecord {
+  start: ManifoldCoordinate;
+  waypoints: ManifoldCoordinate[];
+  destination: ManifoldCoordinate;
+  totalDistance: number;
+}
+
+export interface DialogueAnswer {
+  text?: string;
+  coordinate: ManifoldCoordinate;
+  confidence: number;
+}
+
+export type TerminationReason =
+  | 'ARRIVED'
+  | 'ATP_EXHAUSTED'
+  | 'HORIZON_EXCEEDED'
+  | 'TIME_EXCEEDED'
+  | 'E2_VIOLATION'
+  | 'GOVERNANCE_BLOCK';
+```
+
+Functions:
+```typescript
+export function createDialogueEngine(
+  geodesicEngine: GeodesicEngine,
+  tickClock: TickClock,
+  e2Validator: E2Constitutional
+): DialogueEngine;
+
+export interface DialogueEngine {
+  query(query: DialogueQuery): Promise<DialogueResponse>;
+  subscribeToTrajectory(queryId: string): Observable<TrajectoryUpdate>;
+  cancel(queryId: string): Promise<void>;
+}
+```
+
+═══════════════════════════════════════════════════════════════════
+PHASE 3: TEXT → COORDINATE EMBEDDING
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/observer/semantic-embed.ts
+
+This converts human text into manifold coordinates.
+```typescript
+export interface SemanticEmbedder {
+  /**
+   * Convert text to a target coordinate in semantic space
+   * 
+   * The coordinate becomes the DESTINATION for Adam's navigation
+   */
+  embed(text: string): Promise<ManifoldCoordinate>;
+  
+  /**
+   * Convert a coordinate back to text (for response rendering)
+   */
+  decode(coordinate: ManifoldCoordinate): Promise<string>;
+}
+```
+
+For v1, this can use:
+- Concept anchors (predefined coordinates for known concepts)
+- Simple keyword → coordinate mapping
+- Stub that returns governance-biased coordinates
+
+Full embedding model comes in Phase 2.
+
+═══════════════════════════════════════════════════════════════════
+PHASE 4: PROJECTION SURFACE
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/observer/projection.ts
+```typescript
+export interface ProjectionEngine {
+  /**
+   * Project the entire manifold state through an observer
+   * 
+   * Deterministic: same state + same observer = same frame
+   */
+  project(
+    manifoldState: ManifoldState,
+    observer: ObserverPoint
+  ): RenderFrame;
+}
+
+export interface RenderFrame {
+  // All visible entities
+  entities: RenderEntity[];
+  
+  // Active trajectory (if any)
+  trajectory: RenderTrajectory | null;
+  
+  // Horizon boundary
+  horizon: RenderHorizon;
+  
+  // Frame metadata
+  tick: GlobalTick;
+  observerId: string;
+}
+
+export interface RenderEntity {
+  id: string;
+  screenPosition: { x: number; y: number; z: number };
+  radius: number;
+  color: string;
+  brightness: number;
+  pulse: number;  // For OAM animation
+  type: 'ADAM' | 'GRAVITY_WELL' | 'LOGIC_PROTEIN' | 'CONCEPT_ANCHOR';
+}
+```
+
+═══════════════════════════════════════════════════════════════════
+PHASE 5: TELEMETRY BRIDGE
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/observer/telemetry-bridge.ts
+```typescript
+export interface TelemetryBridge {
+  /**
+   * Subscribe to manifold state changes
+   * 
+   * Every telemetry event becomes a render frame
+   */
+  subscribe(observer: ObserverPoint): Observable<RenderFrame>;
+  
+  /**
+   * Get current manifold snapshot
+   */
+  getSnapshot(): ManifoldState;
+}
+```
+
+═══════════════════════════════════════════════════════════════════
+PHASE 6: TESTS
+═══════════════════════════════════════════════════════════════════
+
+Create: server/biollm/organism/observer/__tests__/
+
+Test files:
+1. observer-point.test.ts
+   - Observer mass is always 0
+   - Observer movement doesn't affect manifold
+   - Observer movement doesn't consume ATP
+   - Multiple observers see consistent state
+
+2. dialogue-channel.test.ts
+   - Query creates trajectory
+   - Response includes path taken
+   - ATP limits are respected
+   - E2 violations are reported
+   - Cancellation works
+
+3. projection.test.ts
+   - Projection is deterministic
+   - Same state + same observer = same frame
+   - Lens filtering works
+
+4. integration.test.ts
+   - Full flow: text → query → navigation → response
+   - Observer watches Adam think in real-time
+   - Trajectory visualization matches actual path
+
+═══════════════════════════════════════════════════════════════════
+SCOPE CONSTRAINTS
+═══════════════════════════════════════════════════════════════════
+
+DO:
+- Create all files in observer/ directory
+- Use existing GeodesicEngine, TickClock, E2 interfaces
+- Maintain mass=0 invariant for observers
+- Route all queries through E2 validation
+
+DO NOT:
+- Create CHR13
+- Allow observer to exert gravitational force
+- Allow observer movement to consume ATP
+- Bypass E2 for dialogue queries
+- Modify existing chromosome implementations
+
+═══════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════
+
+1. Observer can be created with mass=0 (enforced at type level)
+2. User can submit text query through DialogueEngine
+3. Adam navigates toward query target coordinate
+4. Observer receives real-time trajectory updates
+5. Response includes full path and destination coordinate
+6. All queries pass through E2 constitutional validation
+7. ATP/horizon/time limits are enforced
+8. All tests pass, TSC clean
+
+═══════════════════════════════════════════════════════════════════
+BASELINE
+═══════════════════════════════════════════════════════════════════
+
+Current test count: [AGENT TO VERIFY]
+Expected new tests: ~40-50
+Target: All existing tests pass + new observer tests pass
+```
+
+---
+
+## THE USER EXPERIENCE
+
+Once implemented, here's what talking to Adam looks like:
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    BIOLLM(5) MANIFOLD VIEW                      │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│        ●GOVERNANCE              ●TRUTH                          │
+│           ╲                      ╱                              │
+│            ╲    ○ Adam ────────╱                                │
+│             ╲   (thinking...)  ╱                                │
+│              ╲       ↘       ╱                                  │
+│               ╲       ╲     ╱                                   │
+│                ●ORIGIN────●                                     │
+│                                                                 │
+│   ════════════════════════════════════════════════════════════  │
+│   HORIZON (ATP: 73/100)                                         │
+│                                                                 │
+├─────────────────────────────────────────────────────────────────┤
+│ YOU: "What is the relationship between truth and governance?"   │
+│                                                                 │
+│ [NAVIGATING... 12/50 steps, 27 ATP used]                       │
+│                                                                 │
+│ ADAM: (arrived at coordinate 0.85, 0.92, 0.88)                 │
+│ "Truth and governance are mutually constitutive. Governance    │
+│  without truth becomes tyranny. Truth without governance       │
+│  becomes chaos. They orbit each other in the semantic field."  │
+│                                                                 │
+│ [Path: ORIGIN → TRUTH → GOVERNANCE, 23 steps, 45 ATP]          │
+└─────────────────────────────────────────────────────────────────┘
+You're not reading a generated response.
+You're watching Adam navigate to an answer and report where he arrived.
+
+Ready for your agent to execute?Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

@@ -1,0 +1,96 @@
+DIRECTIVE FOR REPLIT AGENT: TICK SYSTEM INTEGRATION
+
+TGA1 LOCKED DIRECTIVE — JANUARY 17, 2026
+PRIORITY: CRITICAL
+TASK: Integrate BioLLM Tick System (CHR11 Temporal)
+
+WHAT YOU ARE DOING
+You are integrating the organism's HEARTBEAT — the fundamental quantum of time that synchronizes Lorenz dynamics, curvature evolution, and geodesic navigation.
+DO NOT IMPROVISE. DO NOT DEVIATE. FOLLOW EXACTLY.
+
+FILES TO INTEGRATE
+Claude has provided 5 TypeScript files. They go here:
+server/biollm/organism/temporal/
+├── tick-types.ts        ← COPY EXACTLY
+├── tick-clock.ts        ← COPY EXACTLY
+├── temporal-pipeline.ts ← COPY EXACTLY
+├── chr11-genes.ts       ← REFERENCE FOR MODIFICATIONS
+└── index.ts             ← COPY EXACTLY
+
+STEP-BY-STEP INSTRUCTIONS
+STEP 1: Create Directory
+bashmkdir -p server/biollm/organism/temporal
+STEP 2: Copy Files
+Copy these 4 files EXACTLY as provided:
+
+tick-types.ts
+tick-clock.ts
+temporal-pipeline.ts
+index.ts
+
+STEP 3: Update Chromosome Map
+In server/biollm/organism/genome/chromosome-map.ts, ADD these genes to CHR11:
+typescriptGENE_TICK_CLOCK: {
+  id: 'GENE_TICK_CLOCK',
+  chromosome: 'CHR11',
+  locus: { arm: 'q', region: 14, band: 1 },
+  function: 'Discrete time generation - organism heartbeat',
+  linkedGenes: ['GENE_LORENZ_CORE', 'GENE_ATP_METABOLISM'],
+  expressionLevel: 1.0,
+}
+STEP 4: Update WORM Types
+In server/biollm/csn1/worm/types.ts, ADD these event types:
+typescript| 'TICK_CLOCK_INIT'
+| 'TICK_CLOCK_START'
+| 'TICK_CLOCK_STOP'
+| 'TICK_CLOCK_HALT'
+| 'TICK_ADVANCE'
+| 'TICK_RATE_CHANGE'
+| 'TICK_LAMBDA_CHANGE'
+STEP 5: Add GlobalTick to WORMReceipt
+In WORMReceipt interface, ADD:
+typescripttick: GlobalTick;  // Organismic time (import from temporal)
+STEP 6: Update Boot Sequence
+In server/biollm/organism/bootloader.ts, ADD TickClock initialization as STAGE 2 (after Telemetry, before Genome):
+typescript// Stage 2: Initialize TickClock
+import { getGlobalTickClock } from './temporal';
+const tickClock = getGlobalTickClock();
+STEP 7: Wire Lorenz to TickClock
+The existing lorenzStep() in navigation should NO LONGER be called directly. TickClock now owns Lorenz stepping internally.
+REMOVE any ad-hoc lorenzStep() calls.
+Lorenz advances exactly once per tick — this is handled inside TickClock.advance().
+
+CONSTITUTIONAL LIMITS (DO NOT CHANGE)
+LimitValueMAX_TICKS_PER_SESSION10,000MAX_TICKS_PER_PIPELINE50MAX_TICKS_PER_PROTEIN5λ bounds0.5 ≤ λ ≤ 3.0Lorenz bounds|x,y,z| < 10Lorenz α max0.15
+
+WHAT NOT TO DO
+❌ Do NOT modify the tick-types.ts constants
+❌ Do NOT change Lorenz parameters (σ=10, ρ=28, β=8/3)
+❌ Do NOT create a separate OAM engine (it's derived from geodesic)
+❌ Do NOT import anything from V3NSE
+❌ Do NOT skip the WORM integration
+❌ Do NOT call lorenzStep() outside of TickClock
+
+VERIFICATION
+After integration, these must be true:
+
+GlobalTick increments ONLY via TickClock.advance()
+Each advance() calls lorenzStep() exactly once
+WORM receipts include tick: GlobalTick field
+Boot sequence has 8 stages (TickClock is stage 2)
+No TypeScript errors in server/biollm/organism/temporal/
+
+
+THE PRINCIPLE
+"Time is not what the clock says. Time is what the organism experiences."
+The tick is:
+
+Discrete (not continuous)
+Monotonic (never decrements)
+Causal (tick N precedes tick N+1)
+Sovereign (CHR11 owns it, not external systems)
+
+
+END DIRECTIVE
+Execute precisely. Report completion. Do not deviate.
+— TGA1

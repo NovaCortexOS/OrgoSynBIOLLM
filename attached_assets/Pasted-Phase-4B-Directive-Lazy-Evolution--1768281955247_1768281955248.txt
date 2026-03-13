@@ -1,0 +1,467 @@
+Phase 4B Directive: Lazy Evolution
+═══════════════════════════════════════════════════════════════════════
+PHASE 4B DIRECTIVE: Implement Lazy Evolution
+═══════════════════════════════════════════════════════════════════════
+
+CONTEXT:
+Phase 4A complete: Particles have velocity, spin, charge, uncertainty.
+Phase 4B adds: Time-based evolution (decay + drift) computed lazily.
+
+"Lazy" means: Evolution calculated ON ACCESS, not via background loop.
+When a particle is accessed, compute Δt = now - lastUpdate, then evolve.
+
+DO NOT proceed to Phase 4C-4F without explicit greenlight.
+
+═══════════════════════════════════════════════════════════════════════
+THEORETICAL FOUNDATION
+═══════════════════════════════════════════════════════════════════════
+
+THE MANIFOLD IS NEVER AT REST.
+
+Between queries, particles:
+  - DECAY: Mass and charge dissipate (β parameter)
+  - DRIFT: Position changes based on velocity
+  - MAINTAIN: Velocity stays ≥ v_min (zero-point motion)
+
+This creates a LIVING manifold where:
+  - Unvisited coordinates fade over time
+  - Coordinates drift through semantic space
+  - The "floor" is always vibrating
+
+═══════════════════════════════════════════════════════════════════════
+DECAY EQUATIONS
+═══════════════════════════════════════════════════════════════════════
+
+Given Δt = (now - lastUpdate) in SECONDS:
+
+MASS DECAY:
+  mass_new = mass_old × e^(-β × Δt)
+  
+  WHERE β = decay constant (default 0.001 per second)
+  
+  Example: β = 0.001, Δt = 3600 (1 hour)
+    mass_new = mass_old × e^(-3.6) ≈ mass_old × 0.027
+    After 1 hour of no visits, mass drops to ~3%
+
+CHARGE DECAY:
+  charge_new = charge_old × e^(-β × Δt)
+  
+  Charge fades at same rate as mass.
+  Old successes and failures become less influential.
+
+MASS FLOOR:
+  If mass < MASS_FLOOR (0.01), set mass = MASS_FLOOR
+  Prevents division by zero in v_min calculation.
+  Effectively "dead" but not deleted.
+
+═══════════════════════════════════════════════════════════════════════
+DRIFT EQUATIONS
+═══════════════════════════════════════════════════════════════════════
+
+POSITION UPDATE:
+  u_new = u_old + vu × Δt
+  v_new = v_old + vv × Δt
+
+VELOCITY ADJUSTMENT (after mass decay):
+  v_min_new = √(EPSILON_SEMANTIC / mass_new)
+  
+  Since mass decreased, v_min increased.
+  
+  IF |velocity| < v_min_new:
+    Scale velocity UP to v_min_new (preserve direction)
+    vu_new = vu_old × (v_min_new / |velocity_old|)
+    vv_new = vv_old × (v_min_new / |velocity_old|)
+
+UNCERTAINTY UPDATE:
+  uncertainty_new = √(EPSILON_SEMANTIC / mass_new)
+  
+  Lower mass → higher uncertainty (fuzzier position)
+
+KINETIC ENERGY UPDATE:
+  kineticEnergy = 0.5 × mass × |velocity|²
+
+═══════════════════════════════════════════════════════════════════════
+TASK: Add evolveParticle() Method
+═══════════════════════════════════════════════════════════════════════
+
+FILE TO MODIFY: server/biollm/topology/semantic-mass.ts
+
+Add this method to SemanticMassRegistry class:
+```typescript
+// PHASE 4B CONSTANTS
+const BETA_DECAY = 0.001;    // Decay rate per second
+const MASS_FLOOR = 0.01;     // Minimum mass (prevents div by zero)
+
+/**
+ * Evolve a particle's state based on elapsed time.
+ * Called lazily on any access to the particle.
+ * 
+ * IMPLEMENTS:
+ *   - Mass decay: M × e^(-β×Δt)
+ *   - Charge decay: q × e^(-β×Δt)
+ *   - Position drift: pos += velocity × Δt
+ *   - Velocity floor enforcement
+ *   - Uncertainty update
+ */
+evolveParticle(entry: MassEntry, now: number = Date.now()): MassEntry {
+  const Δt = (now - entry.lastUpdated) / 1000;  // Convert to seconds
+  
+  // Skip if no time has passed
+  if (Δt <= 0) return entry;
+  
+  // === DECAY ===
+  const decayFactor = Math.exp(-BETA_DECAY * Δt);
+  
+  // Mass decay with floor
+  let newMass = entry.mass * decayFactor;
+  if (newMass < MASS_FLOOR) newMass = MASS_FLOOR;
+  
+  // Charge decay (can go to zero)
+  const newCharge = entry.charge * decayFactor;
+  
+  // === DRIFT ===
+  const newU = entry.coordinates.u + entry.velocity.vu * Δt;
+  const newV = entry.coordinates.v + entry.velocity.vv * Δt;
+  
+  // === VELOCITY FLOOR ENFORCEMENT ===
+  const v_min_new = computeVMin(newMass);
+  const currentSpeed = Math.sqrt(
+    entry.velocity.vu ** 2 + entry.velocity.vv ** 2
+  );
+  
+  let newVu = entry.velocity.vu;
+  let newVv = entry.velocity.vv;
+  
+  if (currentSpeed < v_min_new && currentSpeed > 0) {
+    // Scale velocity UP to meet new floor (preserve direction)
+    const scale = v_min_new / currentSpeed;
+    newVu = entry.velocity.vu * scale;
+    newVv = entry.velocity.vv * scale;
+  }
+  
+  // === UNCERTAINTY UPDATE ===
+  const newUncertainty = Math.sqrt(EPSILON_SEMANTIC / newMass);
+  
+  // === KINETIC ENERGY UPDATE ===
+  const newSpeed = Math.sqrt(newVu ** 2 + newVv ** 2);
+  const newKE = 0.5 * newMass * newSpeed ** 2;
+  
+  // === UPDATE ENTRY ===
+  entry.mass = newMass;
+  entry.charge = newCharge;
+  entry.coordinates.u = newU;
+  entry.coordinates.v = newV;
+  entry.velocity.vu = newVu;
+  entry.velocity.vv = newVv;
+  entry.uncertainty.du = newUncertainty;
+  entry.uncertainty.dv = newUncertainty;
+  entry.kineticEnergy = newKE;
+  entry.lastUpdated = now;
+  
+  // Recompute avgCritic-dependent fields if needed
+  // (visitCount and connections unchanged by evolution)
+  
+  return entry;
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+TASK: Integrate Evolution into Access Methods
+═══════════════════════════════════════════════════════════════════════
+
+Modify getMass() to evolve before returning:
+```typescript
+getMass(address: string): MassEntry | undefined {
+  const entry = this.masses.get(address);
+  if (entry) {
+    // Evolve particle before returning
+    this.evolveParticle(entry);
+  }
+  return entry;
+}
+```
+
+Modify getMassesInRadius() to evolve all returned entries:
+```typescript
+getMassesInRadius(u: number, v: number, radius: number): MassEntry[] {
+  const now = Date.now();
+  return this.getAllMasses()
+    .map(entry => this.evolveParticle(entry, now))  // Evolve each
+    .filter(entry => {
+      const du = entry.coordinates.u - u;
+      const dv = entry.coordinates.v - v;
+      const distance = Math.sqrt(du * du + dv * dv);
+      return distance <= radius;
+    });
+}
+```
+
+Modify getAllMasses() to evolve all:
+```typescript
+getAllMasses(): MassEntry[] {
+  const now = Date.now();
+  return Array.from(this.masses.values())
+    .map(entry => this.evolveParticle(entry, now));
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+TASK: Add API Endpoint for Manual Evolution
+═══════════════════════════════════════════════════════════════════════
+
+FILE TO MODIFY: server/routes.ts
+
+Add endpoint for testing/debugging evolution:
+```typescript
+// PHASE 4B: Manually trigger evolution and report results
+app.post('/api/biollm/particle/evolve', async (req, res) => {
+  try {
+    const { address, simulatedSeconds } = req.body;
+    const { semanticMassRegistry } = await import('./biollm/topology/semantic-mass');
+    
+    if (address) {
+      // Evolve specific particle
+      const entry = semanticMassRegistry.getMass(address);
+      if (!entry) {
+        return res.status(404).json({ error: 'Particle not found' });
+      }
+      
+      // If simulatedSeconds provided, simulate time passage
+      if (simulatedSeconds) {
+        const futureTime = Date.now() + (simulatedSeconds * 1000);
+        semanticMassRegistry.evolveParticle(entry, futureTime);
+      }
+      
+      return res.json({
+        address: entry.address,
+        mass: entry.mass.toFixed(6),
+        charge: entry.charge.toFixed(6),
+        coordinates: {
+          u: entry.coordinates.u.toFixed(4),
+          v: entry.coordinates.v.toFixed(4)
+        },
+        velocity: {
+          vu: entry.velocity.vu.toFixed(6),
+          vv: entry.velocity.vv.toFixed(6),
+          magnitude: Math.sqrt(entry.velocity.vu**2 + entry.velocity.vv**2).toFixed(6)
+        },
+        v_min: computeVMin(entry.mass).toFixed(6),
+        uncertainty: entry.uncertainty.du.toFixed(6),
+        kineticEnergy: entry.kineticEnergy.toFixed(6)
+      });
+    } else {
+      // Evolve all particles
+      const all = semanticMassRegistry.getAllMasses();
+      const totalKE = all.reduce((sum, e) => sum + e.kineticEnergy, 0);
+      const avgKE = all.length > 0 ? totalKE / all.length : 0;
+      
+      return res.json({
+        particlesEvolved: all.length,
+        totalKineticEnergy: totalKE.toFixed(6),
+        averageKineticEnergy: avgKE.toFixed(6),
+        temperature: avgKE.toFixed(6)  // Temperature = avg KE
+      });
+    }
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+```
+
+═══════════════════════════════════════════════════════════════════════
+VERIFICATION TESTS
+═══════════════════════════════════════════════════════════════════════
+
+TEST 1: Mass decays over simulated time
+```bash
+# Create particle
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"decay-test","u":5.0,"v":5.0,"criticScore":0.9}'
+
+# Record initial mass
+# Expected: mass ≈ 0.9
+
+# Simulate 1 hour (3600 seconds)
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"decay-test","simulatedSeconds":3600}'
+
+# Check: mass should be ≈ 0.9 × e^(-0.001 × 3600) ≈ 0.024
+```
+PASS IF: mass decreased significantly (to ~3% of original)
+
+TEST 2: Position drifts over time
+```bash
+# Create particle at known position
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"drift-test","u":1.0,"v":1.0,"criticScore":0.8}'
+
+# Record initial position and velocity
+
+# Simulate 10 seconds
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"drift-test","simulatedSeconds":10}'
+
+# Check: position changed by velocity × 10
+```
+PASS IF: coordinates ≠ (1.0, 1.0), moved in velocity direction
+
+TEST 3: Velocity floor enforced after mass decay
+```bash
+# Create high-mass particle (low v_min)
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"vfloor-test","u":2.0,"v":2.0,"criticScore":0.95}'
+
+# Visit many times to build mass
+for i in {1..10}; do
+  curl -X POST http://localhost:5000/api/biollm/mass/record \
+    -H "Content-Type: application/json" \
+    -d '{"address":"vfloor-test","u":2.0,"v":2.0,"criticScore":0.9}'
+done
+
+# Record mass and velocity magnitude
+
+# Simulate heavy decay (1 week = 604800 seconds)
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"vfloor-test","simulatedSeconds":604800}'
+
+# Mass should be at floor (0.01)
+# Velocity should have INCREASED to meet new v_min
+```
+PASS IF: 
+  - mass = MASS_FLOOR (0.01)
+  - velocity magnitude = v_min for that mass
+  - velocity magnitude > initial velocity magnitude
+
+TEST 4: Charge decays
+```bash
+# Create particle with charge
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"charge-decay","u":3.0,"v":3.0,"criticScore":5.0}'
+
+# Initial charge = 5.0
+
+# Simulate 1 hour
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"charge-decay","simulatedSeconds":3600}'
+
+# Charge should be ≈ 5.0 × e^(-3.6) ≈ 0.14
+```
+PASS IF: charge decreased proportionally to mass
+
+TEST 5: Temperature computed from average KE
+```bash
+# Create several particles
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"temp-1","u":1.0,"v":1.0,"criticScore":0.5}'
+
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"temp-2","u":2.0,"v":2.0,"criticScore":0.7}'
+
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"temp-3","u":3.0,"v":3.0,"criticScore":0.9}'
+
+# Get temperature
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+PASS IF: Response includes temperature = averageKineticEnergy
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ evolveParticle() method implemented
+✓ Mass decays with e^(-β×Δt)
+✓ Charge decays with e^(-β×Δt)
+✓ Position drifts: pos += velocity × Δt
+✓ Velocity scaled UP when mass decays (v_min increases)
+✓ Velocity never drops below v_min
+✓ Mass never drops below MASS_FLOOR
+✓ Uncertainty updates with mass
+✓ KE updates with mass and velocity
+✓ getMass(), getAllMasses(), getMassesInRadius() all evolve on access
+✓ API endpoint for manual evolution testing
+✓ All 5 tests pass
+
+═══════════════════════════════════════════════════════════════════════
+FAILURE RECOVERY
+═══════════════════════════════════════════════════════════════════════
+
+IF mass goes to zero or negative:
+  - Check MASS_FLOOR enforcement
+  - STOP and document
+
+IF velocity drops below v_min:
+  - Check velocity scaling logic
+  - STOP and document
+
+IF position doesn't change:
+  - Check drift calculation
+  - Verify Δt is computed correctly (milliseconds → seconds)
+  - STOP and document
+
+IF compile errors:
+  - Revert: git checkout server/biollm/topology/semantic-mass.ts
+  - STOP and document
+
+═══════════════════════════════════════════════════════════════════════
+BOUNDARIES
+═══════════════════════════════════════════════════════════════════════
+
+DO:
+  ✓ Implement evolveParticle() method
+  ✓ Integrate into getMass(), getAllMasses(), getMassesInRadius()
+  ✓ Add /api/biollm/particle/evolve endpoint
+  ✓ Run all 5 verification tests
+  ✓ Document results
+
+DO NOT:
+  ✗ Modify geodesic-navigator.ts (Phase 4C+)
+  ✗ Implement E-field (Phase 4C)
+  ✗ Implement exclusion (Phase 4D)
+  ✗ Create lorenz-state.ts (Phase 4E)
+  ✗ Add background intervals or timers
+  ✗ Use Math.random()
+
+═══════════════════════════════════════════════════════════════════════
+DELIVERABLE
+═══════════════════════════════════════════════════════════════════════
+
+When complete, report:
+
+1. Code changes made (summary)
+2. Test results (all 5 tests with actual values)
+3. Sample particle before/after evolution
+4. Confirmation: Velocity floor maintained
+5. Confirmation: No background loops (lazy only)
+
+Then STOP and await greenlight for Phase 4C.
+
+═══════════════════════════════════════════════════════════════════════
+
+What Phase 4B Enables
+BEFORE 4B (Phase 4A):
+  Particles have velocity, spin, charge
+  But they're FROZEN until visited
+  No decay, no drift, no living manifold
+
+AFTER 4B:
+  Particles EVOLVE on every access
+  Mass fades (β decay) — forgetting
+  Position drifts — semantic wandering
+  Velocity adjusts — uncertainty principle
+  
+  THE MANIFOLD BREATHES.
+Execute when ready.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

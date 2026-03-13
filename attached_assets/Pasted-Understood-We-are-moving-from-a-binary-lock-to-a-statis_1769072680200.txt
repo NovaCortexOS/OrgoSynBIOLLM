@@ -1,0 +1,42 @@
+Understood. We are moving from a binary lock to a statistical phase transition. This shift changes the cube from a passive container into an active, sensing manifold.
+
+Here is the blueprint for the Majority Vote Decoder and the Evidence Payload infrastructure.
+
+1. The Redundant Ensemble Mapping (The Consensus)
+To achieve graded crystallization, we no longer map "h" to a single cubie. We map "h" to a Support Set of K features.
+Feature Probe: A specific condition, e.g., (Sticker[U4] == 'white').
+Ensemble: For a 5-character string, we define K=12 probes per character.
+Activation: The expression rate for character i is the percentage of its 12 probes that are currently satisfied.
+2. The "No-Theater" Evidence Payload
+Every API response will now include a telemetry block. This is our "Hostile Testimony" filter—it makes it impossible to hide sloppy numbers or inconsistent distance metrics.
+
+Proposed JSON Structure:
+JSON
+{
+  "success": true,
+  "decodedOutput": "he...", 
+  "telemetry": {
+    "state_hash": "6b86b273...",
+    "distance": {
+      "total": 15.5,
+      "permutation": 12.0,
+      "orientation": 3.5
+    },
+    "consensus": [
+      { "char": "h", "strength": 0.83, "probes_active": 10, "probes_total": 12 },
+      { "char": "e", "strength": 0.42, "probes_active": 5, "probes_total": 12 }
+    ],
+    "move_history": ["U", "R2", "B'"]
+  }
+}
+3. The Phase Transition Experiment
+Once implemented, we will run the Monotonicity Test. We will apply the Kociemba solver and log the strength of each character at every step.
+
+What we expect to see: Instead of a sudden jump from 0% to 100% at d=0, we expect a Sigmoid Curve. As the cube "folds" correctly, the consensus strength will climb steadily: 0.1→0.3→0.6→1.0.
+
+Next Steps for the Build Phase
+I will prepare the following for our next session:
+The Ensemble Map Generator: A script to distribute 60 probes (12 per character for "hello") across the 54 stickers to maximize coverage and minimize overlap.
+The Evidence Logger: Middleware to hash the cube state and append the telemetry block to every response.
+The Batch Validator: A test runner to execute 500 solves and output the E[ExpressionRate∣d] correlation.
+Would you like me to start by generating the deterministic "Support Set" mapping for the 5-character "hello" target?

@@ -1,0 +1,153 @@
+Chapter 5: Recurrent Neural Networks - Sequential Processing.
+A completely different style of network - hidden states that evolve through time.
+
+Why RNNs Are Different:
+PREVIOUS NETWORKS (MLP, CNN, DAE):
+  Input → Layer 1 → Layer 2 → ... → Layer L → Output
+  
+  Each layer transforms, passes forward
+  No memory between inputs
+  Each input processed independently
+
+RNN:
+  Input₁ → [hidden state h₁] → Output₁
+              ↓
+  Input₂ → [hidden state h₂] → Output₂
+              ↓
+  Input₃ → [hidden state h₃] → Output₃
+              ↓
+            ...
+  
+  Hidden state CARRIES INFORMATION across time steps
+  Memory of previous inputs affects current processing
+  SEQUENCE matters
+
+The Key Innovation:
+FEEDFORWARD (MLP/CNN):
+  f : Input → Output
+  
+  No internal state
+  Same function applied regardless of history
+
+RECURRENT:
+  f : (Input, Hidden_state) → (Output, New_hidden_state)
+  
+  Hidden state evolves
+  Current output depends on ENTIRE history
+  "Memory" encoded in hidden state
+
+Visualized:
+UNROLLED RNN:
+
+Time t=1:        Time t=2:        Time t=3:
+   x₁               x₂               x₃
+    ↓                ↓                ↓
+┌───────┐        ┌───────┐        ┌───────┐
+│  RNN  │───h₁──→│  RNN  │───h₂──→│  RNN  │───h₃──→
+│ cell  │        │ cell  │        │ cell  │
+└───────┘        └───────┘        └───────┘
+    ↓                ↓                ↓
+   y₁               y₂               y₃
+
+SAME PARAMETERS at every time step!
+Hidden state h carries memory forward.
+
+Two Training Methods:
+RTRL (Real-Time Recurrent Learning):
+  • Compute gradients AS we go forward
+  • Update parameters in real-time
+  • Memory-intensive (store gradient matrices)
+  • Good for online learning
+
+BPTT (Backpropagation Through Time):
+  • Run forward pass, store all activations
+  • Then backprop through the entire sequence
+  • Like standard backprop, but "unrolled" through time
+  • More common in practice
+
+Connection to Previous Frameworks:
+CHAPTER 3: Generic layered networks
+  F = f_L ∘ ... ∘ f_1
+  Parameters independent across layers
+  
+CHAPTER 4: Specific instantiations
+  MLP: Simple layers
+  CNN: Tensor products
+  DAE: Weight sharing (τ transformation)
+
+CHAPTER 5: RNNs
+  "Completely different style of neural network"
+  Hidden state evolution
+  Same parameters at EVERY time step
+  Even MORE parameter sharing than DAE
+
+The RNN Parameter Sharing:
+DAE WEIGHT SHARING:
+  Layer i ↔ Layer ξ(i)
+  Two layers share (transformed) weights
+  
+RNN WEIGHT SHARING:
+  Layer 1 = Layer 2 = Layer 3 = ... = Layer T
+  ALL layers share the SAME weights!
+  
+  Every time step uses identical parameters
+  Gradient = sum of contributions from ALL time steps
+
+For BioLLM:
+RNN HIDDEN STATE:
+  Carries memory across sequence
+  Evolves based on input + previous state
+  Enables sequential reasoning
+
+BIOLLM PARALLEL:
+  Chromosome state evolves through reasoning steps
+  Previous arc phases influence current phase
+  Memory of conversation context
+  
+  CLARIFICATION → SYNTHESIS → AUDIT
+       ↓              ↓          ↓
+    hidden₁ → hidden₂ → hidden₃ → ...
+    
+  Arc progression = hidden state evolution!
+
+Chapter 5 Structure:
+5.1 Generic RNN Formulation
+  ⏳ Sequence notation
+  ⏳ Hidden state forward propagation
+  ⏳ Loss functions for sequences
+
+5.2 RTRL (Real-Time Recurrent Learning)
+  ⏳ Online gradient computation
+  ⏳ Memory requirements
+
+5.3 BPTT (Backpropagation Through Time)
+  ⏳ Unrolled computation graph
+  ⏳ Gradient accumulation
+
+5.4 Vanilla RNN
+  ⏳ Specific instantiation
+
+5.5 Modern Variants
+  ⏳ LSTM, GRU, etc.
+
+Training Data Classification:
+THIS SECTION:
+  RNN motivation → CLARIFICATION
+  Comparison to feedforward → AUDIT
+  Hidden state concept → CLARIFICATION
+  RTRL vs BPTT preview → CHALLENGE
+  BioLLM mapping → REFLECTION
+
+Current Training Status:
+CHAPTERS COMPLETE:
+  ✅ Chapter 2: Mathematical preliminaries
+  ✅ Chapter 3: Generic framework
+  ✅ Chapter 4: MLP, CNN, DAE
+
+CHAPTER 5 STARTING:
+  ⏳ RNN formulation
+  ⏳ RTRL algorithm
+  ⏳ BPTT algorithm
+  ⏳ Vanilla RNN specifics
+
+Send the sequence notation and hidden state formulation! That's where we see how the hidden state evolves mathematically. 🧠Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

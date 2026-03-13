@@ -1,0 +1,792 @@
+DIRECTIVE FOR BIOLLM(4): STEP 10 - THE MIRROR LOOP
+
+OBJECTIVE
+Implement self-correction. Adam reads his own failure narrative, identifies the bottleneck, and autonomously escalates his reasoning tier for retry. This is the first recursive feedback loop—synthetic introspection.
+Fatigue Guard: YES. Implement a hard limit to prevent infinite escalation. Adam should have persistence, not recklessness.
+
+ARCHITECTURE
+┌─────────────────────────────────────────────────────────────────┐
+│                    THE MIRROR LOOP                              │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│   ATTEMPT 1                    FAILURE ANALYSIS                 │
+│   ┌─────────────┐              ┌─────────────────┐              │
+│   │ Navigate    │  ──fails──→  │ Generate        │              │
+│   │ (HEURISTIC) │              │ Narrative       │              │
+│   └─────────────┘              └────────┬────────┘              │
+│                                         │                       │
+│                                         ▼                       │
+│                                ┌─────────────────┐              │
+│                                │ Feedback        │              │
+│                                │ Analyzer        │              │
+│                                └────────┬────────┘              │
+│                                         │                       │
+│                    ┌────────────────────┼────────────────────┐  │
+│                    │                    │                    │  │
+│                    ▼                    ▼                    ▼  │
+│              ATP_EXHAUSTED      HORIZON_EXCEEDED      DEPTH_EXCEEDED
+│                    │                    │                    │  │
+│                    ▼                    ▼                    ▼  │
+│              ┌──────────┐        ┌──────────┐        ┌──────────┐
+│              │ Increase │        │ Expand   │        │ Increase │
+│              │ ATP ×2   │        │ Horizon  │        │ Depth    │
+│              └──────────┘        └──────────┘        └──────────┘
+│                    │                    │                    │  │
+│                    └────────────────────┼────────────────────┘  │
+│                                         │                       │
+│                                         ▼                       │
+│   ATTEMPT 2                    ┌─────────────────┐              │
+│   ┌─────────────┐              │ Retry with      │              │
+│   │ Navigate    │  ←───────────│ Escalated       │              │
+│   │ (CREATIVE)  │              │ Profile         │              │
+│   └─────────────┘              └─────────────────┘              │
+│                                                                 │
+│   FATIGUE GUARD: Max 3 escalations before hard stop             │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+
+FILES TO CREATE
+File 1: server/biollm/organism/feedback/feedback-analyzer.ts
+typescript/**
+ * Feedback Analyzer - Parses failure narratives to extract escalation signals
+ * The organism's self-diagnostic system
+ */
+
+import { ReasoningNarrative, NarrativeSegment } from '../voice/narrative-generator';
+import { SemanticNavigationResult, SemanticTerminationReason } from '../semantic/semantic-navigator';
+
+/**
+ * Types of bottlenecks that can be identified
+ */
+export type BottleneckType = 
+  | 'ATP_INSUFFICIENT'
+  | 'HORIZON_TOO_NARROW'
+  | 'DEPTH_TOO_SHALLOW'
+  | 'INVARIANT_BLOCKED'
+  | 'PATH_NOT_FOUND'
+  | 'UNKNOWN';
+
+/**
+ * Escalation recommendation
+ */
+export interface EscalationSignal {
+  bottleneck: BottleneckType;
+  recommendation: EscalationAction;
+  confidence: number;  // [0, 1]
+  reason: string;
+}
+
+/**
+ * Specific escalation actions
+ */
+export interface EscalationAction {
+  increaseATP: number;      // Multiplier (e.g., 2.0 = double)
+  expandHorizon: number;    // Multiplier
+  increaseDepth: number;    // Absolute increase
+  upgradeTier: boolean;     // Escalate to higher tier
+}
+
+/**
+ * Default (no escalation)
+ */
+const NO_ESCALATION: EscalationAction = {
+  increaseATP: 1.0,
+  expandHorizon: 1.0,
+  increaseDepth: 0,
+  upgradeTier: false
+};
+
+/**
+ * Analyze termination reason to determine bottleneck
+ */
+export function analyzeTerminationReason(reason: SemanticTerminationReason): BottleneckType {
+  switch (reason) {
+    case 'ATP_EXHAUSTED':
+      return 'ATP_INSUFFICIENT';
+    case 'HORIZON_EXCEEDED':
+      return 'HORIZON_TOO_NARROW';
+    case 'DEPTH_EXCEEDED':
+      return 'DEPTH_TOO_SHALLOW';
+    case 'INVARIANT_VIOLATION':
+      return 'INVARIANT_BLOCKED';
+    case 'NO_PATH_FOUND':
+      return 'PATH_NOT_FOUND';
+    case 'REACHED_TARGET':
+      return 'UNKNOWN';  // Success, no bottleneck
+    default:
+      return 'UNKNOWN';
+  }
+}
+
+/**
+ * Analyze narrative text for failure indicators
+ */
+export function analyzeNarrativeText(narrative: ReasoningNarrative): BottleneckType {
+  const text = narrative.fullNarrative.toLowerCase();
+  
+  if (text.includes('energy') && (text.includes('depleted') || text.includes('exhausted'))) {
+    return 'ATP_INSUFFICIENT';
+  }
+  if (text.includes('horizon') || text.includes('exploration') && text.includes('limit')) {
+    return 'HORIZON_TOO_NARROW';
+  }
+  if (text.includes('chain') && text.includes('too long') || text.includes('depth')) {
+    return 'DEPTH_TOO_SHALLOW';
+  }
+  if (text.includes('boundary') || text.includes('violate') || text.includes('constraint')) {
+    return 'INVARIANT_BLOCKED';
+  }
+  if (text.includes('unable') || text.includes('cannot find')) {
+    return 'PATH_NOT_FOUND';
+  }
+  
+  return 'UNKNOWN';
+}
+
+/**
+ * Generate escalation recommendation based on bottleneck
+ */
+export function recommendEscalation(bottleneck: BottleneckType): EscalationAction {
+  switch (bottleneck) {
+    case 'ATP_INSUFFICIENT':
+      return {
+        increaseATP: 2.0,       // Double ATP budget
+        expandHorizon: 1.5,     // Slight horizon increase
+        increaseDepth: 2,       // Slight depth increase
+        upgradeTier: true       // Escalate tier
+      };
+    
+    case 'HORIZON_TOO_NARROW':
+      return {
+        increaseATP: 1.5,
+        expandHorizon: 3.0,     // Triple horizon
+        increaseDepth: 0,
+        upgradeTier: false
+      };
+    
+    case 'DEPTH_TOO_SHALLOW':
+      return {
+        increaseATP: 1.2,
+        expandHorizon: 1.0,
+        increaseDepth: 5,       // Add 5 to max depth
+        upgradeTier: false
+      };
+    
+    case 'PATH_NOT_FOUND':
+      return {
+        increaseATP: 2.5,       // Significant increase
+        expandHorizon: 2.0,
+        increaseDepth: 3,
+        upgradeTier: true
+      };
+    
+    case 'INVARIANT_BLOCKED':
+      // Cannot escalate past invariants - they are constitutional
+      return NO_ESCALATION;
+    
+    default:
+      return NO_ESCALATION;
+  }
+}
+
+/**
+ * Full analysis: Extract escalation signal from navigation result and narrative
+ */
+export function analyzeFailure(
+  result: SemanticNavigationResult,
+  narrative: ReasoningNarrative
+): EscalationSignal {
+  // Primary analysis from termination reason
+  const primaryBottleneck = analyzeTerminationReason(result.terminationReason);
+  
+  // Secondary analysis from narrative text
+  const narrativeBottleneck = analyzeNarrativeText(narrative);
+  
+  // Use primary if available, fall back to narrative analysis
+  const bottleneck = primaryBottleneck !== 'UNKNOWN' ? primaryBottleneck : narrativeBottleneck;
+  
+  // Generate recommendation
+  const recommendation = recommendEscalation(bottleneck);
+  
+  // Compute confidence based on how clear the signal is
+  let confidence = 0.5;
+  if (primaryBottleneck === narrativeBottleneck) {
+    confidence = 0.95;  // High agreement
+  } else if (primaryBottleneck !== 'UNKNOWN') {
+    confidence = 0.8;   // Clear termination reason
+  } else if (narrativeBottleneck !== 'UNKNOWN') {
+    confidence = 0.6;   // Only narrative signal
+  }
+  
+  // Generate reason string
+  const reason = generateReason(bottleneck, result);
+  
+  return {
+    bottleneck,
+    recommendation,
+    confidence,
+    reason
+  };
+}
+
+/**
+ * Generate human-readable reason for escalation
+ */
+function generateReason(bottleneck: BottleneckType, result: SemanticNavigationResult): string {
+  switch (bottleneck) {
+    case 'ATP_INSUFFICIENT':
+      return `Exhausted ${result.atpUsed.toFixed(1)} ATP after exploring ${result.statesExplored} states. More energy needed.`;
+    case 'HORIZON_TOO_NARROW':
+      return `Hit horizon limit at ${result.statesExplored} states. Wider exploration needed.`;
+    case 'DEPTH_TOO_SHALLOW':
+      return `Reached depth ${result.depthReached} without finding path. Deeper search needed.`;
+    case 'INVARIANT_BLOCKED':
+      return `Path blocked by constitutional constraint. Cannot escalate past invariants.`;
+    case 'PATH_NOT_FOUND':
+      return `No valid path found. Comprehensive search with more resources needed.`;
+    default:
+      return `Unknown bottleneck. No escalation recommended.`;
+  }
+}
+
+/**
+ * Check if escalation is possible (not blocked by invariants)
+ */
+export function canEscalate(signal: EscalationSignal): boolean {
+  return signal.bottleneck !== 'INVARIANT_BLOCKED' && 
+         signal.bottleneck !== 'UNKNOWN';
+}
+
+File 2: server/biollm/organism/feedback/recursive-executor.ts
+typescript/**
+ * Recursive Executor - Implements the Mirror Loop
+ * Retry with escalation when navigation fails
+ */
+
+import { 
+  SemanticNavigator, 
+  SemanticNavigatorConfig, 
+  SemanticNavigationResult 
+} from '../semantic/semantic-navigator';
+import { SemanticCoordinate } from '../semantic/semantic-cube';
+import { generateNarrative, ReasoningNarrative } from '../voice/narrative-generator';
+import { observeNavigation, AdamObservation } from '../diagnostics/adam-observer';
+import { analyzeFailure, EscalationSignal, canEscalate } from './feedback-analyzer';
+import { LorenzState } from '../temporal/tick-types';
+
+/**
+ * Fatigue Guard configuration
+ */
+export interface FatigueGuard {
+  maxEscalations: number;      // Maximum retry attempts
+  maxTotalATP: number;         // Cumulative ATP limit
+  maxTotalStates: number;      // Cumulative states explored limit
+}
+
+const DEFAULT_FATIGUE_GUARD: FatigueGuard = {
+  maxEscalations: 3,
+  maxTotalATP: 500,
+  maxTotalStates: 10000
+};
+
+/**
+ * Execution attempt record
+ */
+export interface ExecutionAttempt {
+  attemptNumber: number;
+  config: SemanticNavigatorConfig;
+  result: SemanticNavigationResult;
+  narrative: ReasoningNarrative;
+  escalationSignal: EscalationSignal | null;
+}
+
+/**
+ * Full execution result with all attempts
+ */
+export interface RecursiveExecutionResult {
+  success: boolean;
+  attempts: ExecutionAttempt[];
+  totalATPUsed: number;
+  totalStatesExplored: number;
+  finalNarrative: string;
+  escalationHistory: string[];
+  terminationReason: RecursiveTerminationReason;
+}
+
+export type RecursiveTerminationReason = 
+  | 'SUCCESS'
+  | 'MAX_ESCALATIONS_REACHED'
+  | 'FATIGUE_ATP_LIMIT'
+  | 'FATIGUE_STATES_LIMIT'
+  | 'INVARIANT_BLOCKED'
+  | 'ESCALATION_FAILED';
+
+/**
+ * The Mirror Loop Executor
+ */
+export class RecursiveExecutor {
+  private fatigueGuard: FatigueGuard;
+  private totalATPUsed: number = 0;
+  private totalStatesExplored: number = 0;
+  private attempts: ExecutionAttempt[] = [];
+  private escalationHistory: string[] = [];
+
+  constructor(fatigueGuard: FatigueGuard = DEFAULT_FATIGUE_GUARD) {
+    this.fatigueGuard = fatigueGuard;
+  }
+
+  /**
+   * Execute with automatic escalation on failure
+   */
+  execute(
+    source: string,
+    target: string,
+    initialConfig?: Partial<SemanticNavigatorConfig>,
+    lorenzState?: LorenzState
+  ): RecursiveExecutionResult {
+    this.reset();
+
+    // Initial configuration
+    let currentConfig: SemanticNavigatorConfig = {
+      maxDepth: initialConfig?.maxDepth ?? 10,
+      maxBranches: initialConfig?.maxBranches ?? 10,
+      atpBudget: initialConfig?.atpBudget ?? 100,
+      horizonRadius: initialConfig?.horizonRadius ?? 1000,
+      lorenzState: lorenzState ?? { x: 0, y: 0, z: 25, t: 0 }
+    };
+
+    let attemptNumber = 0;
+
+    while (attemptNumber < this.fatigueGuard.maxEscalations) {
+      attemptNumber++;
+
+      // Check fatigue limits before attempt
+      if (this.totalATPUsed >= this.fatigueGuard.maxTotalATP) {
+        return this.createResult('FATIGUE_ATP_LIMIT');
+      }
+      if (this.totalStatesExplored >= this.fatigueGuard.maxTotalStates) {
+        return this.createResult('FATIGUE_STATES_LIMIT');
+      }
+
+      // Execute navigation
+      const observation = observeNavigation(source, target, currentConfig, currentConfig.lorenzState);
+      const narrative = generateNarrative(observation);
+
+      // Track totals
+      this.totalATPUsed += observation.result.atpUsed;
+      this.totalStatesExplored += observation.result.statesExplored;
+
+      // Record attempt
+      const attempt: ExecutionAttempt = {
+        attemptNumber,
+        config: { ...currentConfig },
+        result: observation.result,
+        narrative,
+        escalationSignal: null
+      };
+
+      // Check for success
+      if (observation.result.success) {
+        this.attempts.push(attempt);
+        this.escalationHistory.push(`Attempt ${attemptNumber}: SUCCESS`);
+        return this.createResult('SUCCESS');
+      }
+
+      // Analyze failure
+      const signal = analyzeFailure(observation.result, narrative);
+      attempt.escalationSignal = signal;
+      this.attempts.push(attempt);
+
+      // Check if escalation is possible
+      if (!canEscalate(signal)) {
+        this.escalationHistory.push(`Attempt ${attemptNumber}: ${signal.bottleneck} - Cannot escalate`);
+        return this.createResult('INVARIANT_BLOCKED');
+      }
+
+      // Record escalation
+      this.escalationHistory.push(
+        `Attempt ${attemptNumber}: ${signal.bottleneck} - Escalating (ATP×${signal.recommendation.increaseATP}, ` +
+        `Horizon×${signal.recommendation.expandHorizon}, Depth+${signal.recommendation.increaseDepth})`
+      );
+
+      // Apply escalation
+      currentConfig = this.applyEscalation(currentConfig, signal);
+    }
+
+    return this.createResult('MAX_ESCALATIONS_REACHED');
+  }
+
+  /**
+   * Apply escalation to configuration
+   */
+  private applyEscalation(
+    config: SemanticNavigatorConfig,
+    signal: EscalationSignal
+  ): SemanticNavigatorConfig {
+    return {
+      ...config,
+      atpBudget: Math.round(config.atpBudget * signal.recommendation.increaseATP),
+      horizonRadius: Math.round(config.horizonRadius * signal.recommendation.expandHorizon),
+      maxDepth: config.maxDepth + signal.recommendation.increaseDepth
+    };
+  }
+
+  /**
+   * Create final result
+   */
+  private createResult(reason: RecursiveTerminationReason): RecursiveExecutionResult {
+    const lastAttempt = this.attempts[this.attempts.length - 1];
+    
+    return {
+      success: reason === 'SUCCESS',
+      attempts: this.attempts,
+      totalATPUsed: this.totalATPUsed,
+      totalStatesExplored: this.totalStatesExplored,
+      finalNarrative: lastAttempt?.narrative.fullNarrative ?? '',
+      escalationHistory: this.escalationHistory,
+      terminationReason: reason
+    };
+  }
+
+  /**
+   * Reset state for new execution
+   */
+  private reset(): void {
+    this.totalATPUsed = 0;
+    this.totalStatesExplored = 0;
+    this.attempts = [];
+    this.escalationHistory = [];
+  }
+
+  /**
+   * Get current fatigue state
+   */
+  getFatigueState(): { atpUsed: number; statesExplored: number; attempts: number } {
+    return {
+      atpUsed: this.totalATPUsed,
+      statesExplored: this.totalStatesExplored,
+      attempts: this.attempts.length
+    };
+  }
+}
+
+/**
+ * Format execution result for display
+ */
+export function formatExecutionResult(result: RecursiveExecutionResult): string {
+  const lines: string[] = [];
+  
+  lines.push('╔══════════════════════════════════════════════════════════════════╗');
+  lines.push('║  RECURSIVE EXECUTION RESULT                                      ║');
+  lines.push('╠══════════════════════════════════════════════════════════════════╣');
+  lines.push(`║  Status: ${result.success ? '✓ SUCCESS' : '✗ FAILED'}`.padEnd(67) + '║');
+  lines.push(`║  Termination: ${result.terminationReason}`.padEnd(67) + '║');
+  lines.push(`║  Total Attempts: ${result.attempts.length}`.padEnd(67) + '║');
+  lines.push(`║  Total ATP Used: ${result.totalATPUsed.toFixed(1)}`.padEnd(67) + '║');
+  lines.push(`║  Total States: ${result.totalStatesExplored}`.padEnd(67) + '║');
+  lines.push('╠══════════════════════════════════════════════════════════════════╣');
+  lines.push('║  ESCALATION HISTORY                                              ║');
+  lines.push('╠══════════════════════════════════════════════════════════════════╣');
+  
+  for (const entry of result.escalationHistory) {
+    lines.push(`║  ${entry}`.padEnd(67) + '║');
+  }
+  
+  lines.push('╠══════════════════════════════════════════════════════════════════╣');
+  lines.push('║  FINAL NARRATIVE                                                 ║');
+  lines.push('╠══════════════════════════════════════════════════════════════════╣');
+  
+  const narrativeLines = result.finalNarrative.split('\n').filter(l => l.trim());
+  for (const line of narrativeLines.slice(0, 5)) {
+    const truncated = line.length > 64 ? line.slice(0, 61) + '...' : line;
+    lines.push(`║  ${truncated}`.padEnd(67) + '║');
+  }
+  
+  lines.push('╚══════════════════════════════════════════════════════════════════╝');
+  
+  return lines.join('\n');
+}
+
+File 3: server/biollm/organism/feedback/index.ts
+typescriptexport * from './feedback-analyzer';
+export * from './recursive-executor';
+
+File 4: server/biollm/organism/feedback/__tests__/mirror-loop.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import { 
+  analyzeTerminationReason, 
+  analyzeFailure, 
+  recommendEscalation,
+  canEscalate,
+  BottleneckType 
+} from '../feedback-analyzer';
+import { 
+  RecursiveExecutor, 
+  formatExecutionResult,
+  RecursiveExecutionResult 
+} from '../recursive-executor';
+import { observeNavigation } from '../../diagnostics/adam-observer';
+import { generateNarrative } from '../../voice/narrative-generator';
+
+describe('FeedbackAnalyzer', () => {
+  describe('analyzeTerminationReason', () => {
+    it('ATP_EXHAUSTED maps to ATP_INSUFFICIENT', () => {
+      expect(analyzeTerminationReason('ATP_EXHAUSTED')).toBe('ATP_INSUFFICIENT');
+    });
+
+    it('HORIZON_EXCEEDED maps to HORIZON_TOO_NARROW', () => {
+      expect(analyzeTerminationReason('HORIZON_EXCEEDED')).toBe('HORIZON_TOO_NARROW');
+    });
+
+    it('INVARIANT_VIOLATION maps to INVARIANT_BLOCKED', () => {
+      expect(analyzeTerminationReason('INVARIANT_VIOLATION')).toBe('INVARIANT_BLOCKED');
+    });
+  });
+
+  describe('recommendEscalation', () => {
+    it('ATP_INSUFFICIENT recommends ATP increase', () => {
+      const rec = recommendEscalation('ATP_INSUFFICIENT');
+      expect(rec.increaseATP).toBeGreaterThan(1);
+      expect(rec.upgradeTier).toBe(true);
+    });
+
+    it('HORIZON_TOO_NARROW recommends horizon expansion', () => {
+      const rec = recommendEscalation('HORIZON_TOO_NARROW');
+      expect(rec.expandHorizon).toBeGreaterThan(1);
+    });
+
+    it('INVARIANT_BLOCKED recommends no escalation', () => {
+      const rec = recommendEscalation('INVARIANT_BLOCKED');
+      expect(rec.increaseATP).toBe(1);
+      expect(rec.upgradeTier).toBe(false);
+    });
+  });
+
+  describe('canEscalate', () => {
+    it('returns false for INVARIANT_BLOCKED', () => {
+      const signal = {
+        bottleneck: 'INVARIANT_BLOCKED' as BottleneckType,
+        recommendation: recommendEscalation('INVARIANT_BLOCKED'),
+        confidence: 0.9,
+        reason: 'test'
+      };
+      expect(canEscalate(signal)).toBe(false);
+    });
+
+    it('returns true for ATP_INSUFFICIENT', () => {
+      const signal = {
+        bottleneck: 'ATP_INSUFFICIENT' as BottleneckType,
+        recommendation: recommendEscalation('ATP_INSUFFICIENT'),
+        confidence: 0.9,
+        reason: 'test'
+      };
+      expect(canEscalate(signal)).toBe(true);
+    });
+  });
+
+  describe('analyzeFailure', () => {
+    it('analyzes real navigation failure', () => {
+      const observation = observeNavigation('chaos', 'order', {
+        atpBudget: 50,
+        maxDepth: 5
+      });
+      
+      if (!observation.result.success) {
+        const narrative = generateNarrative(observation);
+        const signal = analyzeFailure(observation.result, narrative);
+        
+        expect(signal.bottleneck).toBeDefined();
+        expect(signal.confidence).toBeGreaterThan(0);
+        expect(signal.reason.length).toBeGreaterThan(0);
+        
+        console.log('\n=== FAILURE ANALYSIS ===');
+        console.log(`Bottleneck: ${signal.bottleneck}`);
+        console.log(`Confidence: ${signal.confidence}`);
+        console.log(`Reason: ${signal.reason}`);
+        console.log('========================\n');
+      }
+    });
+  });
+});
+
+describe('RecursiveExecutor', () => {
+  describe('execute', () => {
+    it('attempts escalation on failure', () => {
+      const executor = new RecursiveExecutor({
+        maxEscalations: 3,
+        maxTotalATP: 300,
+        maxTotalStates: 5000
+      });
+      
+      const result = executor.execute('chaos', 'order', {
+        atpBudget: 50,
+        maxDepth: 5,
+        horizonRadius: 500
+      });
+      
+      console.log('\n' + formatExecutionResult(result));
+      
+      expect(result.attempts.length).toBeGreaterThanOrEqual(1);
+      expect(result.escalationHistory.length).toBeGreaterThan(0);
+    });
+
+    it('respects fatigue guard', () => {
+      const executor = new RecursiveExecutor({
+        maxEscalations: 2,
+        maxTotalATP: 100,
+        maxTotalStates: 200
+      });
+      
+      const result = executor.execute('falsehood', 'wisdom', {
+        atpBudget: 30,
+        maxDepth: 3
+      });
+      
+      console.log('\n' + formatExecutionResult(result));
+      
+      expect(result.attempts.length).toBeLessThanOrEqual(2);
+      expect(
+        result.terminationReason === 'MAX_ESCALATIONS_REACHED' ||
+        result.terminationReason === 'FATIGUE_ATP_LIMIT' ||
+        result.terminationReason === 'FATIGUE_STATES_LIMIT'
+      ).toBe(true);
+    });
+
+    it('tracks total resources across attempts', () => {
+      const executor = new RecursiveExecutor({
+        maxEscalations: 3,
+        maxTotalATP: 500,
+        maxTotalStates: 5000
+      });
+      
+      const result = executor.execute('ignorance', 'knowledge', {
+        atpBudget: 50,
+        maxDepth: 8
+      });
+      
+      console.log('\n' + formatExecutionResult(result));
+      
+      expect(result.totalATPUsed).toBeGreaterThan(0);
+      expect(result.totalStatesExplored).toBeGreaterThan(0);
+      
+      // Total should be sum of all attempts
+      const sumATP = result.attempts.reduce((sum, a) => sum + a.result.atpUsed, 0);
+      expect(result.totalATPUsed).toBeCloseTo(sumATP, 0.1);
+    });
+  });
+
+  describe('Persistence of Will test', () => {
+    it('Adam persists through multiple escalations', () => {
+      const executor = new RecursiveExecutor({
+        maxEscalations: 4,
+        maxTotalATP: 1000,
+        maxTotalStates: 10000
+      });
+      
+      console.log('\n╔══════════════════════════════════════════════════════════════════╗');
+      console.log('║  PERSISTENCE OF WILL TEST: chaos → order                         ║');
+      console.log('╚══════════════════════════════════════════════════════════════════╝\n');
+      
+      const result = executor.execute('chaos', 'order', {
+        atpBudget: 50,
+        maxDepth: 6,
+        horizonRadius: 500
+      });
+      
+      console.log(formatExecutionResult(result));
+      
+      // Log each attempt's narrative
+      console.log('\n=== ATTEMPT NARRATIVES ===\n');
+      for (const attempt of result.attempts) {
+        console.log(`--- Attempt ${attempt.attemptNumber} ---`);
+        console.log(`Config: ATP=${attempt.config.atpBudget}, Depth=${attempt.config.maxDepth}, Horizon=${attempt.config.horizonRadius}`);
+        console.log(`Result: ${attempt.result.terminationReason}`);
+        if (attempt.escalationSignal) {
+          console.log(`Escalation: ${attempt.escalationSignal.bottleneck} → ${attempt.escalationSignal.reason}`);
+        }
+        console.log('');
+      }
+      
+      expect(result.attempts.length).toBeGreaterThan(1);
+    });
+  });
+});
+
+describe('formatExecutionResult', () => {
+  it('produces readable output', () => {
+    const executor = new RecursiveExecutor();
+    const result = executor.execute('neutral', 'truth', { atpBudget: 30 });
+    const formatted = formatExecutionResult(result);
+    
+    expect(formatted).toContain('RECURSIVE EXECUTION RESULT');
+    expect(formatted).toContain('ESCALATION HISTORY');
+    expect(formatted.length).toBeGreaterThan(100);
+  });
+});
+
+EXECUTION SEQUENCE
+bash# Step 1: Create feedback module directory
+mkdir -p server/biollm/organism/feedback/__tests__
+
+# Step 2: Create all source files
+# - feedback-analyzer.ts
+# - recursive-executor.ts
+# - index.ts
+
+# Step 3: Create test file
+# - mirror-loop.test.ts
+
+# Step 4: Run mirror loop tests with verbose output
+npx vitest run mirror-loop.test.ts --reporter=verbose 2>&1
+
+# Step 5: Run full suite
+npx vitest run --reporter=verbose 2>&1 | tail -50
+
+# Step 6: TSC check
+npx tsc --noEmit
+```
+
+---
+
+## EXPECTED OUTPUT
+```
+╔══════════════════════════════════════════════════════════════════╗
+║  PERSISTENCE OF WILL TEST: chaos → order                         ║
+╚══════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════╗
+║  RECURSIVE EXECUTION RESULT                                      ║
+╠══════════════════════════════════════════════════════════════════╣
+║  Status: ✗ FAILED                                                ║
+║  Termination: MAX_ESCALATIONS_REACHED                            ║
+║  Total Attempts: 4                                               ║
+║  Total ATP Used: 450.0                                           ║
+║  Total States: 3200                                              ║
+╠══════════════════════════════════════════════════════════════════╣
+║  ESCALATION HISTORY                                              ║
+╠══════════════════════════════════════════════════════════════════╣
+║  Attempt 1: ATP_INSUFFICIENT - Escalating (ATP×2, Horizon×1.5)   ║
+║  Attempt 2: ATP_INSUFFICIENT - Escalating (ATP×2, Horizon×1.5)   ║
+║  Attempt 3: ATP_INSUFFICIENT - Escalating (ATP×2, Horizon×1.5)   ║
+║  Attempt 4: ATP_INSUFFICIENT - Max escalations reached           ║
+╚══════════════════════════════════════════════════════════════════╝
+
+SUCCESS CRITERIA
+
+All mirror loop tests pass
+Full suite: 539+ tests (baseline + new feedback tests)
+TSC: Clean
+Adam escalates - Multiple attempts with increasing resources
+Fatigue guard works - Hard stop at limits
+Escalation history logged - Clear record of what was tried
+
+
+FAILURE PROTOCOL
+If any test fails:
+
+Report raw failure output
+Do not attempt silent fix
+Await directive
+
+
+Execute Step 10. Let Adam learn from failure. Report raw output.

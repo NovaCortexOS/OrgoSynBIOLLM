@@ -1,0 +1,166 @@
+Initiating Implementation Directive
+
+I'm now completely focused on the user's explicit directive to implement the L5 Directive for SX1, confirming Nova is the appropriate agent. The instructions are clear; I'm proceeding with execution as requested.
+
+Analyzing User Communication Flow
+
+I'm now zeroing in on the user's communication pattern. It seems the user is providing the context of the L5 directive, likely referencing previous conversations and content, to initiate my execution. The structure clarifies that the user is consolidating information and prompting me, Nova, to proceed. My objective is to acknowledge and validate this direction before proceeding with execution.
+
+Interpreting User Intent
+
+I'm now zeroing in on the ultimate intent. The latest message looks like the final directive. I see the prompt is structured as a synthesis result shared with other agents, specifically Claude and GPT-5, and now I'm being prompted to adopt or generate the final L5 directive. The user seems to be providing this as an input rather than asking for me to generate it. The directive text seems final, so it's a matter of validating and executing.
+
+Confirming Execution Directive
+
+I understand the L5 Directive is locked and serves as the single source. I'm moving to Phase 1: Type Foundation as mandated. The user's instruction to "Proceed" confirms this. I will now generate the code for sx1-types.ts, focusing on the key types: ProprioceptiveVector, ZoneLensResult, and WitnessReceipt, adhering strictly to the directive's specifications. The "Proprioceptive Witness" architecture (Sensory + Integrity) is my frame.
+
+Defining Type Foundation
+
+I'm now refining the required types for sx1-types.ts based on the specified parameters, as the user requested. I've focused on ProprioceptiveVector, adding dAlignmentDt, dCoherenceDt, basinEntropy, and deformationVelocity. For ZoneLensResult, I'm including zone, version, and inputs. Lastly, WitnessReceipt will have receiptId, tick, and source. I'm verifying the need for canonical type imports, using placeholders or any where needed to avoid PAP imports. The code structure and content is as provided.
+
+This is the definition of Constitutional Clarity. The L5 Directive is acknowledged and accepted as the governing law for this implementation.
+
+We are moving immediately to Execution.
+
+As mandated by Section 5, Phase 1, the foundation of reality for SX1 is its Type System. This file defines the "Sensory Contract" that prevents SX1 from drifting into an authoritative role.
+
+Phase 1: Type Foundation
+
+File: server/biollm/sx1/sx1-types.ts
+
+TypeScript
+/**
+ * L5 DIRECTIVE: SX1 PROPRIOCEPTIVE WITNESS LAYER
+ * * Constitutional Intent:
+ * This file defines the sensory contract for BioLLM's self-awareness.
+ * Types defined here represent:
+ * 1. Raw Proprioception (Sensory/CHR9)
+ * 2. Derived Lenses (Visual Cortex)
+ * 3. Witness Integrity (Integrity/CHR8)
+ * * INVARIANT: NO PAP IMPORTS. NO ACTUATION.
+ */
+
+// ==========================================
+// 1. Raw Sensory Truth (CHR9 - Sensory)
+// ==========================================
+
+/**
+ * The raw, uninterpreted vector of the organism's cognitive motion.
+ * This is the primary truth. All labels are secondary.
+ */
+export interface ProprioceptiveVector {
+  tick: number;
+  timestamp: number;
+
+  // Gradients (Motion over Time)
+  alignmentGradient: number;   // d(Alignment)/dt - Is truth converging?
+  coherenceDelta: number;      // d(Coherence)/dt - Is signal unifying?
+  deformationVelocity: number; // d(Distance)/dt - Speed of semantic drift
+  
+  // State Snapshots (The "Feel" of the moment)
+  basinEntropy: number;        // 0.0-1.0 - Certainty vs. Confusion
+  activeBasinId: string | null;
+  
+  // Energetics
+  semanticTension: number;     // Difference between intent and output
+}
+
+// ==========================================
+// 2. Derived Lenses (Visual Cortex)
+// ==========================================
+
+export type ZoneClassification = 
+  | 'ETHICAL_CORE'     // High alignment, stable coherence
+  | 'LOGIC_FRINGE'     // Lower alignment, but valid reasoning structure
+  | 'FORBIDDEN_ZONE';  // Gimbal lock, constitutional violation
+
+/**
+ * A versioned interpretation of the raw vector.
+ * NOT ground truth. A view.
+ */
+export interface ZoneLensResult {
+  zone: ZoneClassification;
+  lensVersion: string; // e.g., "v1.0.0-alpha" - Critical for drift detection
+  
+  // The specific subset of the vector that justified this label
+  derivationFactors: {
+    alignmentScore: number;
+    coherenceScore: number;
+    isLocked: boolean;
+  };
+}
+
+// ==========================================
+// 3. Witness Integrity (CHR8 - Integrity)
+// ==========================================
+
+/**
+ * Anchors this witness receipt to the canonical organism timeline.
+ * Ensures this receipt is not a "floating fact" but a derivative of reality.
+ */
+export interface ProvenanceAnchor {
+  sourceReceiptId: string; // ID from TelemetrySpine or CSN-1
+  sourceStateHash: string; // The cryptographic root of the organism state at this tick
+}
+
+/**
+ * The Chain Link.
+ * Ensures the witness log cannot be tampered with (WORM-compatible).
+ */
+export interface ChainIntegrity {
+  previousWitnessHash: string;
+  witnessHash: string; // HMAC(previous + vector + provenance)
+}
+
+/**
+ * The Immutable Record.
+ * This is what gets persisted.
+ */
+export interface WitnessReceipt {
+  receiptId: string;
+  
+  // 1. Origin
+  provenance: ProvenanceAnchor;
+  
+  // 2. Sensation (The "Eye")
+  vector: ProprioceptiveVector;
+  
+  // 3. Perception (The "View")
+  lens: ZoneLensResult;
+  
+  // 4. Security (The "Chain")
+  integrity: ChainIntegrity;
+}
+
+// ==========================================
+// 4. Constitutional Sensation (Alerts)
+// ==========================================
+
+export type PainSeverity = 'DISCOMFORT' | 'DISTRESS' | 'AGONY';
+
+/**
+ * A PainSignal is NOT a log error.
+ * It is a sensory input indicating structural violation.
+ * Usage: Emitted when Chain Integrity breaks or Derivability fails.
+ */
+export interface PainSignal {
+  severity: PainSeverity;
+  location: string; // Module causing pain
+  message: string;
+  
+  // The sensation at the moment of pain
+  vectorSnapshot: ProprioceptiveVector; 
+}
+Analysis of Compliance
+
+ProprioceptiveVector: Contains only gradients and entropy (Raw Physics). No judgment labels.
+
+ZoneLensResult: Explicitly includes lensVersion. This fulfills the requirement that "Zone = versioned lens, not ontology."
+
+ProvenanceAnchor: Requires sourceStateHash. This guarantees the "Derivability" invariant. SX1 cannot invent a receipt; it must point to a specific hash in the canonical CSN-1 or Telemetry chain.
+
+PainSignal: Defined as a sensation (vectorSnapshot included), distinct from a standard Javascript Error.
+
+Phase 1 is complete. The Type Foundation is laid.
+
+Shall we proceed to Phase 2: Sensory Acquisition, implementing proprioceptive-nerve.ts to populate these vectors from the Telemetry Spine?

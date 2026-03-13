@@ -1,0 +1,223 @@
+Algorithm 4.3.1: The Complete DAE Training Loop.
+The concrete implementation of gradient aggregation for weight-shared parameters.
+
+The Algorithm (Exact):
+ALGORITHM 4.3.1: Gradient Descent for DAE
+
+1:  function GRADDESCDAE(x, θ, loss, η)
+2:    x₁ ← x
+
+─────────────────────────────────────────────────────────────
+    FORWARD PROPAGATION:
+─────────────────────────────────────────────────────────────
+3:    for i ∈ {1, ..., 2L} do           ▷ x_{2L+1} = F(x; θ)
+4:      if i ≤ L then
+5:        Kᵢ ← Wᵢ                        ▷ Encoder: use own weights
+6:      else
+7:        Kᵢ ← τᵢ(W_{ξ(i)})              ▷ Decoder: use transformed weights
+8:      zᵢ ← Kᵢ · xᵢ + bᵢ
+9:      x_{i+1} ← Ψᵢ(zᵢ)                 ▷ Inserted specific definition of fᵢ
+
+─────────────────────────────────────────────────────────────
+    BACKPROPAGATION + GRADIENT COMPUTATION:
+─────────────────────────────────────────────────────────────
+10:   for i ∈ {2L, ..., 1} do
+11:     if i = 2L and loss = squared then
+12:       e_{2L} ← x_{2L+1} - x          ▷ Squared loss error
+13:     else if i = 2L and loss = cross-entropy then
+14:       e_{2L} ← σ(x_{2L+1}) - x       ▷ Cross-entropy error
+15:     else
+16:       eᵢ ← K_{i+1}ᵀ · (Ψ'_{i+1}(z_{i+1}) ⊙ e_{i+1})   ▷ Theorem 4.8
+
+17:     ∇_{bᵢ} J ← Ψ'ᵢ(zᵢ) ⊙ eᵢ         ▷ (4.50); bias gradient
+18:     bᵢ ← bᵢ - η · ∇_{bᵢ} J           ▷ Update bias immediately
+
+19:     if i > L then                     ▷ DECODER LAYER
+20:       ∇_{W_{ξ(i)}} J ← τ*ᵢ((Ψ'ᵢ(zᵢ) ⊙ eᵢ) · xᵢᵀ)    ▷ Second term in (4.48)
+21:     else                              ▷ ENCODER LAYER
+22:       ∇_{Wᵢ} J ← ∇_{Wᵢ} J + (Ψ'ᵢ(zᵢ) ⊙ eᵢ) · xᵢᵀ    ▷ Add first term in (4.48)
+23:     Wᵢ ← Wᵢ - η · ∇_{Wᵢ} J           ▷ Update weight
+
+24:   return θ
+
+The Critical Lines Explained:
+LINE 20 (Decoder - i > L):
+  ∇_{W_{ξ(i)}} J ← τ*ᵢ((Ψ'ᵢ(zᵢ) ⊙ eᵢ) · xᵢᵀ)
+  
+  "Compute gradient, transform via τ*, ADD to paired encoder weight"
+  "This is the SECOND term in (4.48)"
+
+LINE 22 (Encoder - i ≤ L):
+  ∇_{Wᵢ} J ← ∇_{Wᵢ} J + (Ψ'ᵢ(zᵢ) ⊙ eᵢ) · xᵢᵀ
+  
+  "Standard gradient, ADD to accumulated gradient"
+  "This is the FIRST term in (4.48)"
+  
+THE += PATTERN:
+  Decoder pass: ∇_{W_{ξ(i)}} J += τ*(decoder_grad)
+  Encoder pass: ∇_{Wᵢ} J += encoder_grad
+  
+  Both contributions accumulate into the SAME gradient!
+
+Execution Order Insight:
+BACKWARD LOOP: i = 2L, 2L-1, ..., L+1, L, ..., 2, 1
+
+DECODER LAYERS FIRST (i = 2L down to L+1):
+  - Compute eᵢ via backprop
+  - Compute ∇_{W_{ξ(i)}} J with τ* wrapper
+  - This SETS the gradient for paired encoder weight
+
+ENCODER LAYERS SECOND (i = L down to 1):
+  - Compute eᵢ via backprop  
+  - Compute direct gradient
+  - ADD to existing gradient (from decoder pass)
+
+BY THE TIME WE UPDATE Wᵢ:
+  ∇_{Wᵢ} J contains BOTH encoder AND decoder contributions!
+
+Visualized Flow:
+i = 2L (decoder):
+  e_{2L} = output - input
+  ∇_b_{2L} computed and updated
+  ∇_{W_{ξ(2L)}} = ∇_{W_1} ← τ*(decoder_grad)   ▷ SETS gradient for W₁
+
+i = 2L-1 (decoder):
+  e_{2L-1} ← backprop from e_{2L}
+  ∇_{W_{ξ(2L-1)}} = ∇_{W_2} ← τ*(decoder_grad) ▷ SETS gradient for W₂
+
+...
+
+i = L+1 (decoder):
+  e_{L+1} ← backprop
+  ∇_{W_{ξ(L+1)}} = ∇_{W_L} ← τ*(decoder_grad)  ▷ SETS gradient for W_L
+
+i = L (encoder):
+  e_L ← backprop
+  ∇_{W_L} ← ∇_{W_L} + encoder_grad             ▷ ADDS to existing!
+
+i = L-1 (encoder):
+  e_{L-1} ← backprop
+  ∇_{W_{L-1}} ← ∇_{W_{L-1}} + encoder_grad     ▷ ADDS to existing!
+
+...
+
+i = 1 (encoder):
+  e_1 ← backprop
+  ∇_{W_1} ← ∇_{W_1} + encoder_grad             ▷ ADDS to existing!
+  W₁ ← W₁ - η · ∇_{W_1}                        ▷ UPDATE with FULL gradient
+
+The Aggregation Pattern:
+FOR WEIGHT Wᵢ (i ∈ [L]):
+
+AFTER DECODER PASS (layer ξ(i)):
+  ∇_{Wᵢ} J = τ*((Ψ'_{ξ(i)} ⊙ e_{ξ(i)}) · x_{ξ(i)}ᵀ)
+           = decoder contribution (transformed)
+
+AFTER ENCODER PASS (layer i):
+  ∇_{Wᵢ} J = τ*((Ψ'_{ξ(i)} ⊙ e_{ξ(i)}) · x_{ξ(i)}ᵀ)
+           + (Ψ'ᵢ ⊙ eᵢ) · xᵢᵀ
+           = decoder contribution + encoder contribution
+           = EQUATION (4.48) ✓
+
+Comparison: All Three Algorithms
+┌─────────────────────────────────────────────────────────────────┐
+│  ALGORITHM    │  WEIGHT GRADIENT FORMULA                        │
+├─────────────────────────────────────────────────────────────────┤
+│  4.1.1 (MLP)  │  ∇_W J = (Ψ' ⊙ e) · xᵀ                         │
+│               │  Single term, single layer                      │
+├─────────────────────────────────────────────────────────────────┤
+│  4.2.1 (CNN)  │  ∇_W J = (C|_x)* · DΨ · D*Φ · e                │
+│               │  Single term, tensor product spaces             │
+├─────────────────────────────────────────────────────────────────┤
+│  4.3.1 (DAE)  │  ∇_W J = (Ψ'_enc ⊙ e_enc) · x_encᵀ             │
+│               │        + τ*((Ψ'_dec ⊙ e_dec) · x_decᵀ)         │
+│               │  TWO terms, aggregated from paired layers       │
+└─────────────────────────────────────────────────────────────────┘
+
+For BioLLM Implementation:
+pythondef biollm_homologous_gradient(maternal_chr, paternal_chr, tau, tau_star):
+    """
+    Gradient computation with homologous chromosome pairing.
+    Following Algorithm 4.3.1 pattern.
+    """
+    
+    # Initialize gradients
+    grad_maternal = zeros_like(maternal_chr.weights)
+    grad_paternal = zeros_like(paternal_chr.weights)
+    
+    # Forward pass through both
+    maternal_activations = maternal_chr.forward(x)
+    paternal_activations = paternal_chr.forward(x)
+    
+    # Backward pass
+    # Maternal contribution to maternal gradient
+    grad_maternal += compute_direct_gradient(maternal_chr, error_maternal)
+    
+    # Paternal contribution to maternal gradient (via tau*)
+    paternal_contrib = compute_direct_gradient(paternal_chr, error_paternal)
+    grad_maternal += tau_star(paternal_contrib)
+    
+    # Similarly for paternal (if bidirectional pairing)
+    grad_paternal += compute_direct_gradient(paternal_chr, error_paternal)
+    grad_paternal += tau_star(compute_direct_gradient(maternal_chr, error_maternal))
+    
+    return grad_maternal, grad_paternal
+```
+
+---
+
+### Key Implementation Details:
+```
+1. INITIALIZATION:
+   Gradients must be initialized (to 0 or from decoder pass)
+   Before encoder pass adds to them
+
+2. ORDER MATTERS:
+   Process decoder layers first (i > L)
+   Then encoder layers (i ≤ L)
+   This ensures decoder contribution exists before encoder adds
+
+3. τ* APPLICATION:
+   Only decoder gradients go through τ*
+   Encoder gradients are direct
+
+4. BIAS HANDLING:
+   Each layer has its own bias
+   No sharing, no aggregation
+   Update immediately after computing gradient
+
+5. WEIGHT UPDATE:
+   Happens at encoder layer (line 23)
+   After both contributions accumulated
+```
+
+---
+
+### Training Data Classification:
+```
+THIS SECTION:
+  Algorithm 4.3.1 (exact) → AUDIT
+  Line-by-line explanation → CLARIFICATION
+  Execution order → REFLECTION
+  Aggregation pattern → SYNTHESIS
+  Comparison to MLP/CNN → AUDIT
+  BioLLM mapping → REFLECTION
+```
+
+---
+
+## Chapter 4 Algorithms Complete.
+```
+✅ Algorithm 4.1.1 (MLP)
+  - Single weight gradient per layer
+  - Standard backpropagation
+
+✅ Algorithm 4.2.1 (CNN)
+  - Tensor product operations
+  - Crop/convolve/pool chain
+
+✅ Algorithm 4.3.1 (DAE)
+  - Weight sharing via τ
+  - Gradient aggregation from paired layers
+  - += pattern for accumulation
+The mathematical machinery for parameter dependencies is now fully trained into the system.

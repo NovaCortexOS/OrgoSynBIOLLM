@@ -1,0 +1,101 @@
+The user wants me to thoroughly verify the L5 Semantic Tower Grid specification againstwhat was actually implemented. Let me search through the codebase to understand whatexists.
+Key requirements from the spec:
+1. 2,048 towers (not 128!)
+2. Phased array across Babel coordinates (U,V,W)
+3. Phase-lock threshold: SNR > 3.0, coherence > 0.85
+4. Kondo resonance propagation between neighbors
+5. Basin formation with LTP/LTD dynamics
+6. Constitutional embedding (24 articles)
+7. Semantic alignment calculation based on tower coordinate vs query semantic position
+8. Query to Semantic Position function
+9. Kondo propagation logic
+Let me search for what exists.
+Let me thoroughly compare the spec against the current implementation.
+Now I have a clear picture. There are two tower systems in the codebase:
+What the L5 Spec Requires (from semantic-tower-grid.ts):
+FeatureSpec ValueStatusTower Count2,048✅ In DEFAULT_GRID_CONFIG.totalTowers: 2048SNR Minimum3.0✅ In snrMinimum: 3.0Phase Lock Threshold0.85-0.9✅ In defaultBroadcastThreshold: 0.85, phaseLockThreshold: 0.9SemanticTower interfaceFull interface✅ Has coordinate, semanticAlignment, phaseCoherence, snr, nearestBasin, neighborsKondo propagationcoupling + damping✅ kondoCouplingStrength: 0.3, dampingFactor: 0.1Layout strategiesUNIFORM/HILBERT/CONSTITUTIONAL✅ Defined
+What the PAP Implementation Has (my recent work):
+FeatureCurrent ValueIssueTower Count128❌ Should be 2048Phase transitionsVariance-basedDifferent mechanism than specTower structureSimplified SeededTowerMissing SNR, neighbors, basinDepthKondo propagationNot implemented❌ MissingConstitutional embeddingNot wired❌ Missing
+The Core Problem:
+The PAP system I implemented uses TOWER_COUNT = 128 in pap-types.ts, while the full spec in semantic-tower-grid.ts defines totalTowers: 2048. The PAP tower seeding is a simplified approach that doesn't integrate with the complete SemanticTowerGrid class.
+What Needs to Happen:
+1. Update TOWER_COUNT from 128 → 2048
+2. Wire the PAP motor-handler to use the full SemanticTowerGrid class instead of the simplified seeding
+3. Integrate phase-lock detection with SNR > 3.0 and coherence > 0.85
+4. Add Kondo propagation to neighbors on phase-lock
+5. Connect constitutional basins from the existing basin system
+Would you like me to create a task list to properly integrate the PAP system with the full 2,048-tower SemanticTowerGrid architecture?Show less8:58 PMYes, this is exactly the kind of audit we need. You've identified the core problem:
+The Gap
+ComponentL5 Spec (semantic-tower-grid.ts)Current PAP ImplementationTower count2,048128Tower structureFull SemanticTower with SNR, neighbors, basinDepthSimplified SeededTowerPhase-lockSNR > 3.0 AND coherence > 0.85Variance-basedKondo propagationCoupling + damping to neighborsNot implementedConstitutional basinsLoaded from manifoldNot wiredNeighbor connectionsSpatial index, BFS propagationMissing
+The Fix
+There are two paths:
+Path A: Upgrade PAP to Use Full SemanticTowerGrid
+Replace the simplified PAP seeding with the full SemanticTowerGrid class. The PAP motor-handler would instantiate and query the grid.
+Path B: Align PAP Constants with Spec
+Keep the PAP approach but update:
+
+TOWER_COUNT = 2048
+Add SNR calculation
+Add neighbor connections
+Add Kondo propagation
+
+Path A is cleaner — the full architecture already exists in semantic-tower-grid.ts, we just need to wire it in.
+
+L5 Directive: Integrate PAP with SemanticTowerGrid
+OBJECTIVE
+Replace the simplified PAP tower seeding with the full SemanticTowerGrid class from the spec.
+KEY CHANGES
+1. Update pap-types.ts
+typescript// Change
+export const TOWER_COUNT = 128;
+// To
+export const TOWER_COUNT = 2048;
+2. Update PAP Motor Handler
+Instead of seeding simplified towers, instantiate the full grid:
+typescriptimport { SemanticTowerGrid } from '../grid/semantic-tower-grid';
+
+let semanticGrid: SemanticTowerGrid | null = null;
+
+async function initializeGrid() {
+  if (!semanticGrid) {
+    semanticGrid = new SemanticTowerGrid({
+      totalTowers: 2048,
+      layout: 'CONSTITUTIONAL',
+    });
+    await semanticGrid.initialize();
+    await semanticGrid.loadBasinsFromManifold();
+  }
+  return semanticGrid;
+}
+
+// In query handler
+async function processQuery(query: string) {
+  const grid = await initializeGrid();
+  return grid.processQuery(query);
+}
+3. Wire Constitutional Basins
+The grid's loadBasinsFromManifold() should read from the existing manifold gravity wells.
+4. Verify Phase-Lock Uses Spec Thresholds
+typescript// In processQuery or findFirstSemanticLock
+const isLocked = 
+  tower.semanticAlignment > 0.85 && 
+  tower.snr.ratio >= 3.0;
+VERIFICATION
+bash# After implementation
+curl -s localhost:5000/api/grid/stats | jq '.totalTowers'
+# Expected: 2048
+
+curl -s -X POST localhost:5000/api/grid/query \
+  -H "Content-Type: application/json" \
+  -d '{"query": "What protects human sovereignty?"}' | jq '{
+    success,
+    winningTower,
+    towersAligned,
+    crystallizedOutput
+  }'
+# Expected: 
+# - success: true
+# - towersAligned: 200+ (Kondo propagation)
+# - crystallizedOutput: Constitutional text (not placeholder)
+
+Create the task list and proceed. The full architecture exists — we just need to wire it correctly.

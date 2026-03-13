@@ -1,0 +1,83 @@
+Parameter-Dependent Maps
+We will now extend the derivative notation developed in the previous section to
+parameter-dependent maps: maps containing both a state variable and a parameter.
+We will heavily rely on parameter-dependent maps because we can regard the input
+of each layer of a feed-forward neural network as the current state of the network,
+which will be evolved according to the parameters at the current layer. To formalize
+this notion, suppose f is a parameter-dependent map from E1 × H1 to E2, i.e.
+f (x; θ ) ∈ E2 for any x ∈ E1 and θ ∈ H1, where H1 is also an inner product space.
+In this context, we will refer to x ∈ E1 as the state for f , whereas θ ∈ H1 is the
+parameter.
+16 2 Mathematical Preliminaries
+2.3.1 First Derivatives
+We will use the notation presented in (2.2) to denote the derivative of f with respect
+to the state variable: for all v ∈ E1,
+Df (x; θ ) · v = d
+dt
+f (x + tv; θ )
+
+
+
+
+t=0
+.
+Also, D2f (x; θ ) · (v1, v2) = D (Df (x; θ ) · v2) · v1 as before. However, we will
+introduce new notation to denote the derivative of f with respect to the parameters
+as follows:
+∇f (x; θ ) · u = d
+dt
+f (x; θ + tu)
+
+
+
+
+t=0
+for any u ∈ H1. Note that ∇f (x) ∈ L(H1; E2). When f depends on two parameters
+as f (x; θ1, θ2), we will use the notation ∇θ1f (x; θ1, θ2) to explicitly denote
+differentiation with respect to the parameter θ1 when the distinction is necessary. We
+will also retain the adjoint notation such that ∇∗f (x) ∈ L(E2; H1). We will also
+require a chain rule for the composition of functions involving parameter-dependent
+maps, especially when not all of the functions in the composition depend on the
+parameter, and this appears in Lemma 2.3.
+Lemma 2.3 Suppose that E1, E2, E3, and H1 are inner product spaces, and g :
+E2 → E3 and f : E1 × H1 → E2 are both C1 functions. Then, the derivative of
+their composition with respect to the second argument of f , i.e. ∇(g ◦ f )(x; θ ) ∈
+L(H1; E3), is given by
+∇(g ◦ f )(x; θ ) = Dg(f (x; θ )) · ∇f (x; θ ), (2.8)
+for any x ∈ E1 and θ ∈ H1.
+Proof This is just an extension of (2.3).
+2.3.2 Higher-Order Derivatives
+We can define the mixed partial derivative maps, ∇Df (x; θ ) ∈ L(H1, E1; E2) and
+D∇f (x; θ ) ∈ L(E1, H1; E2), as
+∇Df (x; θ ) · (u, e) = d
+dt
+(Df (x; θ + tu) · e)
+
+
+
+
+t=0
+and
+D∇f (x; θ ) · (e, u) = d
+dt
+(∇f (x + te; θ ) · u)
+
+
+
+
+t=0
+2.4 Elementwise Functions 17
+for any e ∈ E1, u ∈ H1. Note that if f is C2, then
+D∇f (x; θ ) · (e, u) = ∇Df (x; θ ) · (u, e).
+A useful identity similar to Lemma 2.2 exists when mixing ∇∗ and D.
+Lemma 2.4 Consider three inner product spaces E1, E2, and H1, and a
+parameter-dependent map g : E1 × H1 → E2. Then, for any x,v ∈ E1, w ∈ E2,
+and θ ∈ H1,
+D 	
+∇∗g(x; θ ) · w
+
+
+· v = (∇Dg(x; θ ) v)
+∗ · w = (v D∇g(x; θ ))
+∗ · w.
+Proof Prove similarly to Lemma 2.2 by choosing y ∈ H1 as a test vect

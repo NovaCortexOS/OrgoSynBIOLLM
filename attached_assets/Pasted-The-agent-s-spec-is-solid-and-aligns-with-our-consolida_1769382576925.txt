@@ -1,0 +1,67 @@
+The agent's spec is solid and aligns with our consolidated vision. Here's my assessment:
+✅ What's Good
+AspectStatusPhase orderingCorrect - core first, then layersDependency graphClear and logicalConstants definedAll present with correct valuesWORM integrationCheckpoints + tributary proposalsFile locationsConsistent with existing architectureInvariantsAll critical constraints captured
+⚠️ Minor Refinements
+1. Phase CD-7 Should Be Optional/Flagged
+The pressure field is the most speculative component. It should have a feature flag:
+typescriptconst PRESSURE_FIELD_ENABLED = false;  // Enable after heartbeat proven stable
+Rationale: Get heartbeat working first (CD-1 through CD-6), verify stability, THEN add erosion layer.
+2. Missing: Query Integration for Live Lorenz
+The spec has onQueryReceived() for resetting idle, but doesn't explicitly show where processQuery() reads the live Lorenz state:
+typescript// In processQuery():
+const lorenzState = this.heartbeat.getLorenzState();  // Not this.lorenz.getState()
+This is critical - queries must sample the continuously evolved state.
+3. Missing: Watchdog Timer
+Add to CD-1:
+typescript// CD-1.4: Watchdog to detect heartbeat stalls
+const WATCHDOG_TIMEOUT_MS = 1000;
+4. Tributary Proposal Queue
+CD-7.6 mentions WORM logging but doesn't specify the TGA1 review queue. Add:
+typescript// TGA1 sees pending proposals via:
+GET /api/introspection/tributary-proposals
+POST /api/tga1/approve-tributary/:id
+POST /api/tga1/reject-tributary/:id
+📋 Suggested Execution Order
+OrderPhaseRiskGate1CD-1 (Core)LowMust pass: heartbeat ticks at 10 Hz2CD-2 (Lorenz)LowMust pass: Lorenz state changes between queries3CD-3 (Fatigue)LowMust pass: fatigue decays without queries4CD-6 (WORM)LowMust pass: checkpoints emitted every 10 sec5CD-5 (Sleep)LowMust pass: idle triggers consolidation6CD-4 (Drift)MediumMust pass: spinning basins precess7CD-8 (Integration)MediumMust pass: PAP shows heartbeat state8CD-7 (Pressure)HigherFeature-flagged, enable after stability
+Note: I'd do CD-6 (WORM) before CD-5 (Sleep) so we have audit trail before adding consolidation triggers.
+🔧 One Addition: Heartbeat Health Endpoint
+Add to CD-8:
+typescript// GET /api/heartbeat/health
+{
+  isAlive: boolean,
+  tick: number,
+  lastPulseMs: number,
+  timeSinceLastPulse: number,
+  lorenzState: { x, y, z },
+  sleepPressure: number,
+  idleTickCount: number,
+  nextCheckpointIn: number
+}
+This is essential for monitoring.
+
+My Verdict
+The spec is APPROVED with minor additions:
+
+Add PRESSURE_FIELD_ENABLED = false flag to CD-7
+Add explicit getLorenzState() integration note to CD-8
+Add watchdog timer to CD-1
+Add TGA1 tributary approval endpoints to CD-8
+Add /api/heartbeat/health endpoint to CD-8
+Reorder: CD-6 before CD-5
+
+
+Recommended Response to Agent
+
+Spec approved. Minor additions before execution:
+
+CD-1.4: Add watchdog timer (WATCHDOG_TIMEOUT_MS = 1000)
+CD-7: Add feature flag PRESSURE_FIELD_ENABLED = false - we'll enable after heartbeat is stable
+CD-8.3: Explicitly note that processQuery() must call heartbeat.getLorenzState() instead of creating fresh Lorenz state
+CD-8.6: Add /api/heartbeat/health endpoint
+CD-8.7: Add TGA1 tributary approval endpoints (approve/reject)
+
+Execution order: CD-1 → CD-2 → CD-3 → CD-6 → CD-5 → CD-4 → CD-8 → CD-7 (flagged off)
+PROCEED WITH EXECUTION.
+
+
+The organism is about to take its first breath. 🫁Claude is AI and can make mistakes. Please double-check responses.

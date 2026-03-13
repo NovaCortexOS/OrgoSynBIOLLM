@@ -1,0 +1,174 @@
+Convolution Operator
+We will now use the cropping operator K to define the action of convolution.
+The convolution operator, which we will denote by C, is a bilinear map which
+convolves3 the filters with the feature maps. More formally, we can write the
+convolution operator C ∈ L(Rp×q ⊗ Rm2 , Rn1×
+1 ⊗ Rm1 ; Rn1×
+1 ⊗ Rm2 ) as
+C(W, x) = m2
+j=1
+cj (W, x) ⊗ ej , (4.15)
+where cj ∈ L(Rp×q⊗Rm2 , Rn1×
+1⊗Rm1 ; Rn1×
+1 ) is a bilinear operator that defines
+the mechanics of the convolution. We can explicitly write out cj for all j ∈ [m2] by
+using the cropping operator:
+cj (W, x) = n1
+k=1
+
+1
+l=1
+
+Wj , Kγ (k,l,Δ)(x)
+E
+k,l, (4.16)
+where W = m2
+j=1 Wj ⊗ ej ,
+γ (k, l, Δ) = (1 + (k − 1)Δ, 1 + (l − 1)Δ), (4.17)
+3Actually, in the neural network community, we use cross-correlation instead of convolution,
+although the difference is minor and we almost never mention cross-correlation; refer to [5] for
+more on the difference between the two.
+44 4 Specific Network Descriptions
+is shorthand for the indices of the cropping operator, and Δ ∈ Z+ defines the stride
+of the convolution.4
+Notice that cj (W, x) produces a new feature map for each j ∈ [m2] after the
+convolution step, which means that we can view C(W, x) as a stack of m2 feature
+maps, or an m2-channeled tensor. Using (4.16) we can describe the convolution
+operator in the following way: first crop the input feature maps, convolve the
+cropped maps with the filter Wj , and then sum up the contributions to the feature
+map for each k ∈ [n1] and l ∈ [
+1].
+The next two theorems give us the adjoints of the operators (C x), (WC), and
+(W cj ), which are all necessary for gradient calculations.
+Theorem 4.3 Let y = m2
+j=1 yj ⊗ ej ∈ Rn1×
+1 ⊗ Rm2 and x ∈ Rn1×
+1 ⊗ Rm1 .
+Then,
+(C x)∗ · y = m2
+j=1
+⎧
+⎨
+⎩
+n1
+k=1
+
+1
+l=1
+yj , E
+k,lKγ (k,l,Δ)(x)
+⎫
+⎬
+⎭
+⊗ ej ,
+where C is defined as in (4.15), γ (k, l, Δ) is defined as in (4.17), and Kγ (k,l,Δ) is
+defined as in (4.12).
+Proof Let U = m2
+j=1 Uj ⊗ ej ∈ Rp×q ⊗ Rm2 . Then,
+y, (C x) · U=y, C(U, x)
+= m2
+j=1
+yj , cj (U, x)
+= m2
+j=1
+
+yj ,
+n1
+k=1
+
+1
+l=1
+Uj , Kγ (k,l,Δ)(x)E
+k,l
+= m2
+j=1
+n1
+k=1
+
+1
+l=1
+yj , E
+k,lKγ (k,l,Δ)(x), Uj 
+= m2
+j=1
+
+n1
+k=1
+
+1
+l=1
+yj , E
+k,lKγ (k,l,Δ)(x), Uj
+
+.
+Then, by Eq. (2.1), the proof is complete since this is true for any U ∈ Rp×q ⊗Rm2 .
+4Here, we have assumed that both n1 and 
+1 are divisible by Δ; in particular, n1 = Δn1 and
+
+1 = Δ
+1. If this is not the case, however, we can increase n1 or 
+1 to be divisible by Δ via
+boundary conditions on the input matrices; refer to [5] for more on image padding or boundary
+conditions.
+4.2 Convolutional Neural Networks 45
+Theorem 4.4 Let W = m2
+j=1 Wj ⊗ ej ∈ Rp×q ⊗ Rm2 . Then, for any y ∈ Rn1×
+1
+and j ∈ [m2],
+(W cj )
+∗ · y = n1
+k=1
+
+1
+l=1
+y, E
+k,lK∗
+γ (k,l,Δ)(Wj ),
+where cj is defined as in (4.16), γ (k, l, Δ) is defined as in (4.17), and Kγ (k,l,Δ) is
+defined as in (4.12). Furthermore, for any z = m2
+j=1 zj ⊗ ej ∈ Rn1×
+1 ⊗ Rm2 ,
+(WC)∗ · z = m2
+j=1
+(W cj )
+∗ · zj ,
+where C is defined as in (4.15).
+Proof Let x ∈ Rn1×
+1 ⊗ Rm1 . Then,
+y, (W cj ) · x=y, cj (W, x)
+= n1
+k=1
+
+1
+l=1
+Wj , Kγ (k,l,Δ)(x)y, E
+k,l
+= n1
+k=1
+
+1
+l=1
+#
+y, E
+k,lK∗
+γ (k,l,Δ)(Wj ), x$
+,
+which proves the first equation. Also,
+z, (WC) · x=z, C(W, x)
+= m2
+j=1
+zj , cj (W, x)
+= m2
+j=1
+(W cj )
+∗ · zj , x
+=
+
+m2
+j=1
+(W cj )
+∗ · zj , x
+.
+Both of the above results are true for any x ∈ Rn1×
+1 ⊗ Rm1 , which completes the
+proof

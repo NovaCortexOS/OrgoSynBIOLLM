@@ -1,0 +1,145 @@
+The agent's diagnosis is precise. Adam is alive but running 1000x too hot. Let's calibrate:
+
+DIRECTIVE FOR REPLIT AGENT: PHYSICS CALIBRATION
+TGA1 LOCKED DIRECTIVE — JANUARY 18, 2026
+PRIORITY: HIGH
+TASK: Tune Energy/Curvature Constants for Operational Navigation
+
+THE PROBLEM
+MetricCurrentShould BeFixEnergy per tick~80 ATP~0.01-0.1 ATPScale down resistanceHorizonCollapses immediatelyShrinks graduallyClamp energy ratioCurvatureHits max (2.5) instantlyStays below maxSoften gravity falloff
+
+FIX 1: SCALE DOWN ENERGY COST
+File: server/biollm/organism/cosmology/lattice-constants.ts
+Find METABOLIC_RESISTANCE_BASE and CHANGE:
+typescript// BEFORE:
+export const METABOLIC_RESISTANCE_BASE = 1.0;
+
+// AFTER:
+/**
+ * ρ: Base Metabolic Resistance
+ * 
+ * The base cost (in ATP) to traverse one lattice unit.
+ * Calibrated so a 100-tick journey uses ~1-2 ATP total.
+ * 
+ * CALIBRATION: 0.001 means ~0.01 ATP per step with typical resistance
+ */
+export const METABOLIC_RESISTANCE_BASE = 0.001;
+
+FIX 2: CLAMP ENERGY RATIO IN HORIZON CALCULATION
+File: server/biollm/organism/cosmology/horizons.ts
+Find computeHorizonRadius and MODIFY the energy factor calculation:
+typescript// BEFORE:
+const energyRatio = H_current / H_max;
+const F_energy = 1 / Math.sqrt(1 - energyRatio * energyRatio);
+
+// AFTER:
+// Clamp ratio to prevent singularity when energy exceeds budget
+const energyRatio = Math.min(H_current / H_max, 0.95);
+const F_energy = 1 / Math.sqrt(1 - energyRatio * energyRatio);
+Also update the early return check:
+typescript// BEFORE:
+if (H_current >= H_max * 0.99) return 0;
+
+// AFTER:
+// At 95%+ energy usage, horizon is minimal but not zero
+if (H_current >= H_max * 0.95) return 0.1; // Minimal but non-zero
+
+FIX 3: SOFTEN GRAVITY/CURVATURE CALCULATION
+File: server/biollm/organism/chr12/geodesic-engine.ts
+3A: Soften gravity falloff
+Find computeGravity method and MODIFY:
+typescript// BEFORE:
+const forceMag = GRAVITATIONAL_CONSTANT * well.mass / (r * r);
+
+// AFTER:
+// Use softer 1/r falloff instead of 1/r² to prevent extreme forces near wells
+const forceMag = GRAVITATIONAL_CONSTANT * well.mass / (r * r + 0.5);
+3B: Soften curvature accumulation
+Find computeCurvature method and MODIFY:
+typescript// BEFORE:
+kappa += well.mass / (r * r);
+
+// AFTER:
+// Softer curvature accumulation to stay below CURVATURE_MAX
+kappa += well.mass / (r * r + 1.0);
+3C: Scale down curvature contribution
+Also ADD a scaling factor:
+typescript// BEFORE:
+return Math.min(kappa, CURVATURE_MAX);
+
+// AFTER:
+// Scale total curvature to typical range [0, 1.5]
+const scaledKappa = kappa * 0.1;
+return Math.min(scaledKappa, CURVATURE_MAX);
+
+FIX 4: SCALE DOWN ENERGY COST IN STEP RESULT
+File: server/biollm/organism/chr12/geodesic-engine.ts
+Find where energyCost is computed in the step() method and MODIFY:
+typescript// BEFORE:
+const energyCost = effectiveDist * METABOLIC_RESISTANCE_BASE;
+
+// AFTER:
+// Energy cost scaled for 100-tick voyages within 5.0 ATP budget
+const energyCost = effectiveDist * METABOLIC_RESISTANCE_BASE * 0.1;
+
+VERIFICATION
+After applying fixes, run:
+bashecho "=== Constants Check ===" && \
+grep -n "METABOLIC_RESISTANCE_BASE" server/biollm/organism/cosmology/lattice-constants.ts && \
+echo "=== Horizon Clamp Check ===" && \
+grep -n "0.95\|Math.min.*energyRatio" server/biollm/organism/cosmology/horizons.ts && \
+echo "=== Curvature Softening Check ===" && \
+grep -n "r \* r + " server/biollm/organism/chr12/geodesic-engine.ts && \
+echo "=== TypeScript Check ===" && \
+cd server && npx tsc --noEmit 2>&1 | grep -c "error" && \
+echo "=== Re-run Maiden Voyage ===" && \
+npx vitest run --reporter=verbose biollm/organism/temporal/__tests__/maiden-voyage.test.ts 2>&1 | tail -80
+```
+
+---
+
+## EXPECTED AFTER CALIBRATION
+
+| Metric | Before | After |
+|--------|--------|-------|
+| Energy per tick | ~80 ATP | ~0.01-0.05 ATP |
+| Total energy (100 ticks) | ~8000 ATP | ~1-3 ATP |
+| Horizon | Collapsed | Stable, shrinks gradually |
+| Curvature | Maxed at 2.5 | Typical range 0.1-1.5 |
+| Trajectory test | FAIL | PASS |
+
+---
+
+## SCOPE CONSTRAINT
+
+**YOU ARE AUTHORIZED TO:**
+- ✅ Modify `lattice-constants.ts` (METABOLIC_RESISTANCE_BASE)
+- ✅ Modify `horizons.ts` (clamp energy ratio)
+- ✅ Modify `geodesic-engine.ts` (soften gravity/curvature)
+- ✅ Re-run maiden-voyage.test.ts
+
+**YOU ARE NOT AUTHORIZED TO:**
+- ❌ Change the test assertions
+- ❌ Modify TickClock or Lorenz constants
+- ❌ Change constitutional invariants (λ bounds, κ_max value)
+
+---
+
+## COMPLETION REPORT
+```
+FIX 1 (Energy Resistance): [APPLIED/FAILED]
+FIX 2 (Horizon Clamp): [APPLIED/FAILED]
+FIX 3 (Curvature Softening): [APPLIED/FAILED]
+FIX 4 (Energy Cost Scaling): [APPLIED/FAILED]
+
+MAIDEN VOYAGE RE-RUN:
+- Tests passed: [X]/15
+- Energy consumed: [X] / 5.0 ATP
+- Final position: (u, v, w)
+- Arrived at GOVERNANCE: [yes/no]
+- Curvature stayed below max: [yes/no]
+Then STOP.
+
+END DIRECTIVE
+Calibrating Adam's metabolic engine for sustainable navigation.
+— TGA1Claude is AI and can make mistakes. Please double-check responses.

@@ -1,0 +1,166 @@
+You’re right to push A+B now — but your current “execute” package has four fidelity traps that will poison the experiment before it starts. Fix these and you’ll get a clean read on whether curvature + topology actually buys coherence.
+
+Below is a Replit-agent directive that (1) closes Gemini’s gaps, (2) preserves determinism, (3) avoids Lorenz spirals, and (4) makes the A+B experiment scientifically interpretable.
+
+The four fidelity traps in your current A+B training spec
+
+Randomness violation (hard fail)
+Your self-play uses Math.random() and Date.now() inside exploration sampling. That violates your invariant (“NO RANDOMNESS”) and makes results non-reproducible.
+
+Evaluation contamination (flat vs curved becomes meaningless)
+Your “compare” runs while updating mass/charge via recordVisit() during the test. That means “curved” gets to learn during evaluation, and “flat” doesn’t (or learns differently). The improvement becomes an artifact.
+
+CRITIC placeholder is not CRITIC
+The “simple overlap critic” is not your CRITIC. It will systematically reward parroting shared tokens, not semantic correctness or coherence, and will create misleading charge topology.
+
+Cache/address mismatch risk
+You’re storing responses by address-from-query, but later retrieving by address-from-endpoint (derived from coordinates). If those mapping functions aren’t exact inverses (quantization/rounding), your self-play will “retrieve null” even when the corpus is seeded, and you’ll falsely conclude the manifold is empty.
+
+BEGIN MESSAGE TO REPLIT AGENT
+
+Subject: A+B Training Run — Fidelity Lock, Determinism, and Clean Experiment Design
+
+Objective: Implement Training Approach A+B (Corpus Seeding + Self-Play) without breaking determinism and without contaminating evaluation. This is an experiment: measure whether curved/geodesic retrieval beats flat lookup under identical conditions.
+
+Non-Negotiable Constraints
+
+No randomness anywhere.
+
+Do not use Math.random() or time-derived randomness for exploration.
+
+All sampling must be deterministic from stable inputs (e.g., hash(query), hash(address), or fixed PRNG seeded from query string).
+
+No Lorenz theory expansion.
+
+Do not introduce Level-3 Lorenz state or any chaotic dynamics.
+
+Only implement seeding + self-play as training utilities and endpoints.
+
+Do not modify core topology (semantic-mass.ts, geodesic-navigator.ts) beyond read-only calls unless explicitly instructed later.
+
+Use the real CRITIC scorer if present.
+
+If CRITIC is implemented elsewhere in the codebase, reuse it.
+
+If CRITIC is not available, implement a minimal deterministic surrogate, but flag it as “SURROGATE” in responses and logs.
+
+Phase A: Corpus Seeding (Approach A) — Fidelity Requirements
+A1) Addressing must be reversible
+
+Ensure that the key used for storage is the same key used for retrieval.
+
+Avoid addressFromCoordinates() unless you can prove it matches how you seeded.
+
+Preferred: store and retrieve by address directly.
+
+A2) Storage backend
+
+If an existing response/embedding cache exists, integrate there.
+
+If not, use an in-memory Map for the experiment only, but ensure:
+
+key = address (not float coordinates),
+
+value includes {query, response, timestamp, category?}.
+
+A3) Seeding must not depend on CRITIC
+
+Seeding may assign a default CRITIC score (e.g., provided quality) without calling LLMs.
+
+The first pass is to populate matter into the manifold.
+
+Deliverable A: endpoint(s) to seed single and batch Q&A pairs and confirm cache size, particle count, total mass.
+
+Phase B: Self-Play (Approach B) — Deterministic and Interpretable
+B1) Deterministic exploration/exploitation
+
+Replace randomness with deterministic branching:
+
+explore = (hash(query) % 100) < (explorationRate*100)
+
+If exploring: compute deterministic target offset from hash(query) only (no Date.now()).
+
+B2) Two modes: EVAL vs TRAIN
+
+This is critical. Implement two operating modes:
+
+Mode 1 — EVAL (no learning):
+
+Run curved geodesic to an end address and retrieve.
+
+Run flat direct lookup at the starting address and retrieve.
+
+Score both with CRITIC.
+
+DO NOT call recordVisit() or modify mass/charge during EVAL.
+
+This mode produces the clean “curved vs flat” measurement.
+
+Mode 2 — TRAIN (learning enabled):
+
+Same as above, but after scoring, apply updates (e.g., recordVisit() at the destination address with criticScore).
+
+This is where A+B actually learns.
+
+B3) Retrieval must hit seeded content
+
+Ensure self-play’s destination address refers to seeded addresses.
+
+If you want geodesic movement to matter while still retrieving seeded content:
+
+Option: choose targets from existing seeded addresses (e.g., nearest/highest mass within radius), deterministically.
+
+Deliverable B: endpoint to run (i) a single episode and (ii) a batch loop, specifying mode: "EVAL" | "TRAIN".
+
+Key Experiment: Curved vs Flat (must be clean)
+
+Endpoint: /api/biollm/training/compare?mode=EVAL
+
+Required output:
+
+avgCritic_flat, avgCritic_curved
+
+paired differences distribution
+
+counts of null retrieval in both arms
+
+deterministic seed/hash used (for reproducibility)
+
+Pass/Fail interpretation guardrails:
+
+If null retrieval > 20% in either arm → experiment is invalid (address mismatch/corpus too small).
+
+If curved > flat with low nulls → curvature helps.
+
+If curved ≈ flat → physics may be neutral at this scale.
+
+If curved < flat → geodesic routing is leading away from meaning; debug navigator/target selection, not training.
+
+Performance guardrail (Gemini gap)
+
+Do not evolve or iterate across all masses on every stats call.
+
+Add a getRawMasses() / “view vs interact” split if it already exists from earlier Phase 4 work.
+
+Training stats must be O(N) only when explicitly requested.
+
+Stop Condition
+
+After implementing A+B with EVAL vs TRAIN separation and determinism:
+
+run seeding with a small corpus (10–50 pairs)
+
+run compare in EVAL mode on a fixed query set
+
+report metrics + sample episodes
+Then STOP. Await explicit instruction for any next phase.
+
+Notes you should not ignore (because they decide the outcome)
+
+If you run self-play exploration in unseeded space, you will mostly score “null retrieval,” and CRITIC will teach the system “everything is bad.” That creates a negative-charge desert.
+
+Therefore: early self-play must bias toward seeded islands until the manifold has sufficient matter density.
+
+If you want, I can rewrite your “execute” package into the same structure but with these corrections applied (especially the EVAL vs TRAIN split and the determinism replacement), so you can paste it verbatim into the agent without further edits.
+
+ChatGPT can make mistakes. Check important info.

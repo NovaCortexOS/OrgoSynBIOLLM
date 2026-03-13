@@ -1,0 +1,148 @@
+That audit is the first thing in this whole chain that actually earns trust—because it produced falsifiable, ugly truths:
+
+J1 variability is not “controlled exploration.” It is literally Math.random() in polymerase.ts.
+
+Genesis pipeline has no EVAL/TRAIN gate.
+
+WORM/memory is in-process only (resets on restart).
+
+TypeScript does not compile cleanly (and the errors aren’t trivial).
+
+That’s not defeat—this is exactly what “trust but verify” is supposed to surface.
+
+Here’s the clean remediation plan, ordered by what restores epistemic integrity fastest.
+
+Phase 2B Remediation Plan (Do This Before Anything “Semantic”)
+1) Remove nondeterminism from Genesis immediately
+
+Goal: Same input + same state + EVAL mode ⇒ same trajectory metrics.
+
+Minimum acceptable fix (fast, surgical):
+
+Replace every Math.random() in Genesis path (especially polymerase.ts) with a seeded PRNG.
+
+Seed must be derived from something stable, e.g. vesicle.fingerprint or contentHash (already being computed for receipts).
+
+Principle:
+Randomness is allowed only if it is deterministically generated from the vesicle’s fingerprint (or an explicit seed you pass in).
+
+Definition:
+
+seed = hash32(normalizedText + constitutionHash + capabilityId + authorityToken?)
+
+rng = PRNG(seed)
+
+All “noise” terms draw from rng().
+
+If you later want true stochastic exploration, you add it in TRAIN mode only, with explicit governance.
+
+2) Wire EVAL vs TRAIN into the harness
+
+Right now you have a “mode” concept in self-play.ts but Genesis ignores it.
+
+What to do:
+
+Add mode: 'EVAL' | 'TRAIN' to BioVesicleIn (or a BioVesicleContext carried through stages).
+
+Pipeline passes mode through every stage.
+
+Guard learning/mutation operations with:
+
+EVAL: may log WORM receipts + memory events, but must not:
+
+mutate semantic mass registry,
+
+Hebbian update embeddings,
+
+fold proteins,
+
+evolve genomes,
+
+change population state.
+
+TRAIN: allowed to mutate, but must emit receipts that explicitly flag “TRAIN mutation occurred.”
+
+Key subtlety:
+WORM/event accumulation is not “training contamination.” It’s audit logging. Keep it in both modes.
+
+3) Decide what WORM “persistence” means, then implement it
+
+The audit proves the current truth:
+
+WORM is per-process memory, not a persistence layer.
+
+That’s okay if you say it explicitly. But for anything patent / production / trust-based, you’ll eventually want persistence.
+
+You have two reasonable paths:
+
+Path A — Document it honestly (fast)
+
+Rename it mentally: LocalWormReceiptChain (in-memory).
+
+Add a banner in logs: “LOCAL IN-MEMORY WORM — resets on restart.”
+
+Path B — Add persistence (still not heavy)
+
+Write receipts/events to disk (JSONL) under a stable path.
+
+On boot, replay the log to reconstruct chain head.
+
+This keeps the “WORM chain” semantics without a DB migration.
+
+If you’re still on Replit, disk persistence can be flaky depending on deployment behavior, so log replay must be resilient.
+
+4) Fix TypeScript compilation: target ES2020+ and resolve typing drift
+
+Right now, “tests pass” is less meaningful if the project doesn’t compile cleanly.
+
+Fix order:
+
+Update tsconfig to:
+
+target: "ES2020" (or ES2022 if you want)
+
+add "downlevelIteration": true if you refuse to raise target (but you should raise target)
+
+include "lib": ["ES2020", "DOM"] as needed.
+
+Fix the true type errors:
+
+missing fields like lastFiringTime on BioNeuron
+
+missing perturbStrength on SynapseMutationRates
+
+any argument incompatibilities
+
+Separate “evolution/training” modules from “runtime harness” if needed:
+
+If training modules use BigInt/iterators heavily, fence them behind a build target or separate tsconfig.
+
+Why this matters:
+A clean build is part of your constitutional posture. Otherwise you’re auditing a shifting fog.
+
+What this changes about your status claims (important)
+
+After this audit, one line must be revised:
+
+“Phase 12E Proof of Life (Semantic) ✅ complete”
+→ No. You have Proof-of-Life as a pipeline harness, but not as a deterministic semantic substrate.
+
+Right now the system “breathes” in the sense that it executes, but polymerase is explicitly a dice-roller stub. That’s not shameful; it’s just the truth.
+
+What I’d tell the Replit agent to do next (exact checklist)
+
+Patch Genesis-path Math.random() out (polymerase + any route-level random criticScore).
+
+Add deterministic seed derivation + PRNG utility in one file.
+
+Add mode to vesicle + pass through pipeline; enforce non-mutation in EVAL.
+
+Make WORM persistence decision (document vs JSONL).
+
+Fix tsconfig target; make npm run build clean.
+
+When those are done, rerun your Phase 2 audit. If the diff between two identical runs is then only episodeId/receiptId, you’re back in a governed universe.
+
+If you want to move fast, the single highest leverage step is: seeded PRNG + mode wiring in the harness. That instantly converts “Replit theater” into something you can reason about and defend.
+
+Say the word and I’ll draft the exact PRNG/seed interface you should standardize on (so it won’t have to be refactored again when CRITIC comes online).

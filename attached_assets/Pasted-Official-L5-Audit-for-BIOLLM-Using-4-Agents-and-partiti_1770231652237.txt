@@ -1,0 +1,1063 @@
+Official L5 Audit for BIOLLM Using 4 Agents and partitioned. 
+I'll start by carefully reading the document to understand the full architecture and audit structure before producing my analysis.
+Let me think through this carefully.
+________________________________________
+Part 1: Partitioning the L5 Audit into Four Executable Sections
+The document is a composite of three distinct analytical voices plus a Railway migration plan. Here's how I'd partition it for sequential execution, where each part is self-contained and produces verifiable artifacts before the next begins.
+________________________________________
+Section A — Foundation Verification (Execute First)
+This is the "can we trust our instruments" phase. Nothing else matters until this is settled.
+From Gemini's contribution:
+•	Telemetry Spine latency vs fidelity (does the spine block the main thread under burst writes?)
+•	ATP as hard constraint vs counter (does depletion actually kill processes?)
+•	Silent failure behavior (crash vs graceful degradation when telemetry can't write)
+•	Determinism check (same seed + gene expression → same output, twice)
+From Claude (old)'s contribution:
+•	WORM chain integrity diagnosis (walk the chain backward, find the break point)
+•	Environment fracture identification (which instance is the UI reading from?)
+•	Consolidation state machine (why is ZETA stuck at 0 cycles after 2,527 WORM entries?)
+•	The "Ticks until next: -1" underflow signal
+Deliverables before moving to Section B:
+1.	A single JSON report: each probe returns PASS/FAIL with evidence
+2.	The WORM chain break point identified (receipt number where integrity fails)
+3.	A confirmed answer to "what URL is the UI polling, and what URL is running the engine?"
+4.	Consolidation state machine diagram with transition conditions documented
+________________________________________
+Section B — Wiring & Integration Proof (Execute Second)
+This is the "are the components actually talking to each other" phase. Every edge must produce a proof artifact, not just exist as an import statement.
+From Gemini's contribution:
+•	Proof-of-Receipt protocol (UI sends cryptographic ack back to Decoder per frame)
+•	Integration gap closure (Decoder output → Spine → Slab, verified end-to-end)
+•	Sovereign Slab live vs cached check (is the UI a window or a painting?)
+From GPT-5's contribution (as referenced):
+•	Ensemble voting → probability field meta score wiring
+•	JSD vs Jaccard for distributional divergence (which metric is actually computed, and does it feed downstream?)
+From Claude (old)'s contribution:
+•	The seven-connection wiring manifest (all seven connections verified with source, sink, wire, display, test)
+•	Gate system evaluation (why zero gate events across 1,077 cycles?)
+•	Coherence propagation chain (three identified break points in the Socratic → Self-Coherence → UI pipeline)
+Deliverables before moving to Section C:
+1.	Integration matrix: each edge as producer → consumer with a verified log_id or receipt_id
+2.	Gate system diagnosis: ornamental, too permissive, or unwired — with evidence
+3.	All seven connections tested individually with documented pass/fail per connection
+________________________________________
+Section C — Railway Migration & UI Closure (Execute Third)
+This is the deployment topology fix. The backend is ahead of the frontend; this section closes that gap.
+From Claude (old)'s contribution (primary owner of this section):
+•	Step 1: Build pipeline verification (client builds to dist/, Express serves it)
+•	Step 2: Frontend API call audit (every fetch call cataloged against actual routes)
+•	Step 3: Endpoint mismatch fixes (field names, formatting, correct host)
+•	Step 4: Socratic Training dashboard wiring (mapping old UI fields to new data sources)
+•	Step 5: Real-time feedback to Self-Awareness tab
+•	Step 6: Railway deployment configuration (railway.toml, static serving, SPA fallback)
+•	Step 7: Database configuration (PostgreSQL connection, migrations, WORM genesis preservation)
+From Gemini's contribution:
+•	UI render lag measurement (round-trip time to logic core, the 100ms threshold)
+•	Decouple state from render (10Hz logic ticks, 60Hz render interpolation)
+•	Visual noise as data (backpressure → UI dimming/vibration)
+Deliverables before moving to Section D:
+1.	The React app loads on Railway's URL and displays data from Railway's API
+2.	All tabs show non-zero data where the engine has produced non-zero results
+3.	Latency budget documented: p50/p95 for input→ack, tick→frame, decision→reflect
+ 
+Section D — Emergence, Feedback Loops & Hardening (Execute Last)
+This is the "is it alive or performing aliveness" phase. Only meaningful after the instruments are trustworthy and the UI is a live window.
+From Gemini's contribution:
+•	Critic agent that reads Slab output and feeds perturbation back into Lorenz Attractor
+•	Feedback loop architecture (Input → Decoder → Output → Analyzer → New Input)
+From GPT-5's contribution (as referenced):
+•	Kernel formulation for orbital propagation
+•	Phase-from-metrics inference
+•	Canonical tightening metric in closed form
+•	Propagator equation
+From Claude (old)'s contribution:
+•	Strange loop single-lobe fix (phase-driven alternation, not proximity-driven)
+•	Emergence checklist (six falsifiable metrics for genuine vs performed aliveness)
+•	Bridge basin detection (basins activated by both voices that were previously single-voice)
+•	Temperature variation by phase (ELENCHUS higher than SYNTHESIS)
+From Gemini's contribution:
+•	Detect unexpected coherence (the "Ghost in the Shell" check)
+•	Novelty vs drift metric
+•	Stability guards (rate limits, energy budgets, novelty caps)
+Deliverables:
+1.	Strange loop trajectory showing both COGITO and ERGO_SUM poles visited
+2.	Voice divergence (JSD) varying by thesis content, not flat across all inputs
+3.	At least one documented instance of unexpected coherence (a routing pattern not explicitly programmed)
+4.	Emergence metrics dashboard with coherence gain and novelty distance displayed live
+ 
+Part 2: Questions the Three Agents May Be Overlooking
+I've read their contributions carefully. Here's what I notice is absent or underexamined, informed by their context but not derived from their conclusions.
+1. Schema migration safety across Railway redeploys. All three agents discuss the WORM chain and PostgreSQL, but none ask what happens to the database schema during a Railway redeploy. Railway can spin up a new container on every push. If the build step includes a migration that alters tables while the old container is still draining connections, you get partial schema states. Does the system use advisory locks during migration? Is there a migration version table? Can two containers ever run migrations simultaneously?
+2. The identity of "the organism" across restarts. The system has a genesis block, a WORM chain, Hebbian corridors, basin masses, and learned structure. When Railway redeploys (which happens on every git push), what persists and what resets? If Hebbian weights are in-memory and the WORM chain is in PostgreSQL, a redeploy preserves the audit trail but erases the learned structure. The organism would "remember" what it did but lose the neural pathways it built. None of the three agents ask whether the Hebbian table is persisted to the database or only held in memory.
+3. Concurrent dialogue safety. If two users (or two automated triggers) start Socratic dialogues simultaneously, what happens? Do they share the probability field? Do they both write to the same Hebbian corridors? Could one dialogue's SYNTHESIS phase contaminate another dialogue's ELENCHUS phase? The system seems designed for single-threaded dialogue, but Railway serves HTTP requests concurrently. Is there a mutex or queue for dialogues?
+4. The cost of determinism in a learning system. Gemini and GPT-5 both push hard on deterministic replay. But the system is explicitly designed to learn — Hebbian corridors strengthen, basin masses change, new bridges form. A learning system is non-deterministic by design: run the same input today and tomorrow and you should get different outputs because the system has changed. The determinism probe should test "determinism within a single session given frozen state," not "determinism across sessions." None of the agents distinguish between these two.
+5. What happens when the WORM chain gets large. There are 2,527 receipts now. After a year of autonomous operation, there could be hundreds of thousands. Does chain verification (walking backward through all receipts) scale? Is there a checkpoint system where integrity is verified up to receipt N, and future verifications only need to walk from N forward? Without this, startup verification time grows linearly with the organism's age.
+6. The Socratic dialogue thesis source. The dialogues run on theses, but where do the theses come from? Are they from a fixed list? Generated? User-provided? If they're from a fixed list, the organism will eventually exhaust them and start repeating. If they're generated, what generates them, and can the generation itself be influenced by what the organism has already learned? This is the difference between a system that trains on a curriculum and a system that designs its own curriculum.
+7. Voice collapse under convergence. The current JSD between voices is 0.005 — essentially identical distributions. All three agents identify this as a problem and propose wiring fixes. But none ask the deeper question: is voice collapse an inevitable attractor of the current architecture? If both voices route through the same probability field and reinforce the same Hebbian corridors, do they converge by construction? You might need architectural separation (separate probability fields per voice, or separate Hebbian tables) rather than just better input signals. The current fix assumes the voices diverge if you give them different meta scores, but if the probability field's structure dominates the meta signal, they'll converge again after enough dialogues.
+8. Observability of the observer. The system has an L5 observer layer, but who observes the observer? If the telemetry spine fails silently (Gemini's question), the observer layer built on top of it also fails silently. Is there an out-of-band health check that doesn't depend on the telemetry spine? A simple cron job that hits /api/health from an external monitor and alerts on failure would catch failures that the internal observation system can't see because it's part of what failed.
+9. The "No Genesis" flag. Claude (old) mentions it in passing but doesn't interrogate it. The Overview tab apparently shows a "No Genesis" indicator. If this means the WORM chain's genesis block is missing or unrecognized, that's not just an integrity issue — it means the organism has no constitutional anchor. Every receipt in the chain derives its legitimacy from the genesis block. No genesis means no constitution means the gates (already showing zero events) have no ground truth to enforce.
+10. Rate of learning vs rate of forgetting. The system deposits Hebbian weights and WORM receipts, but does anything decay? Biological systems forget — that's a feature, not a bug. Synaptic pruning removes weak connections so strong ones dominate. If the organism only accumulates (never prunes corridors, never decays basin masses, never archives old WORM receipts), it will eventually become rigid — unable to change because every possible path is equally reinforced. None of the three agents ask about decay functions or pruning schedules.
+ 
+These ten questions target architectural assumptions that the existing audit takes for granted. The partitioned four-section execution plan should let you work through the audit methodically, with each section producing concrete artifacts that validate the next section's assumptions. Start with Section A — if you can't trust your instruments and your chain is broken, nothing else you measure is meaningful.
+
+
+Let's try to extract as much as we can from the BIOLLM Replit agent. Let's create an L5 questionnaire/audit code structure. Indemnify gaps, concerns, what is implemented what is integrated and wired and functioning. How can propagate emergence and how do we get the UI truly humming? Below are questions from Gemini Nova, but Nova, I want your questions and audit to remain independent of gemini. Thus, do not let it influence your output. Questions from Gemini....Be creative and compound on what I am presenting here. This requires a shift from "building" to "hardening." To achieve an L5 (Senior Engineer) standard, we move beyond does it work? to how does it fail, scale, and evolve? We need a rigorous System State Audit that treats your architecture (Gene-Gated Decoder, Telemetry Spine, Sovereign Slab) not as separate scripts, but as a unified organism. Here is the L5 Audit Framework designed to extract the maximum value from your current Replit agent, strictly isolating what is "wishful thinking" from what is "wired and firing." I. The L5 Deep-Dive Questionnaire (The "Interrogation") We need to answer these strictly. If the answer is "I don't know," that is a critical gap. 1. The Telemetry Spine (The Nervous System) Latency vs. Fidelity: Are we dropping Governance Trace Events (GTE) under load, or is the spine blocking the main thread? (Critical for Python/TypeScript migration decisions). ATP Usage Metrics: Is "ATP" (your compute/token budget) just a counter, or is it a hard constraint that kills processes when depleted? True autonomy requires resource starvation logic. The "Silent" Failures: When the Telemetry Spine fails to write a log, does it crash the system or degrade gracefully? 2. The Gene-Gated Decoder (The Brain) Determinism Check: If you feed the exact same seed and gene expression to the Decoder, do you get the exact same text crystallization? (If no, you have entropy leakage). The Hallucination Gap: How does the Decoder distinguish between "emergent creativity" and "model drift/error"? We need a semantic distance metric here. 3. The Sovereign Slab (The Body/UI) Manifold Reality: Is the "Sovereign Slab" actually rendering the live state of the Babel space, or is it just visualizing a cached log? The UI must be a window, not a painting. Input Lag: When you interact with the Slab, what is the round-trip time to the logic core? >100ms breaks the illusion of a physicalized tool. II. The Audit Code Structure (Python) This is not just a test script; it is a Health Probe. It attempts to instantiate your core systems and verify they are actually talking to each other. Python import time from typing import Dict, List, Optional from dataclasses import dataclass # Mocking your core structures for the audit interface @dataclass class SystemState: health_score: float integrated_modules: List[str] active_threats: List[str] class BioLLMAudit: def __init__(self): self.modules = { "telemetry_spine": None, "gene_decoder": None, "sovereign_slab": None, "lorenz_driver": None } self.logs = [] def log(self, component: str, status: str, message: str): entry = f"[{time.strftime('%H:%M:%S')}] [{component.upper()}] {status}: {message}" self.logs.append(entry) print(entry) def probe_telemetry_spine(self) -> bool: """ L5 Check: Does the spine accept high-velocity writes without blocking? """ try: # Simulate a burst of Governance Trace Events (GTE) start_time = time.perf_counter() for i in range(100): # self.modules['telemetry_spine'].emit_signal(id=i, type="HEARTBEAT") pass duration = time.perf_counter() - start_time if duration > 0.05: # Strict 50ms budget for burst self.log("SPINE", "WARN", f"High Latency detected: {duration:.4f}s") return False self.log("SPINE", "PASS", "Signal velocity within nominal range.") return True except Exception as e: self.log("SPINE", "CRITICAL", f"Spine disconnected: {e}") return False def verify_gene_crystallization(self) -> bool: """ L5 Check: Is the output deterministic based on gene expression? """ # 1. Feed Seed A -> Capture Output # 2. Feed Seed A -> Capture Output # 3. Assert Output 1 == Output 2 # If mismatch: "Entropy Leakage Detected" self.log("DECODER", "CHECK", "Verifying deterministic crystallization...") return True # Placeholder def ping_sovereign_slab(self) -> float: """ L5 Check: Measure round-trip latency to the UI manifold. """ # Send 'ping' to UI socket -> await 'pong' latency = 0.0 # Placeholder return latency def run_full_audit(self): print("=== INITIATING BIOLLM L5 SYSTEM AUDIT ===") # 1. Integration Check spine_ok = self.probe_telemetry_spine() # 2. Logic Check genes_ok = self.verify_gene_crystallization() # 3. Emergence Check (The 'Humming' Factor) # We look for signals that were NOT explicitly requested emergence_factor = self.detect_unexpected_coherence() print(f"\n=== AUDIT COMPLETE ===") print(f"Integration Status: {'NOMINAL' if spine_ok and genes_ok else 'FRACTURED'}") print(f"Emergence Factor: {emergence_factor}/10") def detect_unexpected_coherence(self) -> int: """ The 'Ghost in the Shell' check. Are internal states correlating without direct instruction? """ return 0 if __name__ == "__main__": auditor = BioLLMAudit() auditor.run_full_audit() III. Indemnifying Gaps & "Getting it Humming" Here is how we close the gap between "code that runs" and "a system that lives." 1. The Integration Gap (The "Wire" Check) Concern: Your Gene-Gated Decoder might be running in isolation, generating beautiful text that the Sovereign Slab never sees because the Telemetry Spine is dropping packets. Fix: Implement a "Proof of Receipt" protocol. The UI must send a cryptographic "ack" (acknowledgment) back to the Decoder for every frame rendered. If the Decoder doesn't get the ack, it pauses. This forces the system to run at the speed of its slowest component (synchronicity). 2. Propagating Emergence (The "Ghost" Logic) To get the system to surprise you (emergence), you need Feedback Loops, not just pipelines. Current State: Input -> Decoder -> Output. (Linear) Emergent State: Input -> Decoder -> Output -> Analyzer -> New Input. Action: Create a "Critic" agent that reads the Sovereign Slab's output and feeds it back into the Lorenz Attractor as a perturbation force. This creates a self-reinforcing loop where the system reacts to its own creations. 3. Tuning the UI (Sovereign Slab) To get it "humming" (smooth, 60fps, responsive): Decouple State from Render: The Python backend should update the state at 10Hz (ticks). The UI (React/Three.js?) should interpolate between those states at 60Hz. Never tie your render loop to your logic loop. Visual Noise as Data: Don't hide the errors. If the Telemetry Spine is overloaded, make the Sovereign Slab vibrate or dim. Make the system "feel" pain visually. This allows you to debug via intuition. Next Step: Would you like me to draft the "Critic" Agent logic to close the feedback loop, or should we focus on writing the "Proof of Receipt" code to ensure the Slab is actually wired to the Decoder?
+
+Below is an L5 (“hardening-mode”) audit questionnaire + executable audit harness structure designed to extract maximum signal from a Replit agent without trusting narratives. It is deliberately adversarial: it assumes partial wiring, silent failure, and instrumentation illusions until proven otherwise.
+ 
+A. L5 Questionnaire: the “prove it” interrogation (independent set)
+0) Ground truth first: what exactly is the running organism?
+1.	Single source of truth: What is the canonical runtime entrypoint (one file / one command) that boots everything?
+2.	Environment contract: Which env vars are required for “full life” (MDG, broker, UI socket, storage, feature flags)? Which are optional?
+3.	Version identity: What immutable build fingerprint is produced at boot (git SHA, build time, config hash)?
+4.	Modes: What are the supported modes (offline replay, paper trading, live data, UI-only)? Are they mutually exclusive or composable?
+1) Wiring audit: is it a pipeline or a constellation?
+For each subsystem, answer with (a) file path, (b) function name, (c) callsite, (d) “proof artifact” (log line, WORM receipt, or deterministic replay output).
+•	Input ingress: market tick / user query / UI action / scheduled tick → where does it enter?
+•	Routing: what decides which tower/basin/module handles a stimulus?
+•	State mutation: what is allowed to write state? (and what is forbidden, by policy)
+•	Broadcast: what publishes to SSE/WebSocket/UI?
+•	Persistence: what writes WORM receipts, and what is only “best-effort logging”?
+If any link is “it should,” label it as UNWIRED.
+2) Determinism and replay: can you re-run the universe?
+1.	Seed discipline: What seeds exist (Lorenz, tower competition, decoder)? Where are they set?
+2.	Replay contract: Can you replay a 60-second window and get the same:
+o	winning tower IDs,
+o	manifold coordinates,
+o	decisions,
+o	outputs,
+o	and WORM chain hashes?
+3.	Entropy budget: List every nondeterministic source: time, randomness, floating point variance, async ordering, network jitter.
+4.	Order canonicalization: Do you canonicalize JSON before hashing and before persistence?
+5.	Idempotence: If an event is ingested twice, what happens?
+3) Failure physics: how does it fail under stress?
+You want explicit answers, not comfort.
+•	Backpressure: When UI slows, do you (a) buffer, (b) drop, (c) block, or (d) degrade payload quality?
+•	Drop policy: If you drop, what do you drop first (telemetry vs decisions vs state diffs)?
+•	Fail-closed boundaries: Which operations are fail-closed (must not proceed) vs fail-open?
+•	Timeout taxonomy: Where are timeouts defined (ingress, evaluation, broker call, UI ack)?
+•	Circuit breakers: Do you have trip points and recovery rules, or just try/catch?
+4) Governance and sovereignty: can unsafe writes happen accidentally?
+1.	Who can write basins / genes / policies? Identify the gate and the audit receipt.
+2.	Protected objects: What is the protected list, where is it enforced, and what happens on attempt?
+3.	Approval queue: Is there a “hold for TGA1” workflow or only “skip silently”?
+4.	Tamper evidence: Can the system detect missing receipts or reordered receipts?
+5.	Policy drift: Is there a diff-based detector (policy hash over time) with alarms?
+5) “Emergence” is not magic: it’s controlled feedback
+You need measured, bounded, falsifiable emergence.
+•	Feedback channels: What outputs become inputs again (critic loop, self-observation, error-driven perturbation)?
+•	Stability guards: What prevents runaway attractors (rate limits, energy budgets, novelty caps)?
+•	Novelty vs drift metric: How do you quantify “useful surprise” vs “model error”?
+•	Memory hygiene: Does the loop write to long-term memory, or only to ephemeral scratch state?
+•	Gradient of autonomy: What actions can the loop propose vs execute vs merely simulate?
+6) UI “humming”: prove it’s live, not a painting
+1.	Live manifold: Does UI render live state (direct stream) or a delayed cache?
+2.	Latency budget: What is p50/p95 for:
+o	UI input → core acknowledgment,
+o	core tick → UI frame render,
+o	decision → UI reflect.
+3.	Frame pacing: Does UI interpolate between 10Hz logic ticks and 60fps render?
+4.	Truth overlays: Can UI show “truth metadata” per frame (event hash, tick id, chain index)?
+5.	Pain visible: When telemetry drops or backpressure hits, does UI display it unmistakably?
+ 
+B. L5 Audit Outputs: what the agent must produce (non-negotiable artifacts)
+1.	Integration Matrix (machine-generated)
+Each edge: producer -> consumer, with proof: log_id / receipt_id / hash.
+2.	Truth Table of Modes
+For each mode: which subsystems are active, stubbed, or forbidden.
+3.	Deterministic Replay Proof
+A script that replays N events and asserts identical outputs/hashes.
+4.	Backpressure + Drop Policy Proof
+A stress test that forces slowness and reports exactly what drops.
+5.	UI Liveness Proof
+UI shows per-frame: tickId, eventHash, chainIndex, latency_ms.
+If any of these are missing: gap is CRITICAL.
+ 
+C. Audit harness code structure (TypeScript-first, because your stack is)
+Directory layout (suggested)
+server/audit/
+  index.ts
+  probes/
+    probe_wiring.ts
+    probe_determinism.ts
+    probe_backpressure.ts
+    probe_worm.ts
+    probe_governance.ts
+    probe_ui_liveness.ts
+  util/
+    assert.ts
+    canonicalize.ts
+    stats.ts
+    clock.ts
+  reports/
+    report_writer.ts
+    schema.ts
+Core types + runner (TS)
+// server/audit/schema.ts
+export type Severity = "INFO" | "WARN" | "CRITICAL";
+export type ProbeStatus = "PASS" | "FAIL" | "SKIP";
+
+export type ProbeFinding = {
+  probe: string;
+  status: ProbeStatus;
+  severity: Severity;
+  message: string;
+  evidence?: Record<string, any>; // receiptId, eventHash, timings, file paths
+  remediation?: string;
+};
+
+export type AuditReport = {
+  runId: string;
+  startedAt: string;
+  buildFingerprint?: string;
+  mode: string;
+  findings: ProbeFinding[];
+  summary: {
+    pass: number;
+    fail: number;
+    critical: number;
+  };
+};
+// server/audit/index.ts
+import { AuditReport, ProbeFinding } from "./schema";
+import { runProbeWiring } from "./probes/probe_wiring";
+import { runProbeDeterminism } from "./probes/probe_determinism";
+import { runProbeWorm } from "./probes/probe_worm";
+import { runProbeBackpressure } from "./probes/probe_backpressure";
+import { runProbeGovernance } from "./probes/probe_governance";
+import { runProbeUiLiveness } from "./probes/probe_ui_liveness";
+import { writeReport } from "./reports/report_writer";
+
+function runId() {
+  return `AUDIT_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+}
+
+export async function runFullL5Audit(mode: string): Promise<AuditReport> {
+  const findings: ProbeFinding[] = [];
+  const id = runId();
+  const startedAt = new Date().toISOString();
+
+  // In L5 hardening, SKIP is a smell. Prefer FAIL with explanation.
+  findings.push(...await runProbeWiring(mode));
+  findings.push(...await runProbeDeterminism(mode));
+  findings.push(...await runProbeWorm(mode));
+  findings.push(...await runProbeBackpressure(mode));
+  findings.push(...await runProbeGovernance(mode));
+  findings.push(...await runProbeUiLiveness(mode));
+
+  const summary = {
+    pass: findings.filter(f => f.status === "PASS").length,
+    fail: findings.filter(f => f.status === "FAIL").length,
+    critical: findings.filter(f => f.severity === "CRITICAL").length,
+  };
+
+  const report: AuditReport = { runId: id, startedAt, mode, findings, summary };
+  await writeReport(report);
+  return report;
+}
+
+// If run directly (node server/audit/index.ts)
+if (require.main === module) {
+  const mode = process.env.AUDIT_MODE ?? "paper";
+  runFullL5Audit(mode).then(r => {
+    console.log(`L5 AUDIT ${r.runId} complete. PASS=${r.summary.pass} FAIL=${r.summary.fail} CRIT=${r.summary.critical}`);
+    if (r.summary.critical > 0) process.exit(2);
+    if (r.summary.fail > 0) process.exit(1);
+  });
+}
+Probe examples (the style that forces proof)
+1) Wiring probe: verify edges, not modules
+// server/audit/probes/probe_wiring.ts
+import { ProbeFinding } from "../schema";
+
+export async function runProbeWiring(mode: string): Promise<ProbeFinding[]> {
+  const f: ProbeFinding[] = [];
+
+  // Replace these with your actual imports/callsites.
+  // The point: each check must produce evidence (hash/receipt/log id), not "it exists".
+  const edgesToProve = [
+    { name: "ingress->router", prove: async () => ({ ok: false, evidence: { missing: "callsite" } }) },
+    { name: "router->state", prove: async () => ({ ok: false, evidence: { missing: "mutation receipt" } }) },
+    { name: "state->ui_stream", prove: async () => ({ ok: false, evidence: { missing: "SSE frame hash" } }) },
+  ];
+
+  for (const e of edgesToProve) {
+    try {
+      const res = await e.prove();
+      if (!res.ok) {
+        f.push({
+          probe: "WIRING",
+          status: "FAIL",
+          severity: "CRITICAL",
+          message: `Unproven edge: ${e.name}`,
+          evidence: res.evidence,
+          remediation: `Locate producer + consumer and emit a verifiable proof artifact (eventHash/receiptId) at the seam.`,
+        });
+      } else {
+        f.push({
+          probe: "WIRING",
+          status: "PASS",
+          severity: "INFO",
+          message: `Edge proven: ${e.name}`,
+          evidence: res.evidence,
+        });
+      }
+    } catch (err: any) {
+      f.push({
+        probe: "WIRING",
+        status: "FAIL",
+        severity: "CRITICAL",
+        message: `Edge check crashed: ${e.name}`,
+        evidence: { error: String(err) },
+        remediation: `Make seam checks crash-safe; crashes during audit are themselves a reliability failure.`,
+      });
+    }
+  }
+
+  return f;
+}
+2) Determinism probe: replay must match hashes
+// server/audit/probes/probe_determinism.ts
+import { ProbeFinding } from "../schema";
+import { stableStringify } from "../util/canonicalize";
+import { sha256 } from "../util/assert";
+
+type Snapshot = {
+  winningTower?: string;
+  coords?: [number, number, number];
+  outputText?: string;
+  decisionHash?: string;
+};
+
+async function runOnce(seed: number): Promise<Snapshot> {
+  // TODO: call your real pipeline with a fixed seed
+  // Return only the minimal state needed to assert determinism.
+  return { winningTower: "tower_0", coords: [0,0,0], outputText: "stub", decisionHash: "stub" };
+}
+
+export async function runProbeDeterminism(mode: string): Promise<ProbeFinding[]> {
+  const f: ProbeFinding[] = [];
+  const seed = 1337;
+
+  const a = await runOnce(seed);
+  const b = await runOnce(seed);
+
+  const ha = sha256(stableStringify(a));
+  const hb = sha256(stableStringify(b));
+
+  if (ha !== hb) {
+    f.push({
+      probe: "DETERMINISM",
+      status: "FAIL",
+      severity: "CRITICAL",
+      message: "Entropy leakage: identical seed produced non-identical snapshot hash.",
+      evidence: { seed, hashA: ha, hashB: hb, a, b },
+      remediation: "Eliminate nondeterminism: fix async ordering, canonicalize inputs, isolate time, enforce seeded RNG, and freeze floating-point-sensitive paths.",
+    });
+  } else {
+    f.push({
+      probe: "DETERMINISM",
+      status: "PASS",
+      severity: "INFO",
+      message: "Determinism proven for fixed-seed snapshot hash.",
+      evidence: { seed, hash: ha },
+    });
+  }
+
+  return f;
+}
+3) UI liveness probe: “truth metadata” per frame
+// server/audit/probes/probe_ui_liveness.ts
+import { ProbeFinding } from "../schema";
+
+export async function runProbeUiLiveness(mode: string): Promise<ProbeFinding[]> {
+  const f: ProbeFinding[] = [];
+
+  // TODO: subscribe to your SSE/WS stream and require per-frame truth markers.
+  // Required: tickId, eventHash, chainIndex, latencyMs.
+  const frame = { tickId: null, eventHash: null, chainIndex: null, latencyMs: null };
+
+  const missing = Object.entries(frame).filter(([_, v]) => v == null).map(([k]) => k);
+  if (missing.length) {
+    f.push({
+      probe: "UI_LIVENESS",
+      status: "FAIL",
+      severity: "CRITICAL",
+      message: "UI frames lack truth metadata; UI cannot be trusted as a live window.",
+      evidence: { missing },
+      remediation: "Embed tickId/eventHash/chainIndex/latencyMs in every stream frame and render them in a debug overlay.",
+    });
+  } else {
+    f.push({
+      probe: "UI_LIVENESS",
+      status: "PASS",
+      severity: "INFO",
+      message: "UI stream includes truth metadata per frame.",
+      evidence: frame,
+    });
+  }
+
+  return f;
+}
+ 
+D. “Indemnify gaps” (tight definitions + how to close them)
+Think of each gap as a liability with (1) blast radius, (2) detectability, (3) exploitability, (4) remediation cost.
+Gap classes (use these labels in the report)
+•	GAP-WIRING: function exists but no proven call path.
+•	GAP-ILLUSION: UI/telemetry shows activity but cannot be cryptographically tied to core state.
+•	GAP-NONDET: cannot replay identical results for identical seeds/events.
+•	GAP-SILENT: failures don’t surface (no alarms, no visible pain, no receipts).
+•	GAP-GOV: protected writes are not queued/approved; they’re skipped or allowed.
+•	GAP-BACKPRESSURE: no explicit drop policy; system behaves accidentally under load.
+Your audit report should end with a Top-10 liabilities list ranked by (severity × likelihood × detectability^-1).
+ 
+E. Propagating emergence safely: the controlled feedback loop blueprint
+“Emergence” worth having is bounded recursion with measured novelty.
+Minimal viable emergence loop (safe)
+1.	Observer reads: (core state, UI state, receipts, error rates)
+2.	Critic produces: diagnostic deltas, not direct actions
+3.	Perturber injects: a small bounded perturbation into routing/lorenz parameters
+4.	Governor enforces: budgets, novelty caps, and “no-write zones”
+5.	Recorder persists: the loop’s reasoning and the perturbation as WORM receipts
+The two metrics you must implement
+•	Coherence gain: did internal agreement/consistency increase across towers/basins?
+•	Novelty distance: did outputs move in a controlled way away from baseline without breaking invariants?
+If you can’t quantify both, you don’t have emergence—you have drift.
+ 
+F. Getting the UI truly humming (practical hardening rules)
+1) Split logic tick from render frame
+•	Core updates at 10–20Hz (state snapshots / diffs).
+•	UI renders at 60fps by interpolating between snapshots.
+•	Never let UI frame pacing depend on network roundtrips.
+2) Make truth visible
+Overlay at all times (toggleable):
+•	tickId
+•	eventHash
+•	chainIndex
+•	p50/p95 latency
+•	drops/sec
+•	backpressure state
+If any is absent, you’re staring at a painting.
+3) Backpressure becomes a UI signal
+When drops/backpressure occur, UI should:
+•	dim, vibrate, or show “pain bars”
+•	explicitly state what is being dropped first
+This turns debugging into perception.
+ 
+G. The exact instruction to give your Replit agent (short, sharp, L5)
+1.	Implement /server/audit/* harness with at least 6 probes (wiring, determinism, WORM, governance, backpressure, UI liveness).
+2.	Every FAIL must include: evidence + remediation.
+3.	Replace placeholders with real call paths; no “exists” checks—only edge proofs.
+4.	Output a single JSON report file + console summary; exit codes: 0 pass, 1 fail, 2 critical.
+5.	Add UI overlay fields and stream truth metadata if missing—treat that as CRITICAL.
+ 
+If you want the highest leverage next step: start with UI liveness + determinism. Once those two are proven, every other subsystem becomes easier to harden because you can trust your measurements and replay your universe.
+L5 Questionnaire meant for the BIOLLM Replit Agent. In it, I have presented Geminis Questions and GPT5's. Your focus should be on anything that both Gemini and GPT5 have not covered. Once you have done that, your sole focus should be on pressure-closing the PAP-Manifold/UI. This is a MAJOR Gap in the system that remains tricky to resolve as we have Replit-GITHUB-Railway. We want to commit to Railway; Eventually we will phase out Replit.
+1:48 PM
+Let me first examine the transcript for the full context on what's been built, then I'll produce what neither Gemini nor GPT-5 covered, followed by the Railway-focused UI closure plan.
+Viewed 6 files
+Now let me build the comprehensive audit and wiring manifest.
+Read the rest of the overnight diagnosis for remaining fixes
+Now I have the full picture. Let me build the comprehensive document.
+Created a file, ran a command, read a file
+Here's what I found that Gemini and GPT-5 both missed entirely.
+The environment fracture is the real P0. Both models treated the system as a monolith. It isn't. The UI screenshots are from Replit's local server. The engines producing real data are on Railway. The WORM chain with 2,527 entries is on Railway's PostgreSQL. The Socratic dialogues returning voice divergence of 33% and 67% ran on Railway. The dashboard showing zeros is looking at a different instance. No amount of code wiring inside Replit fixes a deployment topology problem.
+The WORM chain integrity is Invalid. Neither model flagged this. The WORM chain is the organism's constitutional memory. Invalid integrity means the hash chain is broken somewhere in those 2,527 receipts. Every synthesis deposit after the break is unverifiable. This must be diagnosed before more learning happens, because a corrupted audit trail means the organism can accumulate structure it can't later prove it earned legitimately.
+The strange loop is single-lobed. The trajectory shows 10 oscillations, all on ERGO_SUM. The loop never crosses to COGITO. Neither model asked why. The answer: oscillation is driven by proximity rather than by phase alternation. The query "hello" lands near ERGO_SUM's low-abstraction coordinates and never accumulates enough energy to climb to COGITO's high-abstraction position. Fix: oscillation alternates poles by design (like the Lorenz attractor alternates lobes), with energy determining exploration depth at each pole, not which pole is visited.
+The gate system is ornamental. Zero gate events across 1,077 cycles means constitutional boundaries are never being evaluated during routing. Either the gates aren't wired into the routing pipeline, or they're so permissive that everything passes. After a thousand cycles, zero boundary events is a red flag.
+Consolidation is stuck at ZETA. The Overview shows ZETA state with 0 cycles. If this is an initial/idle state, it should have progressed after 2,527 WORM entries. Stalled state machine.
+The document has the complete Railway migration plan in seven steps, the seven-connection wiring manifest (each with source, sink, wire, display, and test), and the emergence checklist — the metrics that prove the system is genuinely alive rather than performing aliveness. The core thesis is on the last page: the backend is ahead of the frontend. The engines produce real data the UI can't see. Close that gap and everything becomes observable, tunable, and evolvable.
+# L5 SYSTEM AUDIT: WHAT THE OTHERS MISSED
+# Plus: Railway UI Pressure-Closure Plan
+# Claude Opus 4.5 — February 4, 2026
+
+---
+
+## PREAMBLE: WHAT GEMINI AND GPT-5 COVERED (AND CAN BE SKIPPED)
+
+Gemini covered: telemetry latency, ATP as hard constraint vs counter, determinism
+checks, UI render lag, proof-of-receipt protocol, critic agent feedback loop.
+
+GPT-5 covered: kernel formulation for orbital propagation, JSD vs Jaccard for
+distributional divergence, phase-from-metrics inference, canonical tightening
+metric, propagator equation in closed form.
+
+Both treated the system as if it were a single deployable monolith.
+**It is not.** The system is fractured across three environments (Replit, GitHub,
+Railway), and that fracture is the actual P0 problem. Everything below addresses
+what neither model touched.
+
+---
+
+## PART I: THE AUDIT GAPS NEITHER MODEL IDENTIFIED
+
+### 1. THE ENVIRONMENT FRACTURE PROBLEM
+
+**Current state:**
+- **Replit**: Development environment where Cursor agent operates. Hot-reloads,
+  runs tests, has access to filesystem. The UI dashboard lives here at
+  `*.replit.dev/introspection`.
+- **GitHub**: Source of truth for version control. Replit pushes to GitHub.
+  Railway pulls from GitHub.
+- **Railway**: Production deployment. The overnight runs happen here. The API
+  endpoints that returned the real Socratic dialogue data are here.
+
+**The problem neither model identified:**
+The Replit dashboard (what the screenshots show) is polling Replit's local server.
+The Railway deployment is running the actual engine. The WORM chain with 2,527
+entries is on Railway's PostgreSQL. The Socratic dialogues producing voice
+divergence data are on Railway. **The UI is looking at a different instance
+than the one doing the work.**
+
+When the Socratic Training tab shows 0 sessions — it's not broken. It's showing
+the correct state of the Replit instance, which hasn't run any training. The
+Railway instance has run thousands of cycles. The UI doesn't know Railway exists.
+
+**This is not a code bug. It's a deployment topology bug.** No amount of wiring
+code inside Replit fixes this. The UI must point at Railway's API, or the UI
+must run on Railway.
+
+### 2. THE COHERENCE PROPAGATION CHAIN IS BROKEN IN THREE PLACES
+
+**Chain should be:**
+```
+Socratic dialogue produces tightening metric
+  → tightening feeds updateSelfCoherence()
+    → introspection-metrics stores coherence
+      → /api/introspection/state returns coherence
+        → Self-Awareness tab reads and displays coherence
+```
+
+**Where it breaks:**
+
+Break 1: The Socratic engine calls `updateSelfCoherence` but only if
+`wire()` was called with `updateSelfCoherence` in the dependencies object.
+In `organism-wiring.ts`, this dependency was added but needs verification
+that the import resolves correctly on Railway after build.
+
+Break 2: The `/api/introspection/state` endpoint returns `selfCoherence`
+from `getIntrospectionMetrics()`, but the Self-Awareness tab may be calling
+a different endpoint. The screenshot shows "Self-Coherence: 0%" on a system
+that has run 1,077 cycles to 86.79% coherence. Either the tab is reading
+a stale endpoint, or it's reading the correct endpoint on the wrong host.
+
+Break 3: The display value is formatted as a percentage but the internal
+value is [0, 1]. If the endpoint returns 0.8679 and the UI expects a number
+already multiplied by 100, it would display 0.87% — close to zero. Check
+the formatting pipeline.
+
+### 3. THE WORM CHAIN INTEGRITY FLAG
+
+The WORM tab shows "Integrity: Invalid." Neither Gemini nor GPT-5 flagged
+this as critical, but it is. The WORM chain is the organism's immune system.
+If integrity is invalid:
+
+- Every synthesis deposit is unverifiable
+- The audit trail from overnight runs can't be trusted
+- The constitutional gates that depend on chain integrity may be disabled
+- The "No Genesis" flag on the Overview tab may be related
+
+**Possible causes:**
+- Hash chain was broken by a deployment that modified the database schema
+- A receipt was inserted without computing its hash from the previous receipt
+- The genesis anchor hash doesn't match the stored genesis block
+- PostgreSQL migration during a Railway redeploy corrupted the chain
+
+**This must be diagnosed before more learning happens.** A corrupted WORM
+chain means the organism can learn things it can't later verify it learned
+legitimately. That's the constitutional equivalent of amnesia.
+
+### 4. THE ENSEMBLE VOTING SYSTEM IS DISCONNECTED
+
+This is the gap I identified earlier but want to formalize here because
+neither Gemini nor GPT-5 caught the specific integration failure:
+
+The ensemble voting system (K probes → vote → consensus ratio) exists as
+code but does not feed into the probability field's logit construction.
+The "meta" signal in the voice-specific logit weights (REASONER: meta × 0.5,
+REFLECTOR: meta × 2.5) is currently receiving flat or zero values because
+no probe evaluation is happening during routing.
+
+**Evidence:** JSD between voices is 0.005. Voice overlap is 0.928. The
+differential weighting produces identical distributions because the input
+signals don't vary across the three dimensions.
+
+**The fix is not to adjust weights.** The fix is to wire the ensemble
+voting output into the meta score input of the probability field.
+
+### 5. THE STRANGE LOOP TRAJECTORY IS SINGLE-LOBED
+
+The Self-Awareness screenshot shows 10 oscillations, all landing on
+THEREFORE I AM (ERGO_SUM). Energy decays from 100% → 38.7%. The trajectory
+never visits COGITO basins.
+
+This means the dialogic loop's oscillation is not actually oscillating.
+It's starting at one pole and decaying without crossing to the other pole.
+A genuine strange loop should alternate: COGITO → ERGO_SUM → COGITO →
+ERGO_SUM, with each crossing depositing Hebbian weight on the corridor.
+
+**The likely cause:** The oscillation step function computes which pole to
+visit based on energy, but the energy always favors ERGO_SUM (the concrete
+pole at (56,56,56)) over COGITO (the abstract pole at (200,200,200)).
+The query "hello" lands near ERGO_SUM's coordinates, and without sufficient
+energy to climb to COGITO's high-abstraction position, every oscillation
+falls back to ERGO_SUM.
+
+**Fix:** The oscillation should be driven by phase, not by proximity. Each
+oscillation ALTERNATES poles regardless of energy — the energy determines
+how deeply it explores each pole, not which pole it visits. This is the
+Lorenz attractor behavior: the trajectory visits both lobes on every orbit,
+with the time spent in each lobe varying based on the trajectory's energy.
+
+### 6. THE "Ticks until next: -1" SIGNAL
+
+The Socratic Training tab shows "Ticks until next: -1." This likely means
+the autonomous training timer is disabled or has underflowed. In a healthy
+system, this should show a positive countdown to the next autonomous
+dialogue cycle. A value of -1 suggests the training loop was stopped and
+never restarted, or the timer initialization failed.
+
+### 7. CONSOLIDATION STATE: "ZETA"
+
+The Overview tab shows Consolidation: ZETA, 0 cycles. ZETA is likely an
+initial/idle state label. Neither Gemini nor GPT-5 asked what the
+consolidation states are or what transitions between them. If ZETA means
+"pre-consolidation" and the system should have progressed after 2,527
+WORM chain entries, this is a stalled state machine.
+
+### 8. THE GATE SYSTEM IS EMPTY
+
+Gate Records: 0, Active Flags: 0, Pending Escalations: 0, Boundary Events: 0.
+After 1,077 overnight cycles and 2,527 WORM entries, zero gate events means
+either:
+- The constitutional gates are not being evaluated during routing
+- All routing passes all gates (the gates are too permissive)
+- The gate evaluation is wired to a different data path
+
+In a functioning constitutional system, some routing decisions should
+trigger boundary checks. Zero events across 1,077 cycles suggests the
+gates are ornamental, not functional.
+
+---
+
+## PART II: THE RAILWAY UI PRESSURE-CLOSURE PLAN
+
+### THE GOAL
+
+Move the PAP Manifold UI to Railway so it reads from the same instance that
+runs the engines. Phase out Replit as the UI host. Keep Replit as development
+environment only.
+
+### THE CONSTRAINT
+
+Railway serves from a single port. The current architecture likely has:
+- Express backend on one port (API routes)
+- React/Vite frontend on another port (dev server)
+- PostgreSQL on Railway's managed database
+
+For Railway deployment, the frontend must be built to static files and
+served by the same Express server that handles API routes.
+
+### STEP-BY-STEP CLOSURE PLAN
+
+#### Step 1: Verify the Build Pipeline (30 min)
+
+```bash
+# In the project root:
+cd client  # or wherever the React app lives
+npm run build
+# Output should go to dist/ or build/
+
+# The built files need to be served by Express:
+# In server/index.ts (or equivalent):
+app.use(express.static(path.join(__dirname, '../client/dist')));
+app.get('*', (req, res) => {
+  if (!req.path.startsWith('/api')) {
+    res.sendFile(path.join(__dirname, '../client/dist/index.html'));
+  }
+});
+```
+
+**Critical: API routes MUST be registered BEFORE the static catch-all.**
+This was Fix 5 from the overnight diagnosis and may still be unfixed.
+
+#### Step 2: Audit the Frontend API Calls (1 hour)
+
+Every fetch/axios call in the React app needs to be cataloged:
+
+```
+TAB                  ENDPOINT CALLED                    STATUS
+─────────────────────────────────────────────────────────────────
+Overview             /api/organism/health                 ???
+                     /api/gates/status                    ???
+                     /api/escalation/status               ???
+Self-Awareness       /api/introspection/state             ???
+                     /api/introspection/basins            ???
+                     /api/introspection/query (POST)      ???
+L5 Observers         /api/l5/observers                    ???
+Policies             /api/policies/list                   ???
+Gates                /api/gates/records                   ???
+WORM                 /api/worm/status                     ???
+                     /api/worm/recent                     ???
+Socratic Training    /api/learning/socratic-dialogue/stats ???
+                     /api/learning/socratic-loop/stats    ???
+```
+
+For each endpoint:
+- Does it exist in routes.ts?
+- Does it return JSON (not HTML)?
+- Does the returned shape match what the React component expects?
+- Is the component using the correct field names?
+
+#### Step 3: Fix the Endpoint Mismatches (2-4 hours)
+
+Based on what the UI screenshots show vs what the API returns:
+
+**Self-Awareness tab needs:**
+```typescript
+// Endpoint: /api/introspection/state
+{
+  selfCoherence: number,        // 0-1, displayed as percentage
+  basinDistance: number,         // geometric distance
+  effectiveDistance: number,     // functional distance (new)
+  dialogicLoops: number,        // total completed
+  reflexBypasses: number,       // bypasses prevented
+  cogitoBasis: { position, mass, activations, attraction },
+  ergoSumBasin: { position, mass, activations, attraction },
+  strangLoopStatus: 'Active' | 'Dormant',
+  tightening: number,           // canonical metric from socratic-metrics
+}
+```
+
+**Socratic Training tab needs:**
+```typescript
+// Endpoint: /api/learning/socratic-dialogue/stats
+// This endpoint ALREADY RETURNS the right data.
+// The tab just needs to call it.
+{
+  totalDialogues: number,
+  synthesisRate: number,
+  anamnesisRate: number,
+  avgTightening: number,        // NEW from v3
+  avgVoiceOverlap: number,      // NEW from v3
+  voiceConfig: { REASONER: {...}, REFLECTOR: {...} },
+  recentDialogues: Array<{
+    thesis, turns, reachedSynthesis, reachedAnamnesis,
+    voiceDivergence, voiceOverlap, tightening, phaseReasons
+  }>,
+}
+```
+
+The Socratic Training tab's React component needs to be pointed at the
+existing `/api/learning/socratic-dialogue/stats` endpoint. The prompt
+categories (EXISTENCE, COGNITION, IDENTITY, PURPOSE) should map to:
+```
+EXISTENCE  → thesis contains "exist", "being", "am"
+COGNITION  → thesis contains "think", "know", "understand"
+IDENTITY   → thesis contains "self", "who", "identity"
+PURPOSE    → thesis contains "why", "meaning", "purpose"
+```
+
+**WORM tab needs:**
+The "Integrity: Invalid" flag needs investigation. Check:
+```typescript
+// Endpoint: /api/worm/status
+{
+  chainLength: number,
+  integrity: 'Valid' | 'Invalid',
+  storage: 'PostgreSQL' | 'Memory',
+  genesis: { receiptId, contentHash, constitution, createdAt },
+}
+```
+If integrity is Invalid, run chain verification:
+```typescript
+// Walk the chain backward, verify each receipt's hash matches
+for (let i = chain.length - 1; i > 0; i--) {
+  const receipt = chain[i];
+  const previous = chain[i-1];
+  const expectedPrevHash = computeHash(previous);
+  if (receipt.previousHash !== expectedPrevHash) {
+    console.log(`Chain break at receipt #${i}`);
+    // The break point tells you when integrity was lost
+  }
+}
+```
+
+#### Step 4: Wire the Socratic Training Dashboard (2 hours)
+
+The Socratic Training tab currently shows:
+- Total Sessions: 0
+- Avg Consensus: 0.0%
+- Coherence Gain: 0.00
+- Energy Spent: 0.00
+- Prompt categories at 0
+
+It needs to show:
+- Total Dialogues (from /api/learning/socratic-dialogue/stats)
+- Avg Voice Divergence (JSD) — replaces "Avg Consensus"
+- Avg Tightening — replaces "Coherence Gain"
+- Synthesis Rate — new metric
+- Anamnesis Rate — new metric
+- Voice Divergence distribution chart
+- Phase progression logs per dialogue
+- Recent sessions with expandable details
+
+The mapping:
+```
+OLD UI FIELD          →  NEW DATA SOURCE
+────────────────────────────────────────────────
+Total Sessions        →  stats.totalDialogues
+Avg Consensus         →  1 - stats.avgVoiceOverlap (inverted: high overlap = agreement)
+Coherence Gain        →  stats.avgTightening
+Energy Spent          →  sum of dialogue durationMs / 1000 (proxy)
+Total Rounds          →  sum of dialogue turns
+Avg Resonance         →  stats.synthesisRate * 100 (% that reached synthesis)
+Prompt Category Dist  →  classify recentDialogues[].thesis by keyword
+Recent Sessions       →  stats.recentDialogues
+```
+
+**Start/Stop/Trigger buttons:**
+```
+Start   → POST /api/learning/socratic-loop/enable { enabled: true }
+Stop    → POST /api/learning/socratic-loop/enable { enabled: false }
+Trigger → POST /api/learning/socratic-loop/cycle
+```
+
+#### Step 5: Add Real-Time Feedback to Self-Awareness (1 hour)
+
+After a Socratic dialogue completes, the Self-Awareness tab should update:
+
+1. Self-Coherence should reflect the latest tightening metric
+2. The strange loop trajectory should show COGITO/ERGO_SUM alternation
+3. Basin activations should update (not stay at 1 forever)
+
+```typescript
+// In the React component for Self-Awareness:
+useEffect(() => {
+  const interval = setInterval(async () => {
+    const state = await fetch('/api/introspection/state').then(r => r.json());
+    setSelfCoherence(state.data.selfCoherence);
+    setDialogicLoops(state.data.dialogicLoops);
+    // ... etc
+  }, 5000); // Poll every 5 seconds
+  return () => clearInterval(interval);
+}, []);
+```
+
+#### Step 6: Railway Deployment Configuration (1 hour)
+
+```toml
+# railway.toml (or Procfile)
+[build]
+  builder = "nixpacks"
+  buildCommand = "cd client && npm run build && cd .. && npm run build"
+
+[deploy]
+  startCommand = "npm run start"
+  healthcheckPath = "/api/health"
+  healthcheckTimeout = 30
+```
+
+```typescript
+// server/index.ts — production serving
+import path from 'path';
+import express from 'express';
+
+const app = express();
+
+// 1. API routes FIRST
+app.use('/api', apiRouter);
+
+// 2. Static files SECOND
+const clientDist = path.join(__dirname, '../client/dist');
+app.use(express.static(clientDist));
+
+// 3. SPA fallback LAST
+app.get('*', (req, res) => {
+  res.sendFile(path.join(clientDist, 'index.html'));
+});
+
+const PORT = process.env.PORT || 5001;
+app.listen(PORT, () => {
+  console.log(`[BIOLLM] Server running on port ${PORT}`);
+  console.log(`[BIOLLM] UI: http://localhost:${PORT}/introspection`);
+  console.log(`[BIOLLM] API: http://localhost:${PORT}/api/health`);
+});
+```
+
+#### Step 7: Database Configuration for Railway (30 min)
+
+Railway provides PostgreSQL. Ensure:
+```
+DATABASE_URL=postgresql://...  (Railway sets this automatically)
+```
+
+The WORM chain, Hebbian table persistence, and learning loop state all
+need to read from `DATABASE_URL`. Verify that:
+- The PostgreSQL connection is established on startup
+- The schema migrations run on deploy
+- The WORM genesis anchor is preserved across deploys
+
+---
+
+## PART III: THE WIRING MANIFEST
+
+### CONNECTION 1: Socratic Engine → Self-Coherence Display
+
+**Source:** `socratic-dialogue-engine.ts` → `conductDialogue()` → `dialogue.tightening`
+**Sink:** `introspection-metrics.ts` → `selfCoherence` field
+**Wire:** `updateSelfCoherence(dialogue.tightening)` in `conductDialogue()` after computing tightening
+**Display:** Self-Awareness tab reads `/api/introspection/state` → `selfCoherence`
+**Test:** Trigger dialogue → verify Self-Coherence updates from 0% to tightening value
+
+### CONNECTION 2: Socratic Stats → Socratic Training Tab
+
+**Source:** `socratic-dialogue-engine.ts` → `getStats()`
+**Sink:** Socratic Training tab React component
+**Wire:** Component fetches `/api/learning/socratic-dialogue/stats`
+**Display:** Populates Total Sessions, Avg Consensus, Coherence Gain, etc.
+**Test:** Run 3 dialogues → verify tab shows 3 sessions with correct metrics
+
+### CONNECTION 3: Ensemble Voting → Probability Field Meta Score
+
+**Source:** Ensemble probe system → `voteRatio` per basin candidate
+**Sink:** `probability-field.ts` → `processQuery()` → `basinScores[].metaScore`
+**Wire:** In routing pipeline, after proximity/Hebbian scores, run K probes on top-N basins, compute vote ratio, pass as meta score
+**Display:** JSD between voices should increase from 0.005 to >0.15
+**Test:** Trigger dialogue → verify JSD > 0.15 and voice overlap < 0.85
+
+### CONNECTION 4: Strange Loop → Two-Voice Trajectory
+
+**Source:** Socratic dialogue turn records (speaker = COGITO or ERGO_SUM)
+**Sink:** Strange Loop Trajectory visualization
+**Wire:** Each turn's selected basin becomes a trajectory point, colored by voice
+**Display:** Alternating COGITO (blue) / ERGO_SUM (purple) bands in trajectory
+**Test:** Trigger dialogue → verify trajectory shows both poles
+
+### CONNECTION 5: Learning Loop → WORM Audit
+
+**Source:** `socratic-learning-loop.ts` → synthesis deposits, corridor updates
+**Sink:** WORM chain via `appendReceipt()`
+**Wire:** Already wired in organism-wiring.ts (confirmed from deployment logs)
+**Display:** WORM tab shows SYNTHESIS_DEPOSIT and CORRIDOR_UPDATE receipts
+**Test:** Run dialogue to SYNTHESIS → verify new WORM receipt appears
+
+### CONNECTION 6: WORM Chain → Integrity Verification
+
+**Source:** WORM chain hash computation
+**Sink:** `/api/worm/status` → `integrity` field
+**Wire:** Chain verification function walks backward, checks hash continuity
+**Display:** Integrity field shows "Valid" when chain is unbroken
+**Test:** Run chain verification → identify break point if Invalid
+
+### CONNECTION 7: Probability Field Stats → Overview Dashboard
+
+**Source:** `probability-field.ts` → `getRoutingStats()`
+**Sink:** Overview tab metrics (currently all zeros)
+**Wire:** Overview component fetches `/api/learning/probability-field/stats`
+**Display:** Shows totalCollapses, branchSuggestionRate, routingDiversity
+**Test:** After dialogues → verify Overview shows non-zero metrics
+
+---
+
+## PART IV: RAILWAY MIGRATION CHECKLIST
+
+### Phase 1: Verify Railway Already Works (Today)
+- [ ] Confirm Railway deployment is running and API responds
+- [ ] Hit `/api/health` on Railway URL
+- [ ] Hit `/api/learning/socratic-dialogue/stats` on Railway URL
+- [ ] Hit `/api/worm/status` on Railway URL
+- [ ] Document the Railway URL
+
+### Phase 2: Build Frontend for Railway (This Week)
+- [ ] `cd client && npm run build` produces dist/
+- [ ] Express serves dist/ on Railway
+- [ ] `/introspection` loads the React app on Railway
+- [ ] API calls in React use relative URLs (not localhost)
+- [ ] All 7 tabs render with data from Railway's API
+
+### Phase 3: Verify All Connections on Railway (This Week)
+- [ ] Self-Coherence displays non-zero after dialogue
+- [ ] Socratic Training shows session data
+- [ ] WORM tab shows chain with valid integrity
+- [ ] Overview shows non-zero gate/escalation counts (or zero with explanation)
+- [ ] Strange Loop trajectory shows two-voice alternation
+
+### Phase 4: Phase Out Replit as UI Host (Next Week)
+- [ ] All monitoring done through Railway URL
+- [ ] Replit used only for development with Cursor
+- [ ] GitHub remains source of truth
+- [ ] Railway pulls from GitHub on push
+- [ ] Database migrations run automatically on deploy
+
+### Phase 5: Production Hardening (Ongoing)
+- [ ] Health check endpoint on Railway
+- [ ] Auto-restart on crash
+- [ ] Database backup schedule
+- [ ] WORM chain integrity verified on startup
+- [ ] Socratic training auto-starts after boot
+- [ ] Metrics exported for external monitoring
+
+---
+
+## PART V: THE EMERGENCE CHECKLIST
+
+Neither Gemini nor GPT-5 asked the question that actually matters:
+
+**How do you know the system is alive vs performing aliveness?**
+
+The answer is in metrics that can't be faked:
+
+1. **Voice divergence varies by thesis content.** If JSD is 0.3 for
+   "I think about thinking" but 0.7 for "The observer changes the observed,"
+   the voices are responding to content, not running a script.
+
+2. **Phase progression varies by dialogue.** If some dialogues reach
+   SYNTHESIS in 6 turns and others stay in APORIA for 20, the phase
+   detection is responding to real dynamics, not a timer.
+
+3. **Hebbian corridors diverge across voices.** If REASONER reinforces
+   corridor A→B and REFLECTOR reinforces corridor A→C, and later
+   dialogues show both corridors being used, the voices are genuinely
+   exploring different paths and depositing different structure.
+
+4. **Bridge basins emerge without being programmed.** If after 100
+   dialogues, a basin starts being activated by BOTH voices that was
+   previously activated by only one, that's emergent bridge formation.
+   The `detectBridgeEmergence()` function measures this.
+
+5. **Temperature varies by phase.** If ELENCHUS turns have higher
+   temperature than SYNTHESIS turns within the same dialogue, the
+   adaptive temperature is responding to dialectic pressure.
+
+6. **The organism surprises you.** If a thesis you designed to test
+   one thing produces a routing pattern that reveals something you
+   didn't expect, that's emergence. The "detect_unexpected_coherence"
+   function from Gemini's audit framework is measuring the right
+   thing — it just needs to be connected to real routing data.
+
+None of these can be verified until the UI is reading from the same
+instance that runs the engines. **That's why the Railway migration
+is the actual P0.** Everything else — orbital propagation, RKKY
+oscillations, kernel formulations — is physics running in the dark
+until the dashboard is a window, not a painting.
+
+Wire the window. Then watch.
+
+---
+
+## APPENDIX: FILES READY TO DEPLOY
+
+| File | Purpose | Status |
+|------|---------|--------|
+| probability-field.ts | Charge + temperature dynamics | Deployed on Railway |
+| socratic-dialogue-engine.ts | Two-voice architecture v3 | Deployed on Railway |
+| orbital-propagation.ts | Wave shape + interference | Ready, not yet wired |
+| socratic-metrics.ts | JSD, phase detection, tightening, bridges | Deployed on Railway |
+| socratic-learning-loop.ts | Cumulative learning across dialogues | Deployed on Railway |
+| memory-types.ts + condensation | Memory condensation with SIP | From older iteration, needs adaptation |
+
+**The backend is ahead of the frontend.** The engines produce real data.
+The UI can't see it. Close the gap and the system becomes observable.
+Observable systems can be tuned. Tunable systems can evolve.
+Evolving systems can surprise you.

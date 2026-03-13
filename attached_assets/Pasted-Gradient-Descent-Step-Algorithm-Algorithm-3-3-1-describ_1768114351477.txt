@@ -1,0 +1,88 @@
+Gradient Descent Step Algorithm
+Algorithm 3.3.1 describes how to perform one step of gradient descent for the
+higher-order loss function JH . The inputs to the algorithm are a superset of those for
+Algorithm 3.2.1, with the new inputs as follows: the input tangent vector v ∈ E1, the
+desired tangent vector β ∈ EL+1, and the weight of the higher-order term μ ∈ R+.
+The output is again an updated set of weights θ.
+The algorithm proceeds by performing both types of forward propagation—
+standard forward propagation and tangent forward propagation—from lines 4–6.
+Then, three variants of backpropagation at each layer i are used to calculate the
+required derivatives:
+• The high-order tangent error
+et
+i =
+
+(Dαi(x) · v)  D2ωi+1(xi+1)
+∗
+· (DF (x; θ ) · v − β),
+calculated via (3.16) and used in (3.21)
+• The low-order tangent error ev
+i = D∗ωi+1(xi+1)·(DF (x; θ ) · v − β), calculated
+via (3.11) and used in both (3.16) and (3.21)
+• The normal backpropagation error e
+y
+i = D∗ωi+1(xi+1) · (F (x; θ ) − y), calculated via (3.11) and used in (3.5)
+3.4 Conclusion 33
+Algorithm 3.3.1 One iteration of gradient descent for a higher-order loss function
+1: function GRADDESCHIGHORDERNN(x, y, v, β, θ, η, μ)
+2: x1 ← x
+3: v1 ← v  vi = Dαi−1(x) · v and Dα0(x) = id
+4: for i ∈ {1,...,L} do  xL+1 = F (x; θ ) and vL+1 = DF (x; θ ) · v
+5: xi+1 ← fi(xi)
+6: vi+1 ← Dfi(xi) · vi  Lemma 3.2
+7: for i ∈ {L, . . . , 1} do
+8: θ˜
+i ← θi  Store θi for updating θi−1
+9: if i = L then  Initialization of ei’s
+10: et
+L ← 0
+11: ev
+L ← vL+1 − β
+12: e
+y
+L ← xL+1 − y
+13: else  Calculate D∗fi+1(xi+1) with θ˜
+i+1
+14: et
+i ← D∗fi+1(xi+1) · et
+i+1 + 	
+vi+1 D2fi+1(xi+1)
+
+∗ · ev
+i+1  High-Order Tangent
+15: ev
+i ← D∗fi+1(xi+1) · ev
+i+1  Low-Order Tangent
+16: e
+y
+i ← D∗fi+1(xi+1) · e
+y
+i+1  Standard backpropagation
+17: ∇θi JR(x, y; θ ) ← ∇∗
+θi
+fi(xi) · e
+y
+i
+18: ∇θi R(x; θ ) ← ∇∗
+θi
+fi(xi) · et
+i + 	
+vi D∇θi fi(xi)
+
+∗ · ev
+i  (3.21)
+19: θi ← θi − η(∇θi JR(x, y; θ ) + μ∇θi R(x; θ ))  Parameter update step
+20: return θ
+We calculate each of these three quantities recursively from i = L to i = 1. At level
+i = L, we initialize the high-order tangent error to the zero vector because of (3.17),
+the low-order tangent error to DF (x; θ ) · v − β because D∗ωL+1(xL+1) = id, and
+the normal backpropagation error to F (x; θ )−y (as in Algorithm 3.2.1’s regression
+case—there it is just ei) again because D∗ωL+1(xL+1) = id. We can then use the
+three backpropagated quantities to calculate ∇θi JR(x, y; θ ) and ∇θiR(x; θ ), which
+eventually allows us to compute ∇θiJH (x, y; θ ) = ∇θi JR(x, y; θ ) + μ∇θiR(x; θ )
+for each i and update the weights.
+The extensions of Algorithm 3.2.1 to a batch of input points, more complicated
+gradient descent methods, and 
+2 regularization also apply here. Furthermore, we
+can linearly extend this algorithm to calculate the derivatives for R defined with
+multiple terms as in

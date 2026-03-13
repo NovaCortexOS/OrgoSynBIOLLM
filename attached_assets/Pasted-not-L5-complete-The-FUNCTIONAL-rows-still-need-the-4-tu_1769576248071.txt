@@ -1,0 +1,53 @@
+not L5-complete
+The “FUNCTIONAL” rows still need the 4-tuple proof per subsystem, not just one or two sample artifacts. Also, the agent is still using “logs show” in places where L5 requires a persisted artifact or a deterministic reproduction.
+Biggest immediate inconsistencies to force into truth
+PAP percept works, but PAP motor is “unverified” — show the motor command endpoint and one executed command receipt.
+SX1 endpoint returns HTML but the server registerRoutes shows /api/sx1 router is mounted — that implies either wrong path, missing route, or Vite fallback. Prove with curl -i and route listing.
+Your next L5 directive to the agent (delta audit)
+Paste this. It’s short and it forces closure on the remaining “spec vs wired” disputes:
+L5 DIRECTIVE — DELTA AUDIT: PROVE OR DOWNGRADE (RECEIPTS ONLY)
+Rule: For each item below, output either:
+PROVEN_FUNCTIONAL with 4-tuple proof, or
+SPEC_ONLY with citation to the doc + explicit “no live artifact exists,” or
+NOT_IN_PATH with proof it is not invoked.
+A) Protein lifecycle + registry
+Doc claims proteins crystallize with WORM receipts and manifold addresses. 
+1:17B-LLM_Comprehension_Review_…
+
+Provide:
+DB table/file where proteins are stored (schema)
+One row of a crystallized protein showing manifold coordinate + wormReceiptId
+OR mark SPEC_ONLY.
+B) Telemetry spine persistence
+Doc defines homeostasis indices and telemetry spine as active. 
+1:17B-LLM_Comprehension_Review_…
+
+Provide:
+actual persistent artifact (table/file) that stores telemetry/homeostasis packets
+raw SQL proving rows > 0
+OR mark SPEC_ONLY and state where telemetry exists (in-memory only).
+C) Tick → Lorenz → routing coupling
+Doc says Tick system and Lorenz must be wired; also calls this as a remaining gap. 
+1:17B-LLM_Comprehension_Review_…
+ 
+1:17B-LLM_Comprehension_Review_…
+
+Provide:
+QueryTrace record including tick + lorenz state snapshot at query time
+Evidence that lorenz parameters modulate routing (alpha/beta/rho/sigma or temperature)
+OR mark SPEC_ONLY.
+D) PAP motor command consumption
+Provide:
+the motor command endpoint route (file:line)
+one executed command trace + WORM receipt (if applicable)
+OR mark NOT_IN_PATH.
+E) SX1 witness endpoint
+Provide:
+curl -i http://localhost:5000/api/sx1/<actual-route> showing JSON not HTML
+router definition file:line for that route
+OR mark NOT_WIRED.
+F) Rubik cube
+Provide:
+proof it is invoked in /api/grid/query path (trace/log/receipt),
+OR mark NOT_IN_PATH and stop claiming cube crystallization is active.
+Output format: a 6-row table only. No prose.

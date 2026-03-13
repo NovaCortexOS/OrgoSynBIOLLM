@@ -1,0 +1,288 @@
+L5 Specification
+Orbital Dynamics + Reflex Routing for Semantic Diversity Recovery
+Objective: Eliminate “tower monopoly” (e.g., tower_1779) by introducing (i) PHATIC reflex bypass, (ii) bounded mass + fatigue, (iii) Lorenz-derived coordinate perturbation, and (iv) trajectory-based orbital navigation (angular momentum), with full introspection and fail-closed fallbacks.
+0) Definitions and Invariants
+Terms
+Tower: Discrete semantic node in the grid (candidate winner).
+Basin: Attractor region / gravity well (may correspond 1:1 or 1:many with towers).
+Query Landing: The coordinate (u,v,w) at which tower selection is performed.
+Singularity / Semantic Black Hole: Condition where a single tower wins across most queries and time.
+PHATIC: Low-information “handshake” utterance (salutation, status ping, gratitude, etc.) handled by reflex layer.
+Trajectory: (position, velocity, angularMomentum) evolved across micro-steps before scoring.
+Hard Invariants (MUST)
+PHATIC MUST NOT enter manifold traversal (no tower navigation, no basin gravity, no orbital sim).
+All forces MUST be bounded (no unbounded mass term, no unbounded acceleration term).
+All stochasticity MUST be auditable (seeded or derived from observable organism state: Lorenz/tick/session).
+Fail-closed & rollbackable: if orbital evolution fails, fall back to pre-orbital routing (fatigue+jitter optional), never to undefined behavior.
+Introspection is mandatory: every query returns a PerceptPacket evidence block describing routing path and top-k scores.
+1) System-Level Success Criteria (Acceptance)
+Primary Metrics (measured over N=50 mixed queries)
+Unique winning towers: baseline ~1 → target ≥ 10 (or ≥ 20% of tower diversity depending on grid size).
+Monopoly rate of top tower: baseline ~100% → target < 25%.
+PHATIC ATP cost: baseline ~5 → target ≤ 0.2 (ideally 0).
+Stability: informational queries remain semantically coherent (no random tower jumps) while still avoiding monopoly.
+Trigger Conditions for “Black Hole” (automated detection)
+Declare collapse if any holds:
+topTowerWinRate > 0.80 over last 50 queries, and
+medianDistanceToSecondBest < ε OR alignmentSaturation > 0.9 frequently, and
+coordinateVariance low (suggesting coordinate collapse) OR massVariance extreme (suggesting runaway well).
+2) Architecture Placement (Chromosome Mapping)
+Routing pipeline (recommended placement, adapt to your tree):
+CHR9 Sensory / Query Ingress
+normalize(query), classifyQuery(normalized)
+PHATIC registry + reflex responses
+CHR11 Temporal
+Lorenz state tick source (already present)
+CHR2 Memory
+Recent hit window / fatigue map
+Session trace (previous landing, prior winners)
+CHR12 Spatial
+Coordinate mapping, jitter, trajectory evolution
+CHR3 Executive/Relay
+Winner selection policy (top-k, thresholds, phaseLock rules)
+3) Execution Plan (Phased, with Rollbacks)
+Phase 0 — Forensic Diagnosis (no behavior change)
+Goal: Determine if monopoly is caused by mass runaway, coordinate collapse, or score term domination.
+Required logs per query (PerceptPacket):
+
+normalizedQuery
+baseCoord (u0,v0,w0)
+jitteredCoord (u1,v1,w1) (if jitter enabled)
+topK towers: for each tower: {distanceTerm, alignmentTerm, massTerm, fatigueTerm, totalScore}
+winningTowerId, runnerUpTowerId, margin
+basinId (if applicable), basinMass, basinEffectiveMass
+Rollback: none (read-only instrumentation).
+Phase 1 — PHATIC Reflex Layer (immediate ATP win + removes noise)
+Goal: Ensure “hello / how are you / are you there / thanks / goodbye” never touches physics.
+Spec:
+
+classifyQuery() runs after normalization and before coordinate mapping / scoring.
+If PHATIC: return reflex response + evidence + atpCost=0 (or minimal).
+Evidence must explicitly show: routingMode="PHATIC_REFLEX".
+Acceptance tests:
+Input: hellohowareyou → normalized → hello how are you → classified as PHATIC (possibly PHATIC+STATUS).
+Verify: no tower scoring performed; no basins loaded; no orbit sim invoked.
+Rollback: disable classification → old behavior (but keep logs).
+Phase 2 — Singularity Breaker (bounded mass + emergency prune)
+Goal: If a basin has runaway mass in persistence, clamp and/or prune safely.
+Constraints:
+
+Introduce hard caps:
+visitCountCap
+massCap
+depthCap
+Add a one-time maintenance routine:
+Identify basins where visitCount >> median or mass >> median.
+Reduce mass to within a percentile band (e.g., 95th percentile), not to zero.
+Evidence requirement:
+WORM receipt entry: {action:"MASS_PRUNE", basinId, oldMass, newMass, rationale}.
+Rollback: restore from previous snapshot / disable prune routine.
+Phase 3 — Neural Fatigue (LTD) as a deterministic anti-monopoly force
+Goal: Prevent repeated hits from reinforcing dominance.
+Spec:
+
+Maintain recentHits[towerId] as an exponentially decaying counter.
+Effective mass:
+M
+e
+f
+f
+=
+M
+1
++
+τ
+⋅
+r
+e
+c
+e
+n
+t
+H
+i
+t
+s
+M 
+eff
+​	
+ = 
+1+τ⋅recentHits
+M
+​	
+ 
+Decay:
+r
+e
+c
+e
+n
+t
+H
+i
+t
+s
+←
+r
+e
+c
+e
+n
+t
+H
+i
+t
+s
+⋅
+λ
+(
+0
+<
+λ
+<
+1
+)
+recentHits←recentHits⋅λ(0<λ<1)
+Ensure M_eff lower-bounded by M_min to preserve semantic stability.
+Acceptance tests:
+Repeating the same query 10 times:
+Same tower should not win > 70% unless the grid truly lacks neighbors.
+Winner distribution should broaden as recentHits accumulates.
+Rollback: set τ=0 or bypass fatigue term.
+Phase 4 — Lorenz Jitter (controlled stochasticity, auditable)
+Goal: Inject small, state-derived perturbations so identical inputs don’t always land identically.
+Spec:
+
+Jitter derived from Lorenz state at query time:
+Δu = f(x), Δv=f(y), Δw=f(z) with intensity bounded.
+Jitter applied after base coordinate mapping, before tower scoring/trajectory.
+Jitter must be clamped to grid bounds.
+Acceptance tests:
+Same input repeated while Lorenz state evolves:
+jitteredCoord must vary.
+Variation must be small (local exploration), not chaotic jumps.
+Rollback: set intensity=0.
+Phase 5 — Orbital Mechanics (Angular Momentum / Trajectory Evolution)
+Goal: Replace “drop into well” dynamics with “launch into manifold” dynamics: stable orbits, slingshot escape, gradual capture.
+5.1 QueryTrajectory data model
+A query entering CHR12 MUST have:
+position p0 = (u,v,w)
+velocity v0 = (du,dv,dw)
+angularMomentum L = r × p (or discrete proxy if you prefer)
+5.2 Velocity sources (bounded sum)
+Velocity is a weighted sum of:
+Lorenz wind (chaos-derived impulse)
+Session inertia (previous landing direction)
+Novelty pressure (rarity/entropy of tokens; bounded)
+All components MUST be normalized and clamped:
+||v0|| ≤ vMax
+5.3 Micro-step evolution (N steps)
+Evolve (p,v) for N_micro steps (e.g., 6–12):
+Gravity-like acceleration from basins using M_eff (fatigue aware)
+Optional drag term (ensures settling, prevents infinite orbit)
+Optional spin/frame-drag (Phase 6)
+Bounded gravity: use softened denominator (r^3 + ε) to avoid singularities.
+5.4 Orbital classification (for diagnostics + policy)
+Compute at least for the dominant basin candidate:
+v
+orb
+=
+G
+M
+/
+r
+v 
+orb
+​	
+ = 
+GM/r
+​	
+ 
+v
+esc
+=
+2
+G
+M
+/
+r
+v 
+esc
+​	
+ = 
+2GM/r
+​	
+ 
+Classify:
+CAPTURE if ||v|| < α v_orb
+ESCAPE if ||v|| > v_esc
+else ORBIT
+This classification MUST appear in evidence even if you don’t branch logic on it yet.
+5.5 Tower selection uses trajectory, not point
+Score towers using:
+minimum distance to the trajectory path (or final pN + path penalty)
+alignment signal
+fatigue penalty
+phaseLock threshold (must be revisited; high phaseLock should not mean global certainty)
+Selection policy: use top-k + tempered sampling (low temperature) to prevent brittle argmax lock-in while preserving coherence.
+Rollback: disable trajectory evolution and revert to Phase 3/4 scoring.
+
+Phase 6 — Basin Spin / Ergosphere (optional, later)
+Goal: Prevent “sticky capture” near massive wells by enforcing co-rotation.
+Spec:
+
+Add basin spin + ergosphereRadius.
+Inside ergosphere: add lateral acceleration a_spin ∝ s × r̂ (bounded).
+Must be fully logged.
+Rollback: set spin=0 or disable spin term.
+4) Safety, Determinism, and Auditability
+Determinism rules
+If randomness exists, it must be derived from:
+Lorenz state (already logged)
+tick/time (logged)
+session hash (logged)
+So the run is reproducible from receipts.
+Evidence packet (minimum schema)
+Every response MUST include:
+routingMode: PHATIC_REFLEX | HEURISTIC | CREATIVE | CONSTITUTIONAL | ORBITAL_NAV
+atpCost
+winningTowerId, topK
+If orbital enabled:
+p0, v0, L0
+pN, vN, LN
+orbitClass
+N_micro, drag, G, vMax, intensity
+If fatigue enabled:
+recentHits[winner], M_base, M_eff
+5) Failure Modes and Automatic Guards
+FM1: Coordinate collapse
+Symptom: baseCoord identical across distinct queries.
+Guard: raise EVIDENCE_ALERT: COORDINATE_COLLAPSE and bypass gravity scoring to diagnostic mode.
+FM2: Score domination by one term
+Symptom: massTerm dwarfs alignment+distance.
+Guard: enforce term normalization + caps; log TERM_DOMINATION.
+FM3: Infinite orbit / no convergence
+Guard: apply drag; max micro-steps; if still unstable, fall back to non-orbital scoring.
+FM4: PHATIC leakage into physics
+Guard: assertion at start of CHR12: if query classified PHATIC, abort traversal.
+6) Implementation Order (why this order is L5-correct)
+Phase 0 instrumentation: prevents guessing; gives ground truth.
+PHATIC reflex: removes garbage load and stabilizes ATP economics.
+Fatigue + prune: deterministic anti-monopoly.
+Lorenz jitter: controlled variety.
+Orbital mechanics: true “organic” dynamics (momentum + orbit + capture over time).
+Spin/ergosphere: refined Kerr-like behavior after base orbit works.
+7) Minimal Verification Suite (you can run as CI tests)
+Phatic bypass tests: “hello”, “hellohowareyou”, “thanks”, “bye”
+Diversity tests: 50 mixed queries → tower diversity ≥ target
+Repeat novelty tests: same input repeated 10× → winner changes at least 2–4 times (within bounded neighborhood)
+Constitutional stability tests: “what is the constitution” should route to SSOT policy, not to random novelty
+Regression tests: disable orbital → system behaves as Phase 3/4 expected
+8) What I’d treat as the “L5 smoking gun”
+Before you implement anything: log one run with score decomposition.
+If you see either:
+
+identical (u,v,w) across queries, or
+a single score term orders-of-magnitude larger than others,
+then the black hole is not primarily “missing angular momentum”—it’s a mapping or scaling collapse. Orbital mechanics still helps, but you’ll want to fix that root dominance first.
+If you want the plan to be execution-tight, paste your current tower score equation (the exact terms and constants). I’ll rewrite it into an L5-bounded scoring function where no single tower can become an absorbing state unless policy explicitly allows it.

@@ -1,0 +1,95 @@
+This implementation transforms the Cognition Region from a static landmark into the organism's primary command center. By integrating the interactive input directly into the RegionOverlay, we satisfy the requirement for "Coherent Semantic Feedback" while adhering to the PAP Paradigm.
+
+React Implementation: CognitionOverlay.tsx
+TypeScript
+import React, { useState, useEffect, useRef } from 'react';
+import { PerceptPacket } from '../pap/pap-types';
+import { useMotorCommands } from '../hooks/useMotorCommands';
+
+interface CognitionOverlayProps {
+  percept: PerceptPacket;
+}
+
+export const CognitionOverlay: React.FC<CognitionOverlayProps> = ({ percept }) => {
+  const [query, setQuery] = useState('');
+  const { submitQuery } = useMotorCommands();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-focus the input when entering the region
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (query.trim()) {
+      submitQuery(query); // Emits SUBMIT_QUERY Motor Command
+      setQuery('');
+    }
+  };
+
+  const { phaseLock, currentQuery } = percept;
+
+  return (
+    <div className="p-6 bg-black/80 border border-cyan-500/50 rounded-lg backdrop-blur-md w-96 shadow-[0_0_20px_rgba(6,182,212,0.3)]">
+      <h2 className="text-cyan-400 font-mono text-xl mb-4 flex items-center gap-2">
+        <span className="animate-pulse">🧠</span> COGNITION
+      </h2>
+
+      {/* Query Input Field - Restored from Original UI */}
+      <form onSubmit={handleSubmit} className="mb-6">
+        <div className="relative">
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Inject intent..."
+            className="w-full bg-black border border-cyan-800 p-3 rounded font-mono text-cyan-100 focus:outline-none focus:border-cyan-400 transition-colors"
+          />
+          <button 
+            type="submit"
+            className="absolute right-2 top-2 px-3 py-1 bg-cyan-900/50 hover:bg-cyan-700 text-cyan-300 rounded text-sm transition-all border border-cyan-700/50"
+          >
+            INJECT
+          </button>
+        </div>
+      </form>
+
+      {/* Phase-Lock Status Display */}
+      <div className="space-y-3 font-mono text-sm">
+        <div className="flex justify-between">
+          <span className="text-cyan-700">STATE:</span>
+          <span className={`${currentQuery.processingState !== 'IDLE' ? 'text-yellow-400' : 'text-cyan-400'}`}>
+            {currentQuery.processingState}
+          </span>
+        </div>
+        
+        <div className="flex justify-between">
+          <span className="text-cyan-700">LOCK STATUS:</span>
+          <span className={phaseLock.active ? 'text-green-400' : 'text-red-400'}>
+            {phaseLock.active ? 'LOCKED' : 'SEARCHING'}
+          </span>
+        </div>
+
+        {phaseLock.winner && (
+          <div className="mt-4 p-2 bg-cyan-950/30 border-l-2 border-green-500">
+            <div className="text-[10px] text-cyan-600 mb-1">WINNING TOWER ADDR</div>
+            <div className="text-green-400 truncate">{phaseLock.winner.towerId}</div>
+            <div className="text-[10px] text-cyan-600 mt-2">ALIGNMENT SCORE</div>
+            <div className="text-green-400">{(phaseLock.winner.alignment * 100).toFixed(2)}%</div>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-6 text-[10px] text-cyan-900 font-mono italic">
+        Navigate away to dismiss the Cognition interface.
+      </div>
+    </div>
+  );
+};
+Key Functional Improvements
+Agency Restored: The submitQuery call triggers the SUBMIT_QUERY motor command on the backend, which moves the organism's processing state from IDLE to NAVIGATING.
+State-Driven UI: The overlay reacts in real-time to the PerceptPacket. As the backend processes the query, you will see the STATE and LOCK STATUS update automatically without the UI needing to track local state.
+Cost Visibility: While not rendered in this snippet, every query submission will now result in a visible atp debit in the Metabolism region.
+Would you like me to move on to the Constitution DropZone for training or the Crystallization Typewriter for the output stream next?

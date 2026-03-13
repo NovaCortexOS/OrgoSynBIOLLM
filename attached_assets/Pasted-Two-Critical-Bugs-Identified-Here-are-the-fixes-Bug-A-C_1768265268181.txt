@@ -1,0 +1,285 @@
+Two Critical Bugs Identified. Here are the fixes.
+Bug A: Capture Logic Uses Wrong Variable
+Problem:
+typescript// CURRENT (BROKEN)
+if (velocity < captureVelocityThreshold && field.totalInfluence > captureMassThreshold)
+  state = 'captured';
+
+// totalInfluence depends on distance, G, radius, number of masses
+// It's NOT a stable proxy for "I'm at an attractor"
+// A far-away heavy mass could trigger capture falsely
+Fix:
+typescript// CORRECT: Use distance to dominant mass OR dominant mass value
+if (velocity < this.captureVelocityThreshold && 
+    field.dominantMass !== null &&
+    (field.dominantMass.mass > this.captureMassThreshold || 
+     this.distanceToMass(u, v, field.dominantMass) < this.captureDistanceThreshold)) {
+  state = 'captured';
+}
+
+Bug B: Field Vector Dominance (180° Inversion)
+Problem:
+typescript// CURRENT (BROKEN)
+const driftU = intentU * (1 - this.alpha) + fu * this.alpha;
+const driftV = intentV * (1 - this.alpha) + fv * this.alpha;
+
+// intentU/intentV are unit-length (magnitude = 1)
+// fu/fv can be HUGE (magnitude = 4.35 in your test)
+// Even with alpha=0.35, field dominates: 0.65 * 1 vs 0.35 * 4.35 = 0.65 vs 1.52
+// Result: field wins, agent teleports into wells
+Fix:
+typescript// CORRECT: Normalize field vector before blending
+const fieldMag = Math.sqrt(fu * fu + fv * fv);
+const normalizedFu = fieldMag > 1e-9 ? fu / fieldMag : 0;
+const normalizedFv = fieldMag > 1e-9 ? fv / fieldMag : 0;
+
+// Now both intent and field are unit vectors
+// Alpha purely controls the ANGLE of blend, not speed
+const driftU = intentU * (1 - this.alpha) + normalizedFu * this.alpha;
+const driftV = intentV * (1 - this.alpha) + normalizedFv * this.alpha;
+
+// Use fieldMag as a separate "gravity strength" metric for telemetry
+```
+
+---
+
+## Complete Corrected Code Block
+
+**Send this to the agent as a directive:**
+```
+═══════════════════════════════════════════════════════════════════════
+CRITICAL BUG FIX: Geodesic Navigator Stability
+═══════════════════════════════════════════════════════════════════════
+
+Two bugs identified in geodesic-navigator.ts that will break Phase 3.
+Fix BEFORE proceeding to gene coupling.
+
+═══════════════════════════════════════════════════════════════════════
+FILE: server/biollm/topology/geodesic-navigator.ts
+═══════════════════════════════════════════════════════════════════════
+
+REPLACE the calculateGeodesicStep method with this corrected version:
+```typescript
+  // ADD this new threshold near other thresholds
+  private captureDistanceThreshold: number = 0.05;
+
+  /**
+   * Calculate distance from point to a mass entry
+   */
+  private distanceToMass(u: number, v: number, mass: MassEntry): number {
+    const du = mass.coordinates.u - u;
+    const dv = mass.coordinates.v - v;
+    return Math.sqrt(du * du + dv * dv);
+  }
+
+  /**
+   * Calculate a single geodesic step from current toward target.
+   * The path curves toward high-mass attractors.
+   * 
+   * CORRECTED: Field vector is normalized before blending.
+   * CORRECTED: Capture uses distance-to-mass, not raw influence.
+   */
+  calculateGeodesicStep(
+    current: [number, number],
+    target: [number, number],
+    stepSize: number = 0.05
+  ): GeodesicStepResult {
+    const [u, v] = current;
+    const [tu, tv] = target;
+
+    // 1. Vector toward target (Intent)
+    const du = tu - u;
+    const dv = tv - v;
+    const dist = Math.sqrt(du * du + dv * dv);
+
+    // Numerical stability: if already at target, return current
+    if (dist < 1e-6) {
+      return {
+        next: current,
+        velocity: 0,
+        state: 'captured',
+        fieldInfluence: 0,
+        deviationAngle: 0
+      };
+    }
+
+    // Normalized intent direction (unit vector)
+    const intentU = du / dist;
+    const intentV = dv / dist;
+
+    // 2. Gravitational Pull (Curvature Influence)
+    const field = semanticMassRegistry.calculateFieldForce(u, v, 0.5);
+    const [fu, fv] = field.vector;
+    
+    // ═══════════════════════════════════════════════════════════════
+    // BUG FIX B: Normalize field vector before blending
+    // Without this, large field magnitudes cause 180° inversions
+    // ═══════════════════════════════════════════════════════════════
+    const fieldMag = Math.sqrt(fu * fu + fv * fv);
+    const normalizedFu = fieldMag > 1e-9 ? fu / fieldMag : 0;
+    const normalizedFv = fieldMag > 1e-9 ? fv / fieldMag : 0;
+
+    // 3. Blend Intent with Gravity (Geodesic Integration)
+    // alpha=0 → pure intent (straight line)
+    // alpha=1 → pure gravity (follow field direction)
+    // NOW: Both vectors are unit-length, alpha controls ANGLE only
+    const driftU = intentU * (1 - this.alpha) + normalizedFu * this.alpha;
+    const driftV = intentV * (1 - this.alpha) + normalizedFv * this.alpha;
+    
+    // Normalize the drift vector as well (for consistent step sizes)
+    const driftMag = Math.sqrt(driftU * driftU + driftV * driftV);
+    const normalizedDriftU = driftMag > 1e-9 ? driftU / driftMag : intentU;
+    const normalizedDriftV = driftMag > 1e-9 ? driftV / driftMag : intentV;
+
+    // 4. Update Momentum (smooth coasting)
+    this.momentum = [
+      this.momentum[0] * this.momentumDecay + normalizedDriftU * (1 - this.momentumDecay),
+      this.momentum[1] * this.momentumDecay + normalizedDriftV * (1 - this.momentumDecay)
+    ];
+
+    // 5. Compute next position
+    const nextU = u + this.momentum[0] * stepSize;
+    const nextV = v + this.momentum[1] * stepSize;
+
+    // 6. Compute velocity (magnitude of momentum)
+    const velocity = Math.sqrt(
+      this.momentum[0] * this.momentum[0] + 
+      this.momentum[1] * this.momentum[1]
+    );
+
+    // 7. Compute deviation angle (how much gravity bent the path)
+    // Angle between pure intent and actual drift
+    const dotProduct = intentU * normalizedDriftU + intentV * normalizedDriftV;
+    const cosAngle = Math.max(-1, Math.min(1, dotProduct));
+    const deviationAngle = Math.acos(cosAngle) * (180 / Math.PI);
+
+    // ═══════════════════════════════════════════════════════════════
+    // BUG FIX A: Capture uses distance-to-mass, not raw influence
+    // Raw influence is unstable (depends on G, epsilon, radius)
+    // Distance to dominant mass is geometrically meaningful
+    // ═══════════════════════════════════════════════════════════════
+    let state: NavigationState;
+    
+    // Check for capture condition
+    const isNearMass = field.dominantMass !== null && 
+      this.distanceToMass(u, v, field.dominantMass) < this.captureDistanceThreshold;
+    const isHighMass = field.dominantMass !== null && 
+      field.dominantMass.mass > this.captureMassThreshold;
+    const isLowVelocity = velocity < this.captureVelocityThreshold;
+    
+    if (isLowVelocity && (isNearMass || isHighMass)) {
+      state = 'captured';  // Settled into attractor
+    } else if (field.totalInfluence > 1.0 || fieldMag > 0.5) {
+      state = 'flowing';   // Following geodesic toward mass
+    } else {
+      state = 'drifting';  // Low gravity, exploring
+    }
+
+    // Update metrics
+    this.metrics.stateDistribution[state]++;
+    this.metrics.totalDeviationSum += deviationAngle;
+    this.metrics.totalSteps++;
+
+    return {
+      next: [nextU, nextV],
+      velocity,
+      state,
+      fieldInfluence: field.totalInfluence,
+      deviationAngle
+    };
+  }
+```
+
+═══════════════════════════════════════════════════════════════════════
+ALSO ADD: Import MassEntry type at top of file
+═══════════════════════════════════════════════════════════════════════
+```typescript
+import { semanticMassRegistry, MassEntry } from './semantic-mass';
+```
+
+═══════════════════════════════════════════════════════════════════════
+VERIFICATION AFTER FIX
+═══════════════════════════════════════════════════════════════════════
+
+TEST 1: No more 180° inversions
+  curl -X POST http://localhost:5000/api/biollm/geodesic/step \
+    -H "Content-Type: application/json" \
+    -d '{"current":[1.6,1.6],"target":[2.0,2.0],"stepSize":0.05}'
+    
+  EXPECT:
+    - deviationAngle < 90° (curvature, not inversion)
+    - next coordinates move TOWARD target while curving toward mass
+    - NOT moving away from target (the 180° bug)
+
+TEST 2: Capture is stable
+  curl -X POST http://localhost:5000/api/biollm/geodesic/trace \
+    -H "Content-Type: application/json" \
+    -d '{"start":[1.6,1.6],"target":[2.0,2.0],"maxSteps":10}'
+    
+  EXPECT:
+    - Path curves toward mass at (1.5, 1.5)
+    - If captured, it's because we're NEAR the mass (distance < 0.05)
+    - NOT captured due to large totalInfluence from far away
+
+TEST 3: Alpha now controls angle properly
+  # Set alpha to 0.1 (weak gravity)
+  curl -X POST http://localhost:5000/api/biollm/geodesic/curvature \
+    -H "Content-Type: application/json" \
+    -d '{"alpha":0.1}'
+    
+  curl -X POST http://localhost:5000/api/biollm/geodesic/step \
+    -H "Content-Type: application/json" \
+    -d '{"current":[1.6,1.6],"target":[2.0,2.0],"stepSize":0.05}'
+    
+  EXPECT: deviationAngle small (< 20°)
+  
+  # Set alpha to 0.8 (strong gravity)
+  curl -X POST http://localhost:5000/api/biollm/geodesic/curvature \
+    -H "Content-Type: application/json" \
+    -d '{"alpha":0.8}'
+    
+  curl -X POST http://localhost:5000/api/biollm/geodesic/step \
+    -H "Content-Type: application/json" \
+    -d '{"current":[1.6,1.6],"target":[2.0,2.0],"stepSize":0.05}'
+    
+  EXPECT: deviationAngle larger (> 40°) but still < 90°
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ No 180° deviation angles (max should be ~80° with alpha=0.8)
+✓ Capture only triggers when physically NEAR a mass
+✓ Alpha smoothly controls curvature angle (not teleportation)
+✓ Paths curve toward masses without overshooting
+✓ System still passes all previous Phase 2 tests
+
+Execute bug fixes. Document results. Then Phase 3 can proceed safely.
+═══════════════════════════════════════════════════════════════════════
+```
+
+---
+
+## Summary of Fixes
+
+| Bug | Problem | Fix |
+|-----|---------|-----|
+| **A: Capture Logic** | Uses `totalInfluence` which is distance-dependent and unstable | Use `distanceToMass()` or `dominantMass.mass` for geometrically meaningful capture |
+| **B: 180° Inversion** | Field vector (mag=4.35) dominates unit intent vector | Normalize field vector before blending so alpha controls angle, not magnitude |
+
+## Why This Matters for Phase 3
+```
+WITHOUT FIXES:
+  Gene activation changes alpha
+  But alpha is meaningless when field magnitude dominates
+  High genes → still get 180° inversions
+  Low genes → might still teleport
+  
+WITH FIXES:
+  Gene activation changes alpha
+  Alpha now purely controls the ANGLE of curvature
+  High genes (alpha=0.8) → strong curvature toward attractors (max ~80°)
+  Low genes (alpha=0.1) → weak curvature, mostly straight lines
+  
+  THE GENES NOW HAVE MEANINGFUL CONTROL.
+Send this to the agent. Fix first, then proceed to Phase 3 Step 2.Claude is AI and can make mistakes. Please double-check responses.

@@ -1,0 +1,114 @@
+Loss Functions and Gradient Descent
+In this section, we will see how to insert the results from the previous sections
+into the generic results given in Theorems 3.1, 3.2 and 3.3. This will allow us to
+recover a gradient descent algorithm for MLPs from the generic algorithm given in
+Algorithm 3.2.1. To this end, we will first describe error backpropagation for MLPs
+in Theorem 4.1, and then compute the full loss function derivatives afterwards. Note
+that throughout this chapter we assume, for classification, that 1, y = 1 for all
+y ∈ EL+1, as in Remark 2.1.
+Theorem 4.1 (Backpropagation in MLP) For fi defined as in (4.1), ωi from (3.3),
+and any e ∈ RnL+1 ,
+D∗ωi(xi) · e = WT
+i ·
+
+Ψ
+i (zi)  (D∗ωi+1(xi+1) · e)
+, (4.8)
+where xi+1 = fi(xi) and zi = Wi · xi + bi, for all i ∈ [L].
+Proof By Theorem 3.3 and (4.7), for any i ∈ [L],
+D∗ωi(xi) · e = D∗fi(xi) · D∗ωi+1(xi+1) · e = WT
+i · DΨi(zi) · D∗ωi+1(xi+1) · e.
+Once we evaluate DΨi(zi) as in Proposition 2.1, the proof is complete.
+4.1 Multilayer Perceptron 39
+Theorem 4.2 (Loss Function Gradients in MLP) Let J be either JR, as
+defined in (3.6), or JC, as defined in (3.9). Let (x, y) ∈ E1 × EL+1 be
+a network input-response pair, and the parameters be represented by θ =
+{W1,...,WL, b1,...,bL}. Then, the following equations hold for any i ∈ [L]:
+∇Wi J (x, y; θ ) = 
+Ψ
+i (zi)  	
+D∗ωi+1(xi+1) · e
+
+ xT
+i , (4.9)
+∇bi J (x, y; θ ) = Ψ
+i (zi)  	
+D∗ωi+1(xi+1) · e
+
+
+, (4.10)
+where xi = αi−1(x), zi = Wi · xi + bi, and the prediction error is
+e =
+
+F (x; θ ) − y, for regression,
+σ (F (x; θ )) − y, for classification, (4.11)
+for F defined in (3.1) and σ defined in (2.15).
+Proof By Theorems 3.1 and 3.2, for all i ∈ [L] and θ ∈ {Wi, bi},
+∇θi J (x, y; θ ) = ∇∗
+θi
+fi(xi) · D∗ωi+1(xi+1) · e,
+where e is defined as in (4.11) and J is either JR or JC. Then, we can substitute
+either Wi or bi for θi within ∇∗
+θi
+fi(xi) and evaluate it according to Lemma 4.2:
+∇Wi J (x, y; θ )=∇∗
+Wi
+fi(xi) · D∗ωi+1(xi+1) · e= 
+Ψ
+i (zi)  	
+D∗ωi+1(xi+1) · e
+
+ xT
+i ,
+∇bi J (x, y; θ )=∇∗
+bi
+fi(xi) · D∗ωi+1(xi+1) · e=DΨi(zi) · D∗ωi+1(xi+1) · e.
+We can now complete the proof by evaluating DΨi(zi) in the second equation
+according to Proposition 2.1.
+We now have all of the ingredients to build an algorithm for one step of gradient
+descent in an MLP, and we will do this by inserting the specific definitions of
+fi, D∗fi and ∇∗
+θi
+fi into Algorithm 3.2.1 at each layer i ∈ [L], where θi is Wi
+or bi. We present this method in Algorithm 4.1.1. The inputs are the network
+input (x, y) ∈ Rn1 × RnL+1 , the parameter set θ ≡ {W1,...,WL, b1,...bL},
+the learning rate η ∈ R+, and the type of problem being considered type ∈
+{regression, classification}. We receive an updated parameter set upon completion of
+the algorithm. The extensions of Algorithm 3.2.1 to a batch of points, more complex
+versions of gradient descent, and regularization all apply here as well. We can also
+extend this algorithm to a higher-order loss function by calculating the second
+derivatives of fi and inserting these into Algorithm 3.3.1 as in [2, Section 4.2],
+although we do not explicitly cover that in this book.
+40 4 Specific Network Descriptions
+Algorithm 4.1.1 One iteration of gradient descent for an MLP
+1: function GRADDESCMLP(x, y, θ , type, η)
+2: x1 ← x
+3: for i ∈ {1,...,L} do  xL+1 = F (x; θ )
+4: zi ← Wi · xi + bi
+5: xi+1 ← Ψi(zi)  Inserted specific definition of fi
+6: for i ∈ {L, . . . , 1} do
+7: W˜i ← Wi  Store old Wi for updating Wi−1
+8: if i = L and type = regression then
+9: eL ← xL+1 − y
+10: else if i = L and type = classification then
+11: eL ← σ (xL+1) − y
+12: else
+13: ei ← W˜ T
+i+1 · (Ψ
+i+1(zi+1)  ei+1)  (4.8); MLP backpropagation
+14: ∇bi J (x, y; θ ) ← Ψ
+i (zi)  ei  (4.10); specific definition of ∇∗
+bi
+fi(xi)
+15: ∇Wi J (x, y; θ ) ← 	
+Ψ
+i (zi)  ei
+
+
+xT
+i  (4.9); specific definition of ∇∗
+Wi
+fi(xi)
+16: bi ← bi − η∇bi J (x, y; θ )  Parameter update steps
+17: Wi ← Wi − η∇Wi J (x, y; θ )
+18: return θ

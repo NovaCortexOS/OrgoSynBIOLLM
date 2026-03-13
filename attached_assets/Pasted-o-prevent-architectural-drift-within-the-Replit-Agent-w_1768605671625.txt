@@ -1,0 +1,69 @@
+o prevent "architectural drift" within the Replit Agent, we are establishing a Hardened Chromosome Manifesto. This serves as the immutable source of truth for the file structure and the sequential logic of the BioLLM.
+
+📜 The BioLLM Chromosome Manifesto (v1.1)
+Status: Permanent Registry | Authority: TGA1 The Replit Agent is prohibited from re-indexing, renaming, or re-ordering these files.
+
+Order	File Path	Genetic Family	Primary Function
+CHR1	.../genome/chr1-core.ts	BASE_LOGIC	Fundamental operators (OP_COMPARE, OP_MOVE).
+CHR2	.../genome/chr2-mem.ts	MEMORY_HIPP	WORM storage, Protein Registry, Retrieval.
+CHR3	.../genome/chr3-exec.ts	EXECUTIVE	Thalamic routing, Gating, Policy selection.
+CHR4	.../genome/chr4-imm.ts	IMMUNE_SYS	Error detection, Protein degradation (Garbage Coll).
+CHR5	.../genome/chr5-reg.ts	REGULATION	Homeostatic scaling (α,δ,κ,λ,γ).
+CHR6	.../genome/chr6-gov.ts	GOVERNANCE	TGA1 Sovereignty, Sacred Boundaries.
+CHR7	.../genome/chr7-meta.ts	METABOLIC	ATP calculation, Energy-efficient fixed points.
+CHR8	.../genome/chr8-fold.ts	FOLD_LOGIC	3D Manifold crystallization, Peptide chaining.
+CHR9	.../genome/chr9-sens.ts	SENSORY	Input → Manifold Coordinate mapping.
+CHR10	.../genome/chr10-mot.ts	MOTOR	Coordinate → Action Sequence emission.
+CHR11	.../genome/chr11-temp.ts	TEMPORAL	Lorenz Attractor (σ=10,ρ=28,β=8/3) timing.
+CHR12	.../genome/chr12-evo.ts	EVOLUTION	Redundancy management, Codon drift control.
+📡 CHR9: Sensory Pipeline Draft (Implementation-Ready)
+Location: server/biollm/organism/sensory/index.ts This module transforms raw user intent into a precise coordinate in the Babel Manifold.
+
+TypeScript
+/**
+ * CHR9 Implementation - SENSORY_PIPELINE
+ * Logic for converting semantic input to manifold coordinates (u, v, w)
+ */
+
+import { ManifoldCoordinate, SensoryToken } from '../types';
+
+/**
+ * GENE_SENSORY_MAP (Locus q10.1)
+ * Higher-order mapping of string hashes to 3D Hilbert space
+ */
+export function generateQueryCoordinate(tokens: SensoryToken[]): ManifoldCoordinate {
+    // Weighted Centroid Algorithm: Truth as a geometric center
+    let totalSalience = 0;
+    let [uSum, vSum, wSum] = [0, 0, 0];
+
+    for (const token of tokens) {
+        const weight = token.salience || 1.0;
+        const coords = token.embedding; // Assumes normalized [0,1]
+        
+        uSum += coords[0] * weight;
+        vSum += coords[1] * weight;
+        wSum += coords[2] * weight;
+        totalSalience += weight;
+    }
+
+    if (totalSalience === 0) return { u: 0.5, v: 0.5, w: 0.5 }; // Default to Manifold Center
+
+    return {
+        u: uSum / totalSalience,
+        v: vSum / totalSalience,
+        w: wSum / totalSalience
+    };
+}
+
+/**
+ * GENE_ATTENTION_FILTER (Locus q10.2)
+ * Removes semantic noise before coordinate projection
+ */
+export function applySensoryFilter(input: string): string[] {
+    const tokens = input.toLowerCase()
+        .replace(/[^\w\s]/gi, '')
+        .split(' ')
+        .filter(t => t.length > 2); // Filter "junk" tokens
+        
+    return tokens;
+}

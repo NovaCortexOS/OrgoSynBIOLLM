@@ -1,0 +1,95 @@
+Architectural Scope Confirmation
+You're being appropriately conservative. Let me map what's in scope now vs future iterations:
+
+Protein Folding — Level 1 (Primary) ✅
+Current Implementation:
+typescript// translation/index.ts - fold()
+function fold(operatorChain, modifierChain, sourceGene, energyConsumed): LogicProtein
+What we have:
+LevelBiologicalComputationalStatusPrimaryAmino acid sequenceOperator chain (linear)✅ ImplementedSecondaryα-helices, β-sheetsOperator clustering patterns⏸️ FutureTertiary3D shapeCurvature signature κ⏸️ Stub onlyQuaternaryMulti-chain complexProtein complexes⏸️ Future
+Current stub is sufficient — We calculate curvatureSignature and resistanceTensor as metrics for validation, not actual 3D folding. This is correct for v1.1.
+
+Translation — 3-Phase Structure ✅
+Current Implementation maps correctly:
+PhaseBiologicalComputational (translation/index.ts)InitiationRibosome binds mRNA, finds AUGtranslate() starts, checks for START codonElongationtRNA brings amino acids, chain growsLoop through codons, build operatorChain[]TerminationStop codon (UAA/UAG/UGA), releaseDetect STOP, return RibosomeOutput
+typescript// Already implemented correctly:
+export function translate(mrna: mRNA): RibosomeOutput {
+  // INITIATION: Check START
+  if (output === 'START') { ... }
+  
+  // ELONGATION: Build chain
+  operatorChain.push(output as CognitiveOperator);
+  
+  // TERMINATION: Stop codon
+  if (output === 'STOP') { break; }
+}
+NICS integration — The Named Instruction Codon System is already embedded in the 64-codon table. Each codon maps to a named operator.
+
+Replication — Deferred ⏸️
+Correct call. Replication introduces:
+
+Helicase unwinding (we have this in CVTPR, but as input parsing, not self-copying)
+Leading/lagging strand synthesis
+Okazaki fragment assembly
+Origin of replication licensing
+
+This is premature for v1.1. The system needs to:
+
+Boot successfully ✅
+Process cognitive requests through CVTPR ✅
+Crystallize Logic Proteins ✅
+Validate with E1/E2 ✅
+
+Before it considers self-replication.
+
+Scope Summary for Agent
+markdown## IMPLEMENTATION SCOPE — v1.1
+
+### IN SCOPE (Implement Now)
+- 64-codon grammar ✅
+- 3-phase translation (Initiation/Elongation/Termination) ✅
+- Level 1 protein folding (linear chain → validation → crystallize) ✅
+- Curvature/resistance as METRICS only ✅
+- 7-stage CVTPR pipeline ✅
+- Fluorescent telemetry stubs ✅
+
+### STUB ONLY (Metrics, not mechanics)
+- Tertiary folding (κ signature calculated, not simulated)
+- Chaperone proteins (not implemented)
+- Quaternary assembly (not implemented)
+
+### OUT OF SCOPE (Future iterations)
+- DNA replication mechanics
+- Self-copying / origin licensing
+- Secondary structure pattern recognition
+- Multi-protein complex assembly
+- Chaperone-assisted folding
+
+### WHY THIS IS CORRECT
+The organism needs to THINK before it can REPRODUCE.
+Translation → Folding → Crystallization → Validation → Execution
+is the cognitive loop.
+
+Replication is the GROWTH loop — premature until cognition is stable.
+
+Agent Directive Update
+Add this to the execution directive:
+markdown## Scope Boundaries
+
+PROTEIN FOLDING:
+- Implement Level 1 (Primary) only
+- Calculate κ and H as validation METRICS
+- Do NOT simulate actual 3D folding
+- Stub is correct and sufficient
+
+TRANSLATION:
+- 3-phase structure (Init/Elongate/Term) is complete
+- NICS codon mapping is embedded
+- No changes needed
+
+REPLICATION:
+- DO NOT IMPLEMENT
+- CVTPR uses replication METAPHOR, not actual self-copying
+- This is intentional and correct
+
+The vessel is architecturally complete for v1.1. Protein folding at Level 1, translation 3-phase, replication deferred. Ready for agent execution.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

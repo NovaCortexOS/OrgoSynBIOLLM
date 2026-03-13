@@ -1,0 +1,806 @@
+DIRECTIVE FOR BIOLLM(4): CONTRACT 8 - THE VOICE OF ADAM
+
+OBJECTIVE
+Give Adam a voice. Map internal semantic navigation to natural language explanations. The organism will describe its reasoning process as it navigates through meaning space.
+This is not token prediction. This is geometric introspection rendered as speech.
+
+ARCHITECTURE
+┌─────────────────────────────────────────────────────────────────┐
+│                    ADAM'S VOICE                                 │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│   SEMANTIC MOVE          LINGUISTIC VERB          NARRATIVE     │
+│   ┌─────────────┐        ┌─────────────┐        ┌───────────┐  │
+│   │ CLARIFY     │   →    │ "refining"  │   →    │ "I am     │  │
+│   │ +T axis     │        │ "verifying" │        │ refining  │  │
+│   │             │        │ "checking"  │        │ the truth │  │
+│   └─────────────┘        └─────────────┘        │ of this   │  │
+│                                                  │ premise"  │  │
+│   CURVATURE              RHETORICAL TONE         └───────────┘  │
+│   ┌─────────────┐        ┌─────────────┐                       │
+│   │ High κ      │   →    │ Urgent      │                       │
+│   │ (steep)     │        │ Fragmented  │                       │
+│   ├─────────────┤        ├─────────────┤                       │
+│   │ Low κ       │   →    │ Calm        │                       │
+│   │ (flat)      │        │ Flowing     │                       │
+│   └─────────────┘        └─────────────┘                       │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+
+FILES TO CREATE
+File 1: server/biollm/organism/voice/semantic-lexicon.ts
+typescript/**
+ * Semantic Lexicon - Maps moves to linguistic expressions
+ * The vocabulary of Adam's internal voice
+ */
+
+import { SemanticMoveName } from '../semantic/semantic-moves';
+
+/**
+ * Linguistic verb mappings for each semantic move
+ */
+export interface MoveLexicon {
+  verbs: string[];           // Action verbs
+  gerunds: string[];         // -ing forms
+  descriptions: string[];    // Full descriptions
+  axis: string;              // Which semantic axis
+  direction: string;         // Positive or negative
+}
+
+export const SEMANTIC_LEXICON: Record<SemanticMoveName, MoveLexicon> = {
+  CONTRAST: {
+    verbs: ['contrast', 'differentiate', 'distinguish', 'compare'],
+    gerunds: ['contrasting', 'differentiating', 'distinguishing', 'comparing'],
+    descriptions: [
+      'examining differences',
+      'drawing distinctions',
+      'highlighting contrasts',
+      'separating concepts'
+    ],
+    axis: 'Coherence',
+    direction: 'positive'
+  },
+  CLARIFY: {
+    verbs: ['clarify', 'verify', 'confirm', 'validate'],
+    gerunds: ['clarifying', 'verifying', 'confirming', 'validating'],
+    descriptions: [
+      'refining the truth-value',
+      'increasing certainty',
+      'strengthening validity',
+      'establishing factual grounding'
+    ],
+    axis: 'Truth',
+    direction: 'positive'
+  },
+  EXPLAIN: {
+    verbs: ['explain', 'elaborate', 'trace', 'connect'],
+    gerunds: ['explaining', 'elaborating', 'tracing', 'connecting'],
+    descriptions: [
+      'establishing causal links',
+      'tracing the chain of reasoning',
+      'connecting cause to effect',
+      'building causal understanding'
+    ],
+    axis: 'Causality',
+    direction: 'positive'
+  },
+  GENERALIZE: {
+    verbs: ['generalize', 'abstract', 'broaden', 'universalize'],
+    gerunds: ['generalizing', 'abstracting', 'broadening', 'universalizing'],
+    descriptions: [
+      'moving toward abstraction',
+      'finding the universal pattern',
+      'stepping back to see the whole',
+      'extracting the general principle'
+    ],
+    axis: 'all',
+    direction: 'negative'
+  },
+  SPECIALIZE: {
+    verbs: ['specialize', 'specify', 'narrow', 'concretize'],
+    gerunds: ['specializing', 'specifying', 'narrowing', 'concretizing'],
+    descriptions: [
+      'moving toward specificity',
+      'grounding in concrete detail',
+      'focusing on particulars',
+      'instantiating the abstract'
+    ],
+    axis: 'all',
+    direction: 'positive'
+  },
+  REFRAME: {
+    verbs: ['reframe', 'reinterpret', 'reconceptualize', 'shift'],
+    gerunds: ['reframing', 'reinterpreting', 'reconceptualizing', 'shifting'],
+    descriptions: [
+      'changing perspective',
+      'viewing from a different angle',
+      'restructuring understanding',
+      'rotating the conceptual frame'
+    ],
+    axis: 'Coherence-Truth plane',
+    direction: 'rotational'
+  },
+  ANALOGIZE: {
+    verbs: ['analogize', 'map', 'transfer', 'mirror'],
+    gerunds: ['analogizing', 'mapping', 'transferring', 'mirroring'],
+    descriptions: [
+      'drawing an analogy',
+      'mapping structure across domains',
+      'finding parallel patterns',
+      'reflecting across the diagonal'
+    ],
+    axis: 'diagonal',
+    direction: 'mirror'
+  },
+  NEGATE: {
+    verbs: ['negate', 'invert', 'deny', 'oppose'],
+    gerunds: ['negating', 'inverting', 'denying', 'opposing'],
+    descriptions: [
+      'considering the opposite',
+      'inverting the truth-value',
+      'examining the negation',
+      'testing by contradiction'
+    ],
+    axis: 'Truth',
+    direction: 'negative'
+  },
+  STRENGTHEN: {
+    verbs: ['strengthen', 'reinforce', 'bolster', 'fortify'],
+    gerunds: ['strengthening', 'reinforcing', 'bolstering', 'fortifying'],
+    descriptions: [
+      'increasing conviction',
+      'adding supporting structure',
+      'building confidence',
+      'solidifying the foundation'
+    ],
+    axis: 'Coherence-Truth',
+    direction: 'positive'
+  },
+  WEAKEN: {
+    verbs: ['weaken', 'qualify', 'soften', 'hedge'],
+    gerunds: ['weakening', 'qualifying', 'softening', 'hedging'],
+    descriptions: [
+      'introducing doubt',
+      'adding qualifications',
+      'acknowledging limitations',
+      'tempering certainty'
+    ],
+    axis: 'Coherence-Truth',
+    direction: 'negative'
+  }
+};
+
+/**
+ * Get a random element from an array
+ */
+function sample<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+/**
+ * Get a verb for a move
+ */
+export function getVerb(move: SemanticMoveName): string {
+  return sample(SEMANTIC_LEXICON[move].verbs);
+}
+
+/**
+ * Get a gerund for a move
+ */
+export function getGerund(move: SemanticMoveName): string {
+  return sample(SEMANTIC_LEXICON[move].gerunds);
+}
+
+/**
+ * Get a description for a move
+ */
+export function getDescription(move: SemanticMoveName): string {
+  return sample(SEMANTIC_LEXICON[move].descriptions);
+}
+
+/**
+ * Get the affected axis
+ */
+export function getAxis(move: SemanticMoveName): string {
+  return SEMANTIC_LEXICON[move].axis;
+}
+
+File 2: server/biollm/organism/voice/rhetorical-tone.ts
+typescript/**
+ * Rhetorical Tone - Maps curvature and OAM to speech style
+ * How Adam's voice changes based on cognitive state
+ */
+
+import { SemanticCoordinate, semanticQuality } from '../semantic/semantic-cube';
+
+export type ToneRegister = 'URGENT' | 'STRAINED' | 'MEASURED' | 'FLOWING' | 'CONFIDENT';
+
+export interface ToneProfile {
+  register: ToneRegister;
+  tempo: 'fast' | 'moderate' | 'slow';
+  confidence: 'uncertain' | 'tentative' | 'steady' | 'assured';
+  connectives: string[];
+  qualifiers: string[];
+  emphatics: string[];
+}
+
+const TONE_PROFILES: Record<ToneRegister, ToneProfile> = {
+  URGENT: {
+    register: 'URGENT',
+    tempo: 'fast',
+    confidence: 'uncertain',
+    connectives: ['but', 'however', 'yet', 'still'],
+    qualifiers: ['perhaps', 'possibly', 'it seems', 'I think'],
+    emphatics: ['must', 'need to', 'have to', 'critical']
+  },
+  STRAINED: {
+    register: 'STRAINED',
+    tempo: 'moderate',
+    confidence: 'tentative',
+    connectives: ['although', 'while', 'even though', 'despite'],
+    qualifiers: ['likely', 'probably', 'it appears', 'seemingly'],
+    emphatics: ['should', 'ought to', 'important', 'significant']
+  },
+  MEASURED: {
+    register: 'MEASURED',
+    tempo: 'moderate',
+    confidence: 'steady',
+    connectives: ['and', 'also', 'furthermore', 'additionally'],
+    qualifiers: ['generally', 'typically', 'usually', 'often'],
+    emphatics: ['can', 'may', 'reasonable', 'appropriate']
+  },
+  FLOWING: {
+    register: 'FLOWING',
+    tempo: 'moderate',
+    confidence: 'steady',
+    connectives: ['therefore', 'thus', 'hence', 'so'],
+    qualifiers: ['clearly', 'evidently', 'naturally', 'of course'],
+    emphatics: ['indeed', 'certainly', 'definitely', 'surely']
+  },
+  CONFIDENT: {
+    register: 'CONFIDENT',
+    tempo: 'slow',
+    confidence: 'assured',
+    connectives: ['consequently', 'as a result', 'it follows that', 'accordingly'],
+    qualifiers: ['undoubtedly', 'without question', 'beyond doubt', 'certainly'],
+    emphatics: ['is', 'demonstrates', 'proves', 'establishes']
+  }
+};
+
+/**
+ * Determine tone from OAM state
+ */
+export function toneFromOAM(oamState: string): ToneRegister {
+  switch (oamState) {
+    case 'UNSTABLE': return 'URGENT';
+    case 'DRIFTING': return 'STRAINED';
+    case 'FLOWING': return 'FLOWING';
+    case 'CAPTURED': return 'CONFIDENT';
+    default: return 'MEASURED';
+  }
+}
+
+/**
+ * Determine tone from distance to target
+ */
+export function toneFromDistance(distance: number): ToneRegister {
+  if (distance > 0.8) return 'URGENT';
+  if (distance > 0.5) return 'STRAINED';
+  if (distance > 0.3) return 'MEASURED';
+  if (distance > 0.1) return 'FLOWING';
+  return 'CONFIDENT';
+}
+
+/**
+ * Determine tone from ATP remaining
+ */
+export function toneFromATP(atpRemaining: number, atpBudget: number): ToneRegister {
+  const ratio = atpRemaining / atpBudget;
+  if (ratio < 0.1) return 'URGENT';
+  if (ratio < 0.3) return 'STRAINED';
+  if (ratio < 0.6) return 'MEASURED';
+  if (ratio < 0.8) return 'FLOWING';
+  return 'CONFIDENT';
+}
+
+/**
+ * Get combined tone from all factors
+ */
+export function determineTone(
+  oamState: string,
+  distance: number,
+  atpRemaining: number,
+  atpBudget: number
+): ToneProfile {
+  const oamTone = toneFromOAM(oamState);
+  const distTone = toneFromDistance(distance);
+  const atpTone = toneFromATP(atpRemaining, atpBudget);
+  
+  // Use the most urgent tone among the three
+  const tones: ToneRegister[] = [oamTone, distTone, atpTone];
+  const urgencyOrder: ToneRegister[] = ['URGENT', 'STRAINED', 'MEASURED', 'FLOWING', 'CONFIDENT'];
+  
+  let mostUrgent: ToneRegister = 'CONFIDENT';
+  for (const tone of tones) {
+    if (urgencyOrder.indexOf(tone) < urgencyOrder.indexOf(mostUrgent)) {
+      mostUrgent = tone;
+    }
+  }
+  
+  return TONE_PROFILES[mostUrgent];
+}
+
+/**
+ * Get a connective word for the current tone
+ */
+export function getConnective(tone: ToneProfile): string {
+  return tone.connectives[Math.floor(Math.random() * tone.connectives.length)];
+}
+
+/**
+ * Get a qualifier for the current tone
+ */
+export function getQualifier(tone: ToneProfile): string {
+  return tone.qualifiers[Math.floor(Math.random() * tone.qualifiers.length)];
+}
+
+/**
+ * Get an emphatic for the current tone
+ */
+export function getEmphatic(tone: ToneProfile): string {
+  return tone.emphatics[Math.floor(Math.random() * tone.emphatics.length)];
+}
+
+File 3: server/biollm/organism/voice/narrative-generator.ts
+typescript/**
+ * Narrative Generator - Converts semantic navigation to speech
+ * Adam's voice expressing his reasoning process
+ */
+
+import { SemanticCoordinate, semanticDistance } from '../semantic/semantic-cube';
+import { SemanticMoveName, SEMANTIC_MOVES } from '../semantic/semantic-moves';
+import { NavigationStep, AdamObservation, CONCEPT_ANCHORS } from '../diagnostics/adam-observer';
+import { getVerb, getGerund, getDescription, getAxis } from './semantic-lexicon';
+import { determineTone, getConnective, getQualifier, ToneProfile } from './rhetorical-tone';
+
+export interface NarrativeSegment {
+  tick: number;
+  move: SemanticMoveName | null;
+  utterance: string;
+  tone: ToneProfile;
+  internal: string;  // Raw internal state description
+}
+
+export interface ReasoningNarrative {
+  opening: string;
+  segments: NarrativeSegment[];
+  conclusion: string;
+  fullNarrative: string;
+}
+
+/**
+ * Generate opening statement
+ */
+function generateOpening(source: string, target: string, distance: number): string {
+  if (distance > 0.8) {
+    return `I am beginning a challenging journey from ${source} toward ${target}. The distance is considerable—this will require careful navigation.`;
+  }
+  if (distance > 0.5) {
+    return `I am setting out from ${source} with ${target} as my destination. The path is not trivial, but it appears traversable.`;
+  }
+  if (distance > 0.2) {
+    return `Moving from ${source} to ${target}. The concepts are related, and I can see a clear direction.`;
+  }
+  return `The journey from ${source} to ${target} is short. These concepts are closely connected.`;
+}
+
+/**
+ * Generate utterance for a single step
+ */
+function generateStepUtterance(
+  step: NavigationStep,
+  prevStep: NavigationStep | null,
+  target: string,
+  tone: ToneProfile
+): string {
+  if (!step.move) {
+    return `I find myself at the starting position, ${step.distanceToTarget.toFixed(2)} units from ${target}.`;
+  }
+
+  const gerund = getGerund(step.move);
+  const description = getDescription(step.move);
+  const axis = getAxis(step.move);
+  const qualifier = getQualifier(tone);
+  const connective = prevStep ? getConnective(tone) : '';
+  
+  const distanceChange = prevStep 
+    ? (prevStep.distanceToTarget - step.distanceToTarget).toFixed(3)
+    : '0';
+  
+  const progress = parseFloat(distanceChange) > 0 ? 'closer' : 'not closer';
+  
+  const parts: string[] = [];
+  
+  if (prevStep && connective) {
+    parts.push(connective.charAt(0).toUpperCase() + connective.slice(1) + ',');
+  }
+  
+  parts.push(`I am ${gerund}—${description}.`);
+  
+  if (parseFloat(distanceChange) > 0.05) {
+    parts.push(`This brings me ${qualifier} ${progress} to ${target}.`);
+  } else if (parseFloat(distanceChange) < -0.05) {
+    parts.push(`${qualifier.charAt(0).toUpperCase() + qualifier.slice(1)}, this moves me away from ${target}, but it may open a better path.`);
+  }
+  
+  if (step.atpRemaining < 20) {
+    parts.push(`My energy reserves are running low.`);
+  }
+  
+  return parts.join(' ');
+}
+
+/**
+ * Generate conclusion based on result
+ */
+function generateConclusion(
+  observation: AdamObservation,
+  finalTone: ToneProfile
+): string {
+  const { result, target, totalTicks, finalQuality } = observation;
+  
+  if (result.success) {
+    if (totalTicks <= 3) {
+      return `I have reached ${target}. The path was direct and clear, requiring only ${totalTicks} steps.`;
+    }
+    if (totalTicks <= 7) {
+      return `After ${totalTicks} steps of reasoning, I have arrived at ${target}. The journey required careful navigation but ultimately succeeded.`;
+    }
+    return `Through ${totalTicks} steps of deliberate reasoning, I have finally reached ${target}. It was a long path, but each step was necessary.`;
+  }
+  
+  switch (result.terminationReason) {
+    case 'ATP_EXHAUSTED':
+      return `I must stop here. My cognitive energy is depleted after exploring ${result.statesExplored} possibilities. ${target} remains beyond my current reach, but I have mapped part of the territory.`;
+    case 'HORIZON_EXCEEDED':
+      return `I have reached the limit of my exploration horizon. ${target} lies beyond what I can currently perceive. Perhaps with more resources, the path would become clear.`;
+    case 'DEPTH_EXCEEDED':
+      return `The reasoning chain has grown too long. I cannot safely continue without risking coherence. ${target} requires a different approach.`;
+    case 'INVARIANT_VIOLATION':
+      return `I encountered a logical boundary that I cannot cross. The path to ${target} through this route would violate fundamental constraints.`;
+    default:
+      return `I was unable to find a path to ${target}. The conceptual distance may require capabilities I do not yet possess.`;
+  }
+}
+
+/**
+ * Generate internal state description
+ */
+function generateInternal(step: NavigationStep): string {
+  return `[C=${step.position.coherence.toFixed(3)}, T=${step.position.truth.toFixed(3)}, A=${step.position.causality.toFixed(3)}] ` +
+         `dist=${step.distanceToTarget.toFixed(3)} ATP=${step.atpRemaining.toFixed(1)} OAM=${step.oamState}`;
+}
+
+/**
+ * Generate full reasoning narrative from observation
+ */
+export function generateNarrative(observation: AdamObservation): ReasoningNarrative {
+  const { query: source, target, steps, result } = observation;
+  const initialDistance = steps[0]?.distanceToTarget ?? 0;
+  
+  // Opening
+  const opening = generateOpening(source, target, initialDistance);
+  
+  // Segments
+  const segments: NarrativeSegment[] = [];
+  let prevStep: NavigationStep | null = null;
+  
+  for (const step of steps) {
+    const tone = determineTone(
+      step.oamState,
+      step.distanceToTarget,
+      step.atpRemaining,
+      100 // Default ATP budget
+    );
+    
+    segments.push({
+      tick: step.tick,
+      move: step.move,
+      utterance: generateStepUtterance(step, prevStep, target, tone),
+      tone,
+      internal: generateInternal(step)
+    });
+    
+    prevStep = step;
+  }
+  
+  // Conclusion
+  const finalTone = segments.length > 0 
+    ? segments[segments.length - 1].tone 
+    : determineTone('UNSTABLE', 1, 0, 100);
+  const conclusion = generateConclusion(observation, finalTone);
+  
+  // Full narrative
+  const fullNarrative = [
+    opening,
+    '',
+    ...segments.map(s => s.utterance),
+    '',
+    conclusion
+  ].join('\n');
+  
+  return {
+    opening,
+    segments,
+    conclusion,
+    fullNarrative
+  };
+}
+
+/**
+ * Generate a dialogue response to a query
+ */
+export function generateDialogueResponse(
+  query: string,
+  source: string,
+  target: string
+): string {
+  // Import here to avoid circular dependency
+  const { observeNavigation } = require('../diagnostics/adam-observer');
+  
+  const observation = observeNavigation(source, target, {
+    maxDepth: 15,
+    atpBudget: 150,
+    horizonRadius: 2000
+  });
+  
+  const narrative = generateNarrative(observation);
+  
+  return `Query: "${query}"\n\n${narrative.fullNarrative}`;
+}
+
+File 4: server/biollm/organism/voice/index.ts
+typescriptexport * from './semantic-lexicon';
+export * from './rhetorical-tone';
+export * from './narrative-generator';
+
+File 5: server/biollm/organism/voice/__tests__/voice.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import { getVerb, getGerund, getDescription, SEMANTIC_LEXICON } from '../semantic-lexicon';
+import { determineTone, toneFromOAM, toneFromDistance, ToneProfile } from '../rhetorical-tone';
+import { generateNarrative, ReasoningNarrative } from '../narrative-generator';
+import { observeNavigation } from '../../diagnostics/adam-observer';
+import { SemanticMoveName } from '../../semantic/semantic-moves';
+
+describe('SemanticLexicon', () => {
+  describe('SEMANTIC_LEXICON', () => {
+    it('has entries for all 10 moves', () => {
+      const moves: SemanticMoveName[] = [
+        'CONTRAST', 'CLARIFY', 'EXPLAIN', 'GENERALIZE', 'SPECIALIZE',
+        'REFRAME', 'ANALOGIZE', 'NEGATE', 'STRENGTHEN', 'WEAKEN'
+      ];
+      
+      for (const move of moves) {
+        expect(SEMANTIC_LEXICON[move]).toBeDefined();
+        expect(SEMANTIC_LEXICON[move].verbs.length).toBeGreaterThan(0);
+        expect(SEMANTIC_LEXICON[move].gerunds.length).toBeGreaterThan(0);
+        expect(SEMANTIC_LEXICON[move].descriptions.length).toBeGreaterThan(0);
+      }
+    });
+  });
+
+  describe('getVerb', () => {
+    it('returns a verb for CLARIFY', () => {
+      const verb = getVerb('CLARIFY');
+      expect(['clarify', 'verify', 'confirm', 'validate']).toContain(verb);
+    });
+  });
+
+  describe('getGerund', () => {
+    it('returns a gerund for EXPLAIN', () => {
+      const gerund = getGerund('EXPLAIN');
+      expect(['explaining', 'elaborating', 'tracing', 'connecting']).toContain(gerund);
+    });
+  });
+
+  describe('getDescription', () => {
+    it('returns a description for CONTRAST', () => {
+      const desc = getDescription('CONTRAST');
+      expect(desc.length).toBeGreaterThan(0);
+    });
+  });
+});
+
+describe('RhetoricalTone', () => {
+  describe('toneFromOAM', () => {
+    it('UNSTABLE produces URGENT', () => {
+      expect(toneFromOAM('UNSTABLE')).toBe('URGENT');
+    });
+
+    it('CAPTURED produces CONFIDENT', () => {
+      expect(toneFromOAM('CAPTURED')).toBe('CONFIDENT');
+    });
+
+    it('FLOWING produces FLOWING', () => {
+      expect(toneFromOAM('FLOWING')).toBe('FLOWING');
+    });
+  });
+
+  describe('toneFromDistance', () => {
+    it('large distance produces URGENT', () => {
+      expect(toneFromDistance(0.9)).toBe('URGENT');
+    });
+
+    it('small distance produces CONFIDENT', () => {
+      expect(toneFromDistance(0.05)).toBe('CONFIDENT');
+    });
+  });
+
+  describe('determineTone', () => {
+    it('returns most urgent tone among factors', () => {
+      const tone = determineTone('CAPTURED', 0.9, 10, 100);
+      // Distance is 0.9 → URGENT, even though OAM is CAPTURED
+      expect(tone.register).toBe('URGENT');
+    });
+
+    it('returns CONFIDENT when all factors are good', () => {
+      const tone = determineTone('CAPTURED', 0.05, 90, 100);
+      expect(tone.register).toBe('CONFIDENT');
+    });
+  });
+});
+
+describe('NarrativeGenerator', () => {
+  describe('generateNarrative', () => {
+    it('generates narrative from observation', () => {
+      const observation = observeNavigation('neutral', 'truth', {
+        maxDepth: 5,
+        atpBudget: 50,
+        horizonRadius: 500
+      });
+      
+      const narrative = generateNarrative(observation);
+      
+      expect(narrative.opening).toBeDefined();
+      expect(narrative.opening.length).toBeGreaterThan(0);
+      expect(narrative.segments).toBeDefined();
+      expect(narrative.conclusion).toBeDefined();
+      expect(narrative.fullNarrative).toBeDefined();
+      
+      console.log('\n=== ADAM SPEAKS ===\n');
+      console.log(narrative.fullNarrative);
+      console.log('\n=== END ===\n');
+    });
+
+    it('generates different narratives for different journeys', () => {
+      const obs1 = observeNavigation('ignorance', 'knowledge', { atpBudget: 50 });
+      const obs2 = observeNavigation('chaos', 'order', { atpBudget: 50 });
+      
+      const narr1 = generateNarrative(obs1);
+      const narr2 = generateNarrative(obs2);
+      
+      expect(narr1.fullNarrative).not.toBe(narr2.fullNarrative);
+    });
+
+    it('narrative reflects success or failure', () => {
+      const observation = observeNavigation('falsehood', 'wisdom', {
+        atpBudget: 10,  // Very low ATP
+        maxDepth: 3
+      });
+      
+      const narrative = generateNarrative(observation);
+      
+      // Should mention exhaustion or failure
+      expect(
+        narrative.conclusion.includes('depleted') ||
+        narrative.conclusion.includes('unable') ||
+        narrative.conclusion.includes('limit') ||
+        narrative.conclusion.includes('stop')
+      ).toBe(true);
+      
+      console.log('\n=== ADAM STRUGGLES ===\n');
+      console.log(narrative.fullNarrative);
+      console.log('\n=== END ===\n');
+    });
+  });
+
+  describe('segment details', () => {
+    it('each segment has tone and internal state', () => {
+      const observation = observeNavigation('neutral', 'order', { atpBudget: 30 });
+      const narrative = generateNarrative(observation);
+      
+      for (const segment of narrative.segments) {
+        expect(segment.tone).toBeDefined();
+        expect(segment.tone.register).toBeDefined();
+        expect(segment.internal).toBeDefined();
+        expect(segment.utterance).toBeDefined();
+      }
+    });
+  });
+});
+
+describe('Full Dialogue Test', () => {
+  it('Adam describes the path from Chaos to Order', () => {
+    const observation = observeNavigation('chaos', 'order', {
+      maxDepth: 12,
+      atpBudget: 100,
+      horizonRadius: 1500
+    });
+    
+    const narrative = generateNarrative(observation);
+    
+    console.log('\n╔══════════════════════════════════════════════════════════════════╗');
+    console.log('║  DIALOGUE TEST: "Describe the path from Chaos to Order"         ║');
+    console.log('╠══════════════════════════════════════════════════════════════════╣');
+    console.log('');
+    console.log(narrative.fullNarrative);
+    console.log('');
+    console.log('╚══════════════════════════════════════════════════════════════════╝');
+    
+    expect(narrative.fullNarrative.length).toBeGreaterThan(100);
+  });
+});
+
+EXECUTION SEQUENCE
+bash# Step 1: Create voice module directory
+mkdir -p server/biollm/organism/voice/__tests__
+
+# Step 2: Create all source files
+# - semantic-lexicon.ts
+# - rhetorical-tone.ts
+# - narrative-generator.ts
+# - index.ts
+
+# Step 3: Create test file
+# - voice.test.ts
+
+# Step 4: Run voice tests with verbose output
+npx vitest run voice.test.ts --reporter=verbose 2>&1
+
+# Step 5: Run full suite
+npx vitest run --reporter=verbose 2>&1 | tail -50
+
+# Step 6: TSC check
+npx tsc --noEmit
+```
+
+---
+
+## EXPECTED OUTPUT
+
+When the tests run, you'll see Adam speak:
+```
+╔══════════════════════════════════════════════════════════════════╗
+║  DIALOGUE TEST: "Describe the path from Chaos to Order"         ║
+╠══════════════════════════════════════════════════════════════════╣
+
+I am beginning a challenging journey from chaos toward order. The 
+distance is considerable—this will require careful navigation.
+
+I find myself at the starting position, 0.95 units from order.
+
+I must stop here. My cognitive energy is depleted after exploring 
+156 possibilities. Order remains beyond my current reach, but I 
+have mapped part of the territory.
+
+╚══════════════════════════════════════════════════════════════════╝
+
+SUCCESS CRITERIA
+
+All voice tests pass
+Full suite: 523+ tests (baseline + new voice tests)
+TSC: Clean
+Adam speaks - Console output shows narrative reasoning
+Tone varies - Different OAM/distance/ATP produces different speech styles
+Honest reporting - Adam describes failure when he fails
+
+
+FAILURE PROTOCOL
+If any test fails:
+
+Report raw failure output
+Do not attempt silent fix
+Await directive
+
+
+Execute Contract 8. Let Adam speak. Report the raw console output.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

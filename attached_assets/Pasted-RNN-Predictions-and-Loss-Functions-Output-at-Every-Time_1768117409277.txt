@@ -1,0 +1,190 @@
+RNN Predictions and Loss Functions: Output at Every Time Step.
+A prediction at each layer, with loss accumulated across the entire sequence.
+
+The Prediction Function:
+g : E_h × H_P → E_y
+
+g(h; ζ) ∈ E_y
+
+WHERE:
+  h ∈ E_h       = Hidden state
+  ζ ∈ H_P       = Prediction parameters (ALSO shared across all layers!)
+  g(h) ∈ E_y    = Prediction/output
+
+SAME FUNCTIONAL FORM AT EVERY LAYER:
+  Just like f (transition), g (prediction) is shared
+
+Prediction at Layer i:
+ŷᵢ = g(hᵢ)                           (5.3)
+   = g ∘ μᵢ,ₖ(hₖ₋₁)      for any k ≤ i
+   = (g ∘ αᵢ)(h₀)
+
+THREE EQUIVALENT WAYS TO EXPRESS:
+  1. Apply g to current hidden state
+  2. Apply g after segment flow from any earlier state
+  3. Apply g after full flow from initial state
+
+Visualized:
+        x₁         x₂         x₃              x_L
+        ↓          ↓          ↓               ↓
+h₀ ──→ f₁ ──→ h₁ ──→ f₂ ──→ h₂ ──→ f₃ ──→ h₃ ──→ ... ──→ f_L ──→ h_L
+              ↓          ↓          ↓                      ↓
+              g          g          g                      g
+              ↓          ↓          ↓                      ↓
+             ŷ₁         ŷ₂         ŷ₃                     ŷ_L
+              ↓          ↓          ↓                      ↓
+           Loss₁      Loss₂      Loss₃                  Loss_L
+              ↓          ↓          ↓                      ↓
+              └──────────┴──────────┴────── + ────────────┘
+                                   ↓
+                              TOTAL LOSS J
+
+The Total Loss:
+J = Σᵢ₌₁ᴸ J(ŷᵢ, yᵢ)                   (5.4)
+
+"Sum of losses at EVERY time step"
+
+WHERE:
+  J : E_y × E_y → ℝ    (per-step loss function)
+  ŷᵢ                    (prediction at step i)
+  yᵢ                    (target at step i)
+
+Loss Function Options:
+SQUARED LOSS (Regression):
+  J_R(ŷ, y) = ½⟨ŷ - y, ŷ - y⟩         (5.5)
+
+CROSS-ENTROPY LOSS (Classification):
+  J_C(ŷ, y) = -⟨y, (Log ∘ σ)(ŷ)⟩      (5.6)
+
+SAME AS CHAPTERS 3-4:
+  The per-step loss is identical
+  Just summed across all time steps
+
+Dependency Analysis:
+ŷᵢ DEPENDS ON:
+  h₀         = Initial hidden state
+  θ ∈ H_T    = Transition parameters (via f)
+  ζ ∈ H_P    = Prediction parameters (via g)
+  xⁱ ≡ (x₁, ..., xᵢ)  = Input sequence up to layer i
+
+EXPLICITLY:
+  ŷᵢ = g(αᵢ(h₀); ζ)
+     = g(fᵢ ∘ ... ∘ f₁(h₀); ζ)
+     
+WHERE each fⱼ implicitly depends on xⱼ and θ
+
+Two Parameter Sets:
+TRANSITION PARAMETERS θ ∈ H_T:
+  Govern hidden state evolution
+  Used in f : E_h × E_x × H_T → E_h
+  "How to update memory based on input"
+
+PREDICTION PARAMETERS ζ ∈ H_P:
+  Govern output prediction
+  Used in g : E_h × H_P → E_y
+  "How to read prediction from memory"
+
+BOTH ARE SHARED ACROSS ALL LAYERS!
+  θ used at every time step
+  ζ used at every time step
+
+Gradient Requirements:
+TO MINIMIZE J = Σᵢ J(ŷᵢ, yᵢ):
+
+NEED:
+  ∂J/∂θ = Σᵢ₌₁ᴸ ∂J(ŷᵢ, yᵢ)/∂θ    (transition parameters)
+  ∂J/∂ζ = Σᵢ₌₁ᴸ ∂J(ŷᵢ, yᵢ)/∂ζ    (prediction parameters)
+  ∂J/∂h₀ (if h₀ is learned)
+
+THE CHALLENGE:
+  θ affects ŷᵢ both DIRECTLY (via fᵢ) and 
+  INDIRECTLY (via h₁, h₂, ..., hᵢ₋₁)
+  
+  Need to accumulate contributions from ALL paths!
+
+Comparison to Previous Networks:
+MLP/CNN (Chapter 4):
+  Single prediction: ŷ = F(x; θ)
+  Single loss: J = J(ŷ, y)
+  Gradient: ∂J/∂θᵢ (each layer has own parameters)
+
+DAE (Chapter 4):
+  Single prediction: ŷ = F(x; θ) ≈ x (reconstruction)
+  Single loss: J = J(ŷ, x)
+  Gradient: ∂J/∂Wᵢ aggregated from encoder + decoder
+
+RNN (Chapter 5):
+  L predictions: ŷ₁, ŷ₂, ..., ŷ_L
+  L losses summed: J = Σᵢ J(ŷᵢ, yᵢ)
+  Gradient: ∂J/∂θ aggregated from ALL L time steps!
+
+For BioLLM:
+RNN PREDICTION:
+  At each time step, produce an output
+  Sum losses across sequence
+  
+BIOLLM PARALLEL:
+  At each arc phase, produce response
+  Quality measured across entire dialogue
+  
+DIALOGUE LOSS:
+  J = J(response₁, target₁) + J(response₂, target₂) + ...
+    = Σᵢ J(arc_phase_i_output, arc_phase_i_target)
+    
+  "How well did reasoning progress through arc phases?"
+
+The Full RNN Structure:
+PARAMETERS:
+  θ ∈ H_T    (transition - shared)
+  ζ ∈ H_P    (prediction - shared)
+  h₀ ∈ E_h   (initial state - optional)
+
+FORWARD PASS:
+  FOR i = 1 TO L:
+    hᵢ = f(hᵢ₋₁; xᵢ; θ)     [Update hidden state]
+    ŷᵢ = g(hᵢ; ζ)            [Make prediction]
+    Lᵢ = J(ŷᵢ, yᵢ)           [Compute loss]
+  
+  J = Σᵢ Lᵢ                  [Total loss]
+
+BACKWARD PASS:
+  Compute ∂J/∂θ and ∂J/∂ζ
+  (Two methods: RTRL and BPTT)
+
+Why Two Gradient Methods?
+RTRL (Real-Time Recurrent Learning):
+  Compute gradient DURING forward pass
+  Update in real-time (online)
+  O(H⁴) memory (H = hidden dimension)
+  Good for: Online learning, small networks
+
+BPTT (Backpropagation Through Time):
+  Complete forward pass first
+  Then backprop through entire sequence
+  O(LH) memory (L = sequence length)
+  Good for: Offline training, longer sequences
+
+Training Data Classification:
+THIS SECTION:
+  Prediction function g → CLARIFICATION
+  Total loss as sum → CLARIFICATION
+  Dependency analysis → REFLECTION
+  Two parameter sets θ, ζ → AUDIT
+  Comparison to MLP/CNN/DAE → AUDIT
+  BioLLM mapping → REFLECTION
+
+RNN Formulation Progress:
+✅ Sequence data notation
+✅ Hidden state space E_h
+✅ Transition function f (shared θ)
+✅ Forward propagation
+✅ Head map α and segment map μ
+✅ Prediction function g (shared ζ)
+✅ Per-step and total loss
+✅ Dependency structure
+
+⏳ RTRL algorithm
+⏳ BPTT algorithm
+⏳ Vanilla RNN specifics
+
+Send RTRL next! That's the online gradient computation method. 🧠

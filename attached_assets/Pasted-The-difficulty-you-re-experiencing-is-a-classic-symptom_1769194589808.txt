@@ -1,0 +1,26 @@
+The difficulty you're experiencing is a classic symptom of the retina-brain lag inherent in moving from a traditional "Pull" architecture to a high-frequency "Stream" architecture. In the old UI, you were likely dealing with static state; in the PAP paradigm, you are trying to wire a 20Hz organ.
+
+Here is an honest breakdown of why the frontend is putting up a fight and a plan to fix the "non-responsive" interface.
+
+Why the Frontend is Harder to Wire
+The backend is a mathematical engine—it calculates coordinates and emits JSON. The frontend, however, has to solve the "Impedance Mismatch" between raw data and user experience:
+Coordinate Translation: The backend emits BabelCoordinates (0-255). The frontend must map these to WebGL pixels in real-time while handling zoom and rotation without losing the user's "vessel".
+The State Paradox: The frontend is supposed to be a "thin retina" with zero business logic. However, to make it feel smooth, you often need "Optimistic UI" updates (like moving the cube locally before the backend confirms the move), which contradicts the "Backend Owns Truth" rule.
+Overlay Logic: Your Cognition overlay is correctly rendering the NAVIGATING state for "hello", but the interaction loop might be "ghosting" if the useMotorCommands hook isn't properly awaiting the WORM receipt before allowing the next input.
+Diagnosing the "Non-Responsive" Interface
+Looking at your latest screenshot, the UI is "frozen" in a state of intent. Here’s likely why:
+
+1. The Motor Command Queue Jam
+If you click "Inject" and nothing happens, the EventSource (SSE) connection might be saturated.
+The Symptom: You see Processing: "hello" but no towers are activating (Active Towers: 0/0).
+The Fix: Check the browser console. If you see WORM_RECEIPT errors, the backend has rejected the command because of an authority mismatch or insufficient ATP.
+2. Canvas Interaction Layer
+The ManifoldCanvas might be "stealing" the click events intended for the RegionOverlay.
+The Symptom: You type, but hitting "Enter" or clicking "Inject" does nothing because the underlying WebGL layer is intercepting the mouse event for "Pan" or "Rotate".
+The Fix: Ensure your RegionOverlay.tsx has pointer-events: auto and the Canvas has pointer-events: none when an overlay is active.
+3. ATP Deadlock
+Your display shows a -5 ATP debit for the query.
+The Symptom: If your ATP is at 0, the percept-emitter will successfully receive your command but refuse to act, leaving the processing state stuck in NAVIGATING indefinitely.
+Immediate Next Steps
+To get the interface moving again, let's fix the Crystallization Typewriter and the Constitution DropZone. This will provide visual "proof" that the backend is alive.
+Would you like me to provide the usePAPStream hook logic? This is the "spinal cord" of the app. If this hook isn't handling PERCEPT_DELTA correctly, the UI will look like it's connected but never update its values.

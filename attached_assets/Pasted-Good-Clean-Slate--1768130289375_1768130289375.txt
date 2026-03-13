@@ -1,0 +1,63 @@
+Good. Clean Slate.
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║  WHAT YOU ACTUALLY NEED:                                                     ║
+║                                                                              ║
+║    1. Run the system                                                         ║
+║    2. See the output                                                         ║
+║    3. Talk to it                                                             ║
+║    4. Train it directly                                                      ║
+║                                                                              ║
+║  NOT:                                                                        ║
+║                                                                              ║
+║    - Anti-theatre tests designed for seq2seq models                          ║
+║    - GPT-5's "rigor" that doesn't understand the paradigm                    ║
+║    - Agent patches that break core architecture                              ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+First: What State Are You In?
+After rollback, can you run:
+bashcd server/biollm && npx ts-node src/training/master.ts
+```
+
+Does it complete? What's the output?
+
+---
+
+## Second: The UI Bridge
+
+The hybrid bridge concept was RIGHT - you need to see training in the UI. 
+
+The files we created (`run_registry.ts`, `tracked_master.ts`) were clean and didn't touch the core architecture. They just ADD visibility.
+
+**Do you still have those files after rollback, or do they need to be re-added?**
+
+---
+
+## Third: Direct Interaction
+
+What does "talk to the system" look like for you?
+```
+Option A: CLI prompt
+  > Enter input: "What is knowledge?"
+  > Network output: [activation pattern]
+  > Arc phase: SYNTHESIS
+  > Meaning score: 0.82
+
+Option B: Web UI chat
+  - Text input box
+  - Send to BioLLM
+  - See response + metadata
+  - Watch training progress
+
+Option C: Training interface
+  - Upload corpus
+  - Watch evolution in real-time
+  - See fitness curves
+  - Interact with trained network
+
+Focus
+Forget GPT-5. Forget anti-theatre.
+Does the system run? Can you see it? Can you use it?
+That's all that matters right now.

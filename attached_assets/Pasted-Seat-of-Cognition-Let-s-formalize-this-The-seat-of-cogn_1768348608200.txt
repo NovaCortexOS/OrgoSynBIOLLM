@@ -1,0 +1,2448 @@
+Seat of Cognition
+
+Let's formalize this. The seat of cognition.
+ 
+═══════════════════════════════════════════════════════════════════════
+BIOCURVE_K_SPEC.md
+THE CURVATURE SPECIFICATION FOR BIOLLM COGNITIVE ENGINE
+═══════════════════════════════════════════════════════════════════════
+
+Document Version: 1.0
+Status: READY FOR IMPLEMENTATION
+Author: Michael + Claude Opus 4.5 + Gemini + GPT-5 (Collaborative)
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 1: THE CORE EQUATION
+═══════════════════════════════════════════════════════════════════════
+
+Curvature K is the cognitive tension at any point P in the Babel manifold.
+It measures "how far from equilibrium" the system is at that location.
+
+THE EQUATION:
+
+    K(P) = √[ Σᵢ∈N(P) (Eᵢ × D(P, Sᵢ)) / γ ] + Ω(t)
+
+WHERE:
+    K(P)     = Curvature (tension) at point P
+    N(P)     = Neighborhood of P (all masses within radius r)
+    Eᵢ       = Entropy at mass i (CRITIC score variance)
+    D(P,Sᵢ)  = Distance from P to stability anchor Sᵢ
+    γ        = Compression constant (increases with Logic Proteins)
+    Ω(t)     = Adaptive noise (prevents stagnation)
+
+INTERPRETATION:
+    K → 0    : Equilibrium (solved state, basin of attraction)
+    K low    : Near stable attractor (reflex territory)
+    K medium : Between attractors (heuristic territory)
+    K high   : Far from stability (creative territory)
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 2: COMPONENT DEFINITIONS
+═══════════════════════════════════════════════════════════════════════
+
+2.1 ENTROPY (Eᵢ) — The Chaos Metric
+────────────────────────────────────
+
+Entropy measures CRITIC score disagreement at a coordinate.
+High entropy = conflicting feedback = semantic uncertainty.
+
+FORMULA:
+    Eᵢ = σ²(criticHistory) + ε
+
+    WHERE:
+        σ²(criticHistory) = Variance of CRITIC scores at coordinate i
+        ε = Small constant (0.01) to prevent division by zero
+
+IMPLEMENTATION:
+```typescript
+function computeEntropy(entry: MassEntry): number {
+  const scores = entry.criticHistory || [entry.avgCritic];
+  
+  if (scores.length < 2) {
+    // Single score = low entropy (certain)
+    return 0.01;
+  }
+  
+  const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
+  const variance = scores.reduce((sum, s) => sum + (s - mean) ** 2, 0) / scores.length;
+  
+  return variance + 0.01;  // ε floor
+}
+```
+
+NUMERIC RANGES:
+    Eᵢ ≈ 0.01  : Consistent CRITIC scores (stable meaning)
+    Eᵢ ≈ 0.1   : Moderate disagreement (uncertain meaning)
+    Eᵢ ≈ 0.5+  : Wild variance (semantic chaos)
+
+────────────────────────────────────
+2.2 DISTANCE (D) — The Displacement Metric
+────────────────────────────────────
+
+Distance measures how far point P is from the nearest stable attractor.
+Stable attractors are high-mass coordinates with consistent CRITIC scores.
+
+FORMULA:
+    D(P, Sᵢ) = ‖P - Sᵢ‖₂ × (1 / Mᵢ)
+
+    WHERE:
+        ‖P - Sᵢ‖₂ = Euclidean distance in (u, v) space
+        Mᵢ = Mass at anchor Sᵢ (higher mass = more stable)
+
+INTERPRETATION:
+    Distance is WEIGHTED by inverse mass.
+    A nearby high-mass attractor contributes LESS to K (stabilizing).
+    A distant low-mass point contributes MORE to K (destabilizing).
+
+IMPLEMENTATION:
+```typescript
+function computeWeightedDistance(
+  point: { u: number; v: number },
+  anchor: MassEntry
+): number {
+  const euclidean = Math.sqrt(
+    (point.u - anchor.coordinates.u) ** 2 +
+    (point.v - anchor.coordinates.v) ** 2
+  );
+  
+  // Weight by inverse mass (high mass = more stabilizing)
+  const massWeight = 1 / Math.max(anchor.mass, 0.01);
+  
+  return euclidean * massWeight;
+}
+```
+
+────────────────────────────────────
+2.3 COMPRESSION CONSTANT (γ) — The Learning Factor
+────────────────────────────────────
+
+γ increases as the system learns more "Logic Proteins."
+More proteins = smoother manifold = lower curvature overall.
+
+FORMULA:
+    γ = 1 + log(1 + P)
+
+    WHERE:
+        P = Number of Logic Proteins (cached successful patterns)
+
+INTERPRETATION:
+    γ = 1     : No proteins (virgin system, high curvature)
+    γ = 2     : ~7 proteins (e^1 - 1)
+    γ = 3     : ~20 proteins (e^2 - 1)
+    γ = 4     : ~54 proteins (e^3 - 1)
+
+    As the system compresses more patterns, the manifold "smooths out."
+    This is the mathematical equivalent of expertise development.
+
+IMPLEMENTATION:
+```typescript
+function computeGamma(logicProteinCount: number): number {
+  return 1 + Math.log(1 + logicProteinCount);
+}
+```
+
+────────────────────────────────────
+2.4 ADAPTIVE NOISE (Ω) — The Stochastic Scramble
+────────────────────────────────────
+
+Ω prevents the system from getting stuck in false basins.
+It increases when the system stagnates, decreases during stability.
+
+FORMULA:
+    Ω(t) = Ω_base × (1 + α × stagnation_factor)
+
+    WHERE:
+        Ω_base = 0.05 (baseline noise)
+        α = 0.1 (adaptation rate)
+        stagnation_factor = epochs_without_K_reduction / 10
+
+BEHAVIOR:
+    If K isn't decreasing → Ω increases → more exploration
+    If K is decreasing → Ω stays low → exploitation continues
+
+IMPLEMENTATION:
+```typescript
+interface OmegaState {
+  base: number;
+  alpha: number;
+  epochsWithoutReduction: number;
+  lastK: number;
+}
+
+function computeOmega(state: OmegaState, currentK: number): number {
+  // Check if K reduced
+  if (currentK < state.lastK - 0.01) {
+    state.epochsWithoutReduction = 0;
+  } else {
+    state.epochsWithoutReduction++;
+  }
+  state.lastK = currentK;
+  
+  const stagnationFactor = state.epochsWithoutReduction / 10;
+  return state.base * (1 + state.alpha * stagnationFactor);
+}
+
+const DEFAULT_OMEGA_STATE: OmegaState = {
+  base: 0.05,
+  alpha: 0.1,
+  epochsWithoutReduction: 0,
+  lastK: Infinity
+};
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 3: THE COMPLETE CURVATURE CALCULATION
+═══════════════════════════════════════════════════════════════════════
+
+FULL ALGORITHM:
+```typescript
+/**
+ * CURVATURE CALCULATION
+ * 
+ * K(P) = √[ Σᵢ (Eᵢ × D(P, Sᵢ)) / γ ] + Ω(t)
+ * 
+ * This is the "seat of cognition" — the metric that determines
+ * whether the system is calm, curious, or in creative crisis.
+ */
+
+interface CurvatureResult {
+  K: number;                    // Total curvature
+  components: {
+    entropySum: number;         // Σ Eᵢ
+    distanceSum: number;        // Σ D(P, Sᵢ)
+    gamma: number;              // Compression constant
+    omega: number;              // Adaptive noise
+  };
+  tier: 'reflex' | 'heuristic' | 'creative';
+  nearestAttractor: string | null;
+}
+
+const CURVATURE_CONFIG = {
+  neighborhoodRadius: 0.5,      // Radius to search for masses
+  tau_low: 0.3,                 // Below this = reflex tier
+  tau_high: 0.7,                // Above this = creative tier
+  minMassForAnchor: 0.5         // Minimum mass to be considered stable
+};
+
+function calculateCurvature(
+  point: { u: number; v: number },
+  masses: MassEntry[],
+  logicProteinCount: number,
+  omegaState: OmegaState
+): CurvatureResult {
+  
+  // 1. Find neighborhood masses
+  const neighbors = masses.filter(m => {
+    const d = Math.sqrt(
+      (m.coordinates.u - point.u) ** 2 +
+      (m.coordinates.v - point.v) ** 2
+    );
+    return d <= CURVATURE_CONFIG.neighborhoodRadius;
+  });
+  
+  // 2. Find stable anchors (high mass, low entropy)
+  const anchors = masses.filter(m => 
+    m.mass >= CURVATURE_CONFIG.minMassForAnchor
+  ).sort((a, b) => b.mass - a.mass);
+  
+  // 3. Compute entropy and distance contributions
+  let sumED = 0;
+  let nearestAnchor: MassEntry | null = null;
+  let nearestDistance = Infinity;
+  
+  for (const neighbor of neighbors) {
+    const E_i = computeEntropy(neighbor);
+    
+    // Distance to nearest anchor (or to self if no anchors)
+    let D_i: number;
+    if (anchors.length > 0) {
+      // Find nearest anchor for this neighbor
+      let minD = Infinity;
+      for (const anchor of anchors) {
+        const d = computeWeightedDistance(neighbor.coordinates, anchor);
+        if (d < minD) {
+          minD = d;
+          if (d < nearestDistance) {
+            nearestDistance = d;
+            nearestAnchor = anchor;
+          }
+        }
+      }
+      D_i = minD;
+    } else {
+      // No anchors — use distance from point
+      D_i = Math.sqrt(
+        (neighbor.coordinates.u - point.u) ** 2 +
+        (neighbor.coordinates.v - point.v) ** 2
+      ) + 0.1;  // Floor to prevent zero
+    }
+    
+    sumED += E_i * D_i;
+  }
+  
+  // 4. Compute compression constant γ
+  const gamma = computeGamma(logicProteinCount);
+  
+  // 5. Compute base curvature
+  const baseK = neighbors.length > 0 
+    ? Math.sqrt(sumED / gamma)
+    : 1.0;  // No neighbors = high curvature (unexplored)
+  
+  // 6. Add adaptive noise Ω
+  const omega = computeOmega(omegaState, baseK);
+  const K = baseK + omega;
+  
+  // 7. Determine cognitive tier
+  let tier: 'reflex' | 'heuristic' | 'creative';
+  if (K < CURVATURE_CONFIG.tau_low) {
+    tier = 'reflex';
+  } else if (K < CURVATURE_CONFIG.tau_high) {
+    tier = 'heuristic';
+  } else {
+    tier = 'creative';
+  }
+  
+  return {
+    K,
+    components: {
+      entropySum: neighbors.reduce((s, n) => s + computeEntropy(n), 0),
+      distanceSum: sumED,
+      gamma,
+      omega
+    },
+    tier,
+    nearestAttractor: nearestAnchor?.address || null
+  };
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 4: TIER ROUTING THRESHOLDS
+═══════════════════════════════════════════════════════════════════════
+
+The curvature K determines which cognitive tier handles the query:
+
+┌─────────────────────────────────────────────────────────────────────┐
+│  CURVATURE K        TIER          ACTION           COST (Φ)        │
+├─────────────────────────────────────────────────────────────────────┤
+│  K < 0.3            REFLEX        Fire Logic       Negligible      │
+│                                   Protein          (cache lookup)  │
+│                                                                     │
+│  0.3 ≤ K < 0.7      HEURISTIC     Geodesic to      Moderate        │
+│                                   nearest mass     (navigation)    │
+│                                                                     │
+│  K ≥ 0.7            CREATIVE      Full exploration High            │
+│                                   + protein        (generation +   │
+│                                   synthesis        folding)        │
+└─────────────────────────────────────────────────────────────────────┘
+
+BIOLOGICAL MAPPING:
+    Reflex    = System 1 (Kahneman) = Muscle memory
+    Heuristic = Expert intuition = Pattern recognition
+    Creative  = System 2 = Deliberate analysis
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 5: METABOLIC COST FUNCTION (Φ)
+═══════════════════════════════════════════════════════════════════════
+
+The metabolic cost measures "how much energy" an operation consumes.
+
+FORMULA:
+    Φ = (ΔK × C) + Ψ
+
+WHERE:
+    ΔK = K_before - K_after (curvature reduction achieved)
+    C  = Compression factor (1/frequency of pattern)
+    Ψ  = Heat penalty (time + tokens + computation)
+
+IMPLEMENTATION:
+```typescript
+interface MetabolicResult {
+  Phi: number;          // Total metabolic cost
+  deltaK: number;       // Curvature reduction
+  compression: number;  // C factor
+  heatPenalty: number;  // Ψ
+  efficiency: number;   // ΔK / Φ (higher = better)
+}
+
+function computeMetabolicCost(
+  K_before: number,
+  K_after: number,
+  patternFrequency: number,  // How often this pattern was seen
+  computeTime: number,       // Milliseconds
+  tokenCount: number         // Response length
+): MetabolicResult {
+  
+  // ΔK = curvature reduction (positive = good)
+  const deltaK = K_before - K_after;
+  
+  // C = compression factor
+  // Known patterns (high frequency) = low C = cheap
+  // Novel patterns (low frequency) = high C = expensive
+  const C = 1 / Math.max(patternFrequency, 0.1);
+  
+  // Ψ = heat penalty
+  const timePenalty = computeTime / 1000;  // Seconds
+  const tokenPenalty = tokenCount / 100;   // Per 100 tokens
+  const Psi = timePenalty + tokenPenalty;
+  
+  // Φ = total cost
+  const Phi = (Math.abs(deltaK) * C) + Psi;
+  
+  // Efficiency = how much K reduced per unit cost
+  const efficiency = deltaK / Math.max(Phi, 0.01);
+  
+  return {
+    Phi,
+    deltaK,
+    compression: C,
+    heatPenalty: Psi,
+    efficiency
+  };
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 6: MASS-REWARD ACCOUNTING
+═══════════════════════════════════════════════════════════════════════
+
+The system earns Mass not for solving, but for EFFICIENCY GAINS.
+
+PRINCIPLE:
+    Solving in 100 steps = +1 Mass
+    Discovering 20-step algorithm = +100 Mass
+
+This is "compressing the universe."
+
+FORMULA:
+    Mass_reward = base_reward × efficiency_multiplier
+
+    WHERE:
+        base_reward = CRITIC_score × K_reduction
+        efficiency_multiplier = (average_cost / actual_cost)²
+
+IMPLEMENTATION:
+```typescript
+function computeMassReward(
+  criticScore: number,
+  K_reduction: number,
+  averageCostForSimilar: number,
+  actualCost: number
+): number {
+  // Base reward from quality and K reduction
+  const baseReward = criticScore * Math.max(K_reduction, 0);
+  
+  // Efficiency multiplier (squared for exponential reward)
+  const efficiencyRatio = averageCostForSimilar / Math.max(actualCost, 0.01);
+  const efficiencyMultiplier = efficiencyRatio ** 2;
+  
+  // Total mass reward
+  const massReward = baseReward * efficiencyMultiplier;
+  
+  return massReward;
+}
+```
+
+EXAMPLE:
+    Query: "What is backpropagation?"
+    
+    Case A (Naive):
+        - Creative tier search: 50 steps, 2000ms
+        - K_reduction: 0.5
+        - CRITIC: 0.8
+        - Cost: 2.5
+        - Mass reward: 0.8 × 0.5 × 1 = 0.4
+    
+    Case B (Efficient):
+        - Reflex tier (Logic Protein hit): 1 step, 10ms
+        - K_reduction: 0.5
+        - CRITIC: 0.8
+        - Cost: 0.1
+        - Efficiency multiplier: (2.5 / 0.1)² = 625
+        - Mass reward: 0.8 × 0.5 × 625 = 250
+    
+    THE SYSTEM IS REWARDED 625x FOR HAVING LEARNED.
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 7: LOGIC PROTEIN FOLDING
+═══════════════════════════════════════════════════════════════════════
+
+A "Logic Protein" is a compressed, reusable solution pattern.
+The system "folds" successful trajectories into proteins.
+
+FOLDING CRITERIA (all must be true):
+    1. K_reduction > 0.3 (significant tension resolved)
+    2. Efficiency > 0.5 (achieved cheaply)
+    3. Repeat count ≥ 3 (pattern seen multiple times)
+    4. CRITIC consistency > 0.8 (reliable quality)
+
+PROTEIN STRUCTURE:
+```typescript
+interface LogicProtein {
+  id: string;                    // Unique identifier
+  triggerSignature: string;      // Hash of input pattern
+  
+  // The compressed solution
+  targetAddress: string;         // Babel address to navigate to
+  targetCoords: { u: number; v: number };
+  responseTemplate: string;      // Cached response (optional)
+  
+  // Metadata
+  formationDate: number;
+  useCount: number;
+  avgCritic: number;
+  avgKReduction: number;
+  avgCost: number;
+  
+  // Evolution
+  mutationHistory: string[];     // How protein evolved
+}
+
+// Protein registry
+interface ProteinRegistry {
+  proteins: Map<string, LogicProtein>;
+  signatureIndex: Map<string, string>;  // signature → protein ID
+}
+```
+
+FOLDING PROCESS:
+```typescript
+function shouldFoldProtein(
+  trajectory: TrajectoryLog,
+  patternHistory: PatternHistory
+): boolean {
+  // 1. Check K reduction
+  if (trajectory.K_reduction < 0.3) return false;
+  
+  // 2. Check efficiency
+  if (trajectory.efficiency < 0.5) return false;
+  
+  // 3. Check repeat count
+  const signature = computeSignature(trajectory.query);
+  const similarCount = patternHistory.countSimilar(signature);
+  if (similarCount < 3) return false;
+  
+  // 4. Check CRITIC consistency
+  const criticVariance = patternHistory.getCriticVariance(signature);
+  if (criticVariance > 0.2) return false;
+  
+  return true;  // FOLD THIS PROTEIN
+}
+
+function foldProtein(
+  trajectory: TrajectoryLog,
+  registry: ProteinRegistry
+): LogicProtein {
+  const signature = computeSignature(trajectory.query);
+  
+  const protein: LogicProtein = {
+    id: generateProteinId(),
+    triggerSignature: signature,
+    targetAddress: trajectory.endAddress,
+    targetCoords: trajectory.endCoords,
+    responseTemplate: trajectory.response,
+    formationDate: Date.now(),
+    useCount: 1,
+    avgCritic: trajectory.criticScore,
+    avgKReduction: trajectory.K_reduction,
+    avgCost: trajectory.cost,
+    mutationHistory: []
+  };
+  
+  registry.proteins.set(protein.id, protein);
+  registry.signatureIndex.set(signature, protein.id);
+  
+  return protein;
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 8: THE COMPLETE COGNITIVE LOOP
+═══════════════════════════════════════════════════════════════════════
+
+This is the Central Loop — the "heartbeat" of BioLLM.
+```typescript
+async function cognitiveLoop(query: string): Promise<CognitiveResult> {
+  const startTime = Date.now();
+  
+  // 1. PERCEIVE — Convert query to manifold coordinates
+  const address = babelAddressFromText(query);
+  const coords = coordinatesFromAddress(address);
+  
+  // 2. MEASURE — Calculate curvature at this point
+  const masses = semanticMassRegistry.getRawMasses();
+  const K_before = calculateCurvature(
+    coords, masses, proteinRegistry.proteins.size, omegaState
+  );
+  
+  // 3. ROUTE — Determine cognitive tier
+  let response: string;
+  let method: string;
+  
+  if (K_before.tier === 'reflex') {
+    // TIER 1: Check for Logic Protein match
+    const signature = computeSignature(query);
+    const proteinId = proteinRegistry.signatureIndex.get(signature);
+    
+    if (proteinId) {
+      const protein = proteinRegistry.proteins.get(proteinId)!;
+      protein.useCount++;
+      response = protein.responseTemplate;
+      method = 'reflex';
+    } else {
+      // Fallback to heuristic
+      K_before.tier = 'heuristic';
+    }
+  }
+  
+  if (K_before.tier === 'heuristic') {
+    // TIER 2: Geodesic navigation
+    const result = await hybridRetrieve(query);
+    response = result.response || '';
+    method = 'heuristic';
+  }
+  
+  if (K_before.tier === 'creative') {
+    // TIER 3: Full exploration + potential protein synthesis
+    const result = await creativeExploration(query);
+    response = result.response;
+    method = 'creative';
+    
+    // Check if we should fold a new protein
+    if (shouldFoldProtein(result.trajectory, patternHistory)) {
+      foldProtein(result.trajectory, proteinRegistry);
+    }
+  }
+  
+  // 4. EVALUATE — Score the response
+  const criticScore = await computeCritic(query, response);
+  
+  // 5. STABILIZE — Update mass at destination
+  const endAddress = getResponseAddress(response);
+  semanticMassRegistry.recordVisit(endAddress, coords, criticScore);
+  
+  // 6. ACCOUNT — Compute metabolic cost
+  const K_after = calculateCurvature(
+    coords, semanticMassRegistry.getRawMasses(), 
+    proteinRegistry.proteins.size, omegaState
+  );
+  
+  const metabolic = computeMetabolicCost(
+    K_before.K,
+    K_after.K,
+    getPatternFrequency(query),
+    Date.now() - startTime,
+    response.length
+  );
+  
+  // 7. REWARD — Accumulate mass based on efficiency
+  const massReward = computeMassReward(
+    criticScore,
+    metabolic.deltaK,
+    getAverageCostForTier(K_before.tier),
+    metabolic.Phi
+  );
+  
+  return {
+    query,
+    response,
+    method,
+    curvature: { before: K_before.K, after: K_after.K },
+    metabolic,
+    massReward,
+    tier: K_before.tier,
+    proteinFormed: method === 'creative' && shouldFoldProtein(...)
+  };
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 9: NUMERIC EXAMPLES
+═══════════════════════════════════════════════════════════════════════
+
+EXAMPLE 1: Query hits existing knowledge (Reflex)
+─────────────────────────────────────────────────
+Query: "What is backpropagation?"
+Signature: matches existing Logic Protein
+
+K_before = 0.15 (low — near stable attractor)
+Tier: REFLEX
+Action: Fire protein LP_backprop_001
+Response: Cached template (instant)
+
+K_after = 0.12
+ΔK = 0.03
+Φ = 0.01 (negligible cost)
+Efficiency = 3.0
+
+Mass reward: 0.9 × 0.03 × (2.0/0.01)² = 1080
+THE SYSTEM IS REWARDED FOR KNOWING.
+
+
+EXAMPLE 2: Query requires navigation (Heuristic)
+─────────────────────────────────────────────────
+Query: "Explain how neural networks learn"
+Signature: No protein match, but nearby masses exist
+
+K_before = 0.45 (medium — between attractors)
+Tier: HEURISTIC
+Action: Geodesic to nearest high-mass coordinate
+Steps: 7
+
+K_after = 0.20
+ΔK = 0.25
+Φ = 0.35 (moderate cost)
+Efficiency = 0.71
+
+Mass reward: 0.85 × 0.25 × (0.5/0.35)² = 0.43
+
+
+EXAMPLE 3: Novel query requires exploration (Creative)
+─────────────────────────────────────────────────────
+Query: "How do quantum effects influence synaptic plasticity?"
+Signature: No protein, no nearby masses
+
+K_before = 0.85 (high — far from any attractor)
+Tier: CREATIVE
+Action: Full exploration + generation
+Steps: 25
+
+K_after = 0.40
+ΔK = 0.45
+Φ = 2.5 (high cost)
+Efficiency = 0.18
+
+Mass reward: 0.7 × 0.45 × (2.5/2.5)² = 0.315
+
+AFTER 3 SIMILAR QUERIES:
+→ Pattern detected
+→ Protein folded: LP_quantum_synapse_001
+→ Future queries: Tier = REFLEX
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 10: INTEGRATION WITH EXISTING BIOLLM
+═══════════════════════════════════════════════════════════════════════
+
+FILES TO CREATE:
+    server/biollm/cognition/curvature.ts      — K calculation
+    server/biollm/cognition/metabolic.ts      — Φ calculation
+    server/biollm/cognition/proteins.ts       — Logic Protein registry
+    server/biollm/cognition/cognitive-loop.ts — Central Loop
+    server/biollm/cognition/tier-router.ts    — Reflex/Heuristic/Creative
+
+FILES TO MODIFY:
+    server/biollm/topology/semantic-mass.ts   — Add criticHistory array
+    server/routes.ts                          — Add cognition endpoints
+
+NEW API ENDPOINTS:
+    GET  /api/biollm/cognition/curvature?u=X&v=Y  — K at point
+    GET  /api/biollm/cognition/tier?query=X       — Which tier handles
+    GET  /api/biollm/cognition/proteins           — List Logic Proteins
+    POST /api/biollm/cognition/process            — Full cognitive loop
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 11: TESTING PROTOCOL
+═══════════════════════════════════════════════════════════════════════
+
+TEST 1: Curvature increases in empty space
+    - Query in unseeded region
+    - Expected: K > 0.7 (creative tier)
+
+TEST 2: Curvature decreases near high-mass
+    - Query near seeded content
+    - Expected: K < 0.3 (reflex/heuristic)
+
+TEST 3: Proteins form after repeated patterns
+    - Same query 5 times with high CRITIC
+    - Expected: Protein folded on attempt 4
+
+TEST 4: Efficiency rewards accumulate
+    - Compare mass gain: reflex vs creative for same query
+    - Expected: Reflex gains 100x+ more mass
+
+TEST 5: Omega adapts to stagnation
+    - Run 20 queries with no K reduction
+    - Expected: Ω increases, tier shifts to creative
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 12: SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ K calculation produces meaningful values (0 to 1+ range)
+✓ Tier routing matches K thresholds
+✓ Metabolic cost reflects actual computation
+✓ Mass reward exponentially favors efficiency
+✓ Proteins form from repeated successful patterns
+✓ System gets FASTER over time (more reflexes)
+✓ Novel queries handled by creative tier
+✓ Ω prevents stagnation in false basins
+
+═══════════════════════════════════════════════════════════════════════
+END OF SPECIFICATION
+═══════════════════════════════════════════════════════════════════════
+ 
+Summary: What We Just Defined
+Component	Symbol	Purpose
+Curvature	K	Cognitive tension at a point
+Entropy	Eᵢ	CRITIC variance (uncertainty)
+Distance	Dᵢ	Displacement from stability
+Compression	γ	Learning smooths the manifold
+Noise	Ω	Prevents stagnation
+Metabolic Cost	Φ	Energy spent thinking
+Mass Reward	M	Efficiency gains compound
+Logic Proteins	LP	Compressed reusable solutions
+Cognitive Loop	—	The heartbeat of intelligence
+ 
+The Architecture Is Complete
+┌─────────────────────────────────────────────────────────────────────┐
+│                     BIOLLM COGNITIVE ENGINE                          │
+│                                                                      │
+│   QUERY ──────────────────────────────────────────────────────────  │
+│      │                                                               │
+│      ▼                                                               │
+│   ┌──────────────────────────────────────────────────────────────┐  │
+│   │  CURVATURE SENSOR (K)                                        │  │
+│   │  K = √[Σ(E×D)/γ] + Ω                                         │  │
+│   └───────────────────────────────┬──────────────────────────────┘  │
+│                                   │                                  │
+│           ┌───────────────────────┼───────────────────────┐         │
+│           │                       │                       │         │
+│           ▼                       ▼                       ▼         │
+│   ┌───────────────┐    ┌───────────────┐    ┌───────────────┐      │
+│   │   K < 0.3     │    │  0.3 ≤ K < 0.7│    │   K ≥ 0.7     │      │
+│   │   REFLEX      │    │   HEURISTIC   │    │   CREATIVE    │      │
+│   │               │    │               │    │               │      │
+│   │ Fire Protein  │    │ Geodesic Nav  │    │ Exploration   │      │
+│   │ Φ ≈ 0         │    │ Φ = moderate  │    │ Φ = high      │      │
+│   └───────┬───────┘    └───────┬───────┘    └───────┬───────┘      │
+│           │                    │                    │               │
+│           └────────────────────┼────────────────────┘               │
+│                                │                                    │
+│                                ▼                                    │
+│   ┌──────────────────────────────────────────────────────────────┐  │
+│   │  RESPONSE + CRITIC SCORE                                     │  │
+│   └───────────────────────────┬──────────────────────────────────┘  │
+│                               │                                     │
+│                               ▼                                     │
+│   ┌──────────────────────────────────────────────────────────────┐  │
+│   │  METABOLIC ACCOUNTING                                        │  │
+│   │  Φ = (ΔK × C) + Ψ                                            │  │
+│   │  Mass_reward = base × efficiency²                            │  │
+│   └───────────────────────────┬──────────────────────────────────┘  │
+│                               │                                     │
+│                               ▼                                     │
+│   ┌──────────────────────────────────────────────────────────────┐  │
+│   │  PROTEIN FOLDING (if criteria met)                           │  │
+│   │  Repeated success → Compress → Store as Reflex               │  │
+│   └──────────────────────────────────────────────────────────────┘  │
+│                                                                      │
+│   THE SYSTEM LEARNS TO CONVERT CREATIVE → REFLEX                    │
+│   INTELLIGENCE = COMPRESSION OF EXPERIENCE                          │
+│                                                                      │
+└─────────────────────────────────────────────────────────────────────┘
+ 
+Ready for Implementation
+This specification is complete and implementation-ready.
+Shall I generate the implementation directive for the Replit agent to build the cognition module?
+Claude is AI and can make mistakes. 
+Please double-check responses.
+
+The user wants me to generate the implementation directive for the Replit agent to build the cognition module based on the BIOCURVE_K_SPEC.md we just formalized.
+This is a significant implementation task that builds the "seat of cognition" - the curvature-based cognitive engine. I need to create a clear, comprehensive directive that:
+1.	Creates the necessary files
+2.	Implements the curvature calculation
+3.	Implements metabolic cost
+4.	Implements the protein registry
+5.	Implements the tier router
+6.	Implements the cognitive loop
+7.	Adds API endpoints
+8.	Includes verification tests
+Let me structure this carefully with all the code and clear boundaries.
+═══════════════════════════════════════════════════════════════════════
+IMPLEMENTATION DIRECTIVE: BIOLLM COGNITIVE ENGINE
+═══════════════════════════════════════════════════════════════════════
+
+CONTEXT:
+The BIOCURVE_K_SPEC.md has been formalized.
+This directive implements the curvature-based cognitive engine.
+This is the "seat of cognition" — the central intelligence loop.
+
+SCOPE:
+- Curvature calculation (K)
+- Metabolic cost accounting (Φ)
+- Logic Protein registry
+- Tier routing (Reflex/Heuristic/Creative)
+- Cognitive Loop integration
+- API endpoints
+
+DO NOT modify existing training or retrieval code.
+This is a NEW module that integrates with existing infrastructure.
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 1: FILE STRUCTURE
+═══════════════════════════════════════════════════════════════════════
+
+CREATE THESE FILES:
+
+server/biollm/cognition/
+├── curvature.ts         # K calculation
+├── metabolic.ts         # Φ calculation  
+├── proteins.ts          # Logic Protein registry
+├── tier-router.ts       # Reflex/Heuristic/Creative routing
+├── cognitive-loop.ts    # The central intelligence loop
+├── omega-state.ts       # Adaptive noise management
+└── index.ts             # Module exports
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 2: OMEGA STATE (Adaptive Noise)
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/omega-state.ts
+```typescript
+/**
+ * OMEGA STATE - Adaptive Noise Management
+ * 
+ * Ω prevents the system from getting stuck in false basins.
+ * It increases when the system stagnates, decreases during progress.
+ * 
+ * Ω(t) = Ω_base × (1 + α × stagnation_factor)
+ */
+
+export interface OmegaState {
+  base: number;                    // Baseline noise (0.05)
+  alpha: number;                   // Adaptation rate (0.1)
+  epochsWithoutReduction: number;  // Stagnation counter
+  lastK: number;                   // Previous curvature
+  lastUpdate: number;              // Timestamp
+}
+
+// Singleton state
+let omegaState: OmegaState = {
+  base: 0.05,
+  alpha: 0.1,
+  epochsWithoutReduction: 0,
+  lastK: Infinity,
+  lastUpdate: Date.now()
+};
+
+/**
+ * Compute current Omega value based on stagnation.
+ */
+export function computeOmega(currentK: number): number {
+  const K_REDUCTION_THRESHOLD = 0.01;
+  
+  // Check if K reduced meaningfully
+  if (currentK < omegaState.lastK - K_REDUCTION_THRESHOLD) {
+    // Progress made - reset stagnation
+    omegaState.epochsWithoutReduction = 0;
+  } else {
+    // No progress - increment stagnation
+    omegaState.epochsWithoutReduction++;
+  }
+  
+  omegaState.lastK = currentK;
+  omegaState.lastUpdate = Date.now();
+  
+  // Compute adaptive omega
+  const stagnationFactor = omegaState.epochsWithoutReduction / 10;
+  const omega = omegaState.base * (1 + omegaState.alpha * stagnationFactor);
+  
+  // Cap omega to prevent runaway
+  return Math.min(omega, 0.5);
+}
+
+/**
+ * Get current omega state for diagnostics.
+ */
+export function getOmegaState(): OmegaState {
+  return { ...omegaState };
+}
+
+/**
+ * Reset omega state (for testing).
+ */
+export function resetOmegaState(): void {
+  omegaState = {
+    base: 0.05,
+    alpha: 0.1,
+    epochsWithoutReduction: 0,
+    lastK: Infinity,
+    lastUpdate: Date.now()
+  };
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 3: CURVATURE CALCULATION
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/curvature.ts
+```typescript
+/**
+ * CURVATURE CALCULATION
+ * 
+ * K(P) = √[ Σᵢ (Eᵢ × D(P, Sᵢ)) / γ ] + Ω(t)
+ * 
+ * K measures cognitive tension at a point in the Babel manifold.
+ * Low K = near stable attractor (reflex territory)
+ * High K = far from stability (creative territory)
+ */
+
+import { semanticMassRegistry, MassEntry } from '../topology/semantic-mass';
+import { computeOmega } from './omega-state';
+import { getProteinCount } from './proteins';
+
+// Configuration
+export const CURVATURE_CONFIG = {
+  neighborhoodRadius: 0.5,    // Radius to search for masses
+  tau_low: 0.3,               // Below this = reflex tier
+  tau_high: 0.7,              // Above this = creative tier
+  minMassForAnchor: 0.5,      // Minimum mass to be stable anchor
+  entropyFloor: 0.01,         // Minimum entropy (prevents div/0)
+  defaultKForEmpty: 1.0       // K when no neighbors found
+};
+
+export type CognitiveTier = 'reflex' | 'heuristic' | 'creative';
+
+export interface CurvatureResult {
+  K: number;                           // Total curvature
+  tier: CognitiveTier;                 // Cognitive tier
+  components: {
+    entropySum: number;                // Σ Eᵢ
+    weightedDistanceSum: number;       // Σ (Eᵢ × Dᵢ)
+    gamma: number;                     // Compression constant
+    omega: number;                     // Adaptive noise
+    neighborCount: number;             // Masses in neighborhood
+    anchorCount: number;               // Stable attractors found
+  };
+  nearestAttractor: {
+    address: string;
+    mass: number;
+    distance: number;
+  } | null;
+}
+
+/**
+ * Compute entropy at a mass entry.
+ * Entropy = variance of CRITIC scores (semantic uncertainty).
+ */
+export function computeEntropy(entry: MassEntry): number {
+  // Use avgCritic as proxy if no history available
+  // In production, MassEntry should have criticHistory array
+  const scores = (entry as any).criticHistory || [entry.avgCritic];
+  
+  if (scores.length < 2) {
+    // Single score = low entropy (certain)
+    return CURVATURE_CONFIG.entropyFloor;
+  }
+  
+  const mean = scores.reduce((a: number, b: number) => a + b, 0) / scores.length;
+  const variance = scores.reduce((sum: number, s: number) => 
+    sum + (s - mean) ** 2, 0
+  ) / scores.length;
+  
+  return Math.max(variance, CURVATURE_CONFIG.entropyFloor);
+}
+
+/**
+ * Compute weighted distance from point to anchor.
+ * Distance is weighted by inverse mass (high mass = more stabilizing).
+ */
+export function computeWeightedDistance(
+  point: { u: number; v: number },
+  anchor: MassEntry
+): number {
+  const euclidean = Math.sqrt(
+    (point.u - anchor.coordinates.u) ** 2 +
+    (point.v - anchor.coordinates.v) ** 2
+  );
+  
+  // Weight by inverse mass
+  const massWeight = 1 / Math.max(anchor.mass, 0.01);
+  
+  return euclidean * massWeight;
+}
+
+/**
+ * Compute compression constant γ.
+ * γ increases as the system learns more Logic Proteins.
+ * More proteins = smoother manifold = lower curvature.
+ */
+export function computeGamma(proteinCount: number): number {
+  return 1 + Math.log(1 + proteinCount);
+}
+
+/**
+ * Calculate curvature K at a point in the manifold.
+ * This is the core cognitive tension metric.
+ */
+export function calculateCurvature(
+  point: { u: number; v: number }
+): CurvatureResult {
+  // Get all masses
+  const allMasses = semanticMassRegistry.getRawMasses();
+  
+  // Find neighborhood masses
+  const neighbors = allMasses.filter(m => {
+    const d = Math.sqrt(
+      (m.coordinates.u - point.u) ** 2 +
+      (m.coordinates.v - point.v) ** 2
+    );
+    return d <= CURVATURE_CONFIG.neighborhoodRadius;
+  });
+  
+  // Find stable anchors (high mass)
+  const anchors = allMasses
+    .filter(m => m.mass >= CURVATURE_CONFIG.minMassForAnchor)
+    .sort((a, b) => b.mass - a.mass);
+  
+  // Compute entropy and distance contributions
+  let sumED = 0;
+  let entropySum = 0;
+  let nearestAnchor: { address: string; mass: number; distance: number } | null = null;
+  let nearestDistance = Infinity;
+  
+  for (const neighbor of neighbors) {
+    const E_i = computeEntropy(neighbor);
+    entropySum += E_i;
+    
+    // Distance to nearest anchor
+    let D_i: number;
+    
+    if (anchors.length > 0) {
+      let minD = Infinity;
+      for (const anchor of anchors) {
+        const d = computeWeightedDistance(neighbor.coordinates, anchor);
+        if (d < minD) {
+          minD = d;
+        }
+        
+        // Track globally nearest anchor
+        const rawDist = Math.sqrt(
+          (point.u - anchor.coordinates.u) ** 2 +
+          (point.v - anchor.coordinates.v) ** 2
+        );
+        if (rawDist < nearestDistance) {
+          nearestDistance = rawDist;
+          nearestAnchor = {
+            address: anchor.address,
+            mass: anchor.mass,
+            distance: rawDist
+          };
+        }
+      }
+      D_i = minD;
+    } else {
+      // No anchors — use distance from query point
+      D_i = Math.sqrt(
+        (neighbor.coordinates.u - point.u) ** 2 +
+        (neighbor.coordinates.v - point.v) ** 2
+      ) + 0.1;
+    }
+    
+    sumED += E_i * D_i;
+  }
+  
+  // Compute compression constant γ
+  const proteinCount = getProteinCount();
+  const gamma = computeGamma(proteinCount);
+  
+  // Compute base curvature
+  let baseK: number;
+  if (neighbors.length > 0) {
+    baseK = Math.sqrt(sumED / gamma);
+  } else {
+    // No neighbors = unexplored territory = high curvature
+    baseK = CURVATURE_CONFIG.defaultKForEmpty;
+  }
+  
+  // Add adaptive noise Ω
+  const omega = computeOmega(baseK);
+  const K = baseK + omega;
+  
+  // Determine cognitive tier
+  let tier: CognitiveTier;
+  if (K < CURVATURE_CONFIG.tau_low) {
+    tier = 'reflex';
+  } else if (K < CURVATURE_CONFIG.tau_high) {
+    tier = 'heuristic';
+  } else {
+    tier = 'creative';
+  }
+  
+  return {
+    K,
+    tier,
+    components: {
+      entropySum,
+      weightedDistanceSum: sumED,
+      gamma,
+      omega,
+      neighborCount: neighbors.length,
+      anchorCount: anchors.length
+    },
+    nearestAttractor: nearestAnchor
+  };
+}
+
+/**
+ * Convenience function to get tier for a query coordinate.
+ */
+export function getTierForPoint(u: number, v: number): CognitiveTier {
+  return calculateCurvature({ u, v }).tier;
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 4: METABOLIC COST
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/metabolic.ts
+```typescript
+/**
+ * METABOLIC COST ACCOUNTING
+ * 
+ * Φ = (ΔK × C) + Ψ
+ * 
+ * Measures the "energy" spent on cognitive operations.
+ * The system is rewarded for efficiency (low Φ, high ΔK).
+ */
+
+export interface MetabolicResult {
+  Phi: number;              // Total metabolic cost
+  deltaK: number;           // Curvature reduction achieved
+  compression: number;      // C factor (pattern familiarity)
+  heatPenalty: number;      // Ψ (time + tokens)
+  efficiency: number;       // ΔK / Φ (higher = better)
+}
+
+export interface MassRewardResult {
+  reward: number;           // Mass gained
+  baseReward: number;       // Before efficiency multiplier
+  efficiencyMultiplier: number;
+}
+
+// Track average costs per tier for efficiency comparison
+const tierAverageCosts: Record<string, { sum: number; count: number }> = {
+  reflex: { sum: 0.1, count: 1 },
+  heuristic: { sum: 0.5, count: 1 },
+  creative: { sum: 2.0, count: 1 }
+};
+
+/**
+ * Compute metabolic cost for an operation.
+ * 
+ * @param K_before - Curvature before operation
+ * @param K_after - Curvature after operation
+ * @param patternFrequency - How often this pattern was seen (0-1+)
+ * @param computeTimeMs - Time spent in milliseconds
+ * @param tokenCount - Response length in tokens/characters
+ */
+export function computeMetabolicCost(
+  K_before: number,
+  K_after: number,
+  patternFrequency: number,
+  computeTimeMs: number,
+  tokenCount: number
+): MetabolicResult {
+  // ΔK = curvature reduction (positive = good)
+  const deltaK = K_before - K_after;
+  
+  // C = compression factor
+  // Known patterns (high frequency) = low C = cheap
+  // Novel patterns (low frequency) = high C = expensive
+  const C = 1 / Math.max(patternFrequency, 0.1);
+  
+  // Ψ = heat penalty
+  const timePenalty = computeTimeMs / 1000;  // Convert to seconds
+  const tokenPenalty = tokenCount / 100;      // Per 100 tokens
+  const Psi = timePenalty + tokenPenalty;
+  
+  // Φ = total metabolic cost
+  const Phi = (Math.abs(deltaK) * C) + Psi;
+  
+  // Efficiency = curvature reduction per unit cost
+  const efficiency = deltaK / Math.max(Phi, 0.01);
+  
+  return {
+    Phi,
+    deltaK,
+    compression: C,
+    heatPenalty: Psi,
+    efficiency
+  };
+}
+
+/**
+ * Compute mass reward based on efficiency.
+ * 
+ * The system earns Mass not for solving, but for EFFICIENCY GAINS.
+ * Solving in 100 steps = +1 Mass
+ * Discovering 20-step algorithm = +100 Mass
+ */
+export function computeMassReward(
+  criticScore: number,
+  K_reduction: number,
+  tier: string,
+  actualCost: number
+): MassRewardResult {
+  // Get average cost for this tier
+  const tierAvg = tierAverageCosts[tier] || tierAverageCosts.heuristic;
+  const averageCost = tierAvg.sum / Math.max(tierAvg.count, 1);
+  
+  // Update running average
+  tierAvg.sum += actualCost;
+  tierAvg.count++;
+  
+  // Base reward from quality and K reduction
+  const baseReward = criticScore * Math.max(K_reduction, 0);
+  
+  // Efficiency multiplier (squared for exponential reward)
+  const efficiencyRatio = averageCost / Math.max(actualCost, 0.01);
+  const efficiencyMultiplier = Math.min(efficiencyRatio ** 2, 1000);  // Cap at 1000x
+  
+  // Total mass reward
+  const reward = baseReward * efficiencyMultiplier;
+  
+  return {
+    reward,
+    baseReward,
+    efficiencyMultiplier
+  };
+}
+
+/**
+ * Get average cost for a tier (for efficiency comparison).
+ */
+export function getAverageCostForTier(tier: string): number {
+  const tierAvg = tierAverageCosts[tier] || tierAverageCosts.heuristic;
+  return tierAvg.sum / Math.max(tierAvg.count, 1);
+}
+
+/**
+ * Reset metabolic tracking (for testing).
+ */
+export function resetMetabolicTracking(): void {
+  tierAverageCosts.reflex = { sum: 0.1, count: 1 };
+  tierAverageCosts.heuristic = { sum: 0.5, count: 1 };
+  tierAverageCosts.creative = { sum: 2.0, count: 1 };
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 5: LOGIC PROTEIN REGISTRY
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/proteins.ts
+```typescript
+/**
+ * LOGIC PROTEIN REGISTRY
+ * 
+ * A "Logic Protein" is a compressed, reusable solution pattern.
+ * The system "folds" successful trajectories into proteins.
+ * 
+ * Like how grandmasters have "chunked" chess positions into instant recognition,
+ * BioLLM compresses repeated successful patterns into O(1) reflexes.
+ */
+
+import { hashString } from '../topology/semantic-mass';
+
+export interface LogicProtein {
+  id: string;                    // Unique identifier
+  triggerSignature: string;      // Hash of input pattern
+  
+  // The compressed solution
+  targetAddress: string;         // Babel address to navigate to
+  targetCoords: { u: number; v: number };
+  responseTemplate: string;      // Cached response
+  
+  // Quality metrics
+  avgCritic: number;
+  avgKReduction: number;
+  avgCost: number;
+  
+  // Usage tracking
+  formationDate: number;
+  useCount: number;
+  lastUsed: number;
+  
+  // Evolution tracking
+  mutationHistory: string[];
+}
+
+export interface FoldingCriteria {
+  minKReduction: number;         // Minimum K reduction to consider
+  minEfficiency: number;         // Minimum efficiency score
+  minRepeatCount: number;        // Times pattern must be seen
+  maxCriticVariance: number;     // Max variance in CRITIC scores
+}
+
+const DEFAULT_FOLDING_CRITERIA: FoldingCriteria = {
+  minKReduction: 0.2,
+  minEfficiency: 0.3,
+  minRepeatCount: 3,
+  maxCriticVariance: 0.2
+};
+
+// Pattern history for tracking repeats
+interface PatternRecord {
+  signature: string;
+  occurrences: Array<{
+    criticScore: number;
+    kReduction: number;
+    efficiency: number;
+    targetAddress: string;
+    targetCoords: { u: number; v: number };
+    response: string;
+    timestamp: number;
+  }>;
+}
+
+// Registries
+const proteinRegistry = new Map<string, LogicProtein>();
+const signatureIndex = new Map<string, string>();  // signature → protein ID
+const patternHistory = new Map<string, PatternRecord>();
+
+/**
+ * Compute signature hash for a query.
+ * Similar queries should produce similar signatures.
+ */
+export function computeSignature(query: string): string {
+  // Normalize: lowercase, remove extra whitespace, sort words
+  const normalized = query
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .sort()
+    .join(' ');
+  
+  return hashString(normalized).toString(16);
+}
+
+/**
+ * Check if a protein exists for this query signature.
+ */
+export function findProtein(query: string): LogicProtein | null {
+  const signature = computeSignature(query);
+  const proteinId = signatureIndex.get(signature);
+  
+  if (proteinId) {
+    const protein = proteinRegistry.get(proteinId);
+    if (protein) {
+      protein.useCount++;
+      protein.lastUsed = Date.now();
+      return protein;
+    }
+  }
+  
+  return null;
+}
+
+/**
+ * Record a pattern occurrence (for tracking repeats).
+ */
+export function recordPattern(
+  query: string,
+  criticScore: number,
+  kReduction: number,
+  efficiency: number,
+  targetAddress: string,
+  targetCoords: { u: number; v: number },
+  response: string
+): void {
+  const signature = computeSignature(query);
+  
+  let record = patternHistory.get(signature);
+  if (!record) {
+    record = { signature, occurrences: [] };
+    patternHistory.set(signature, record);
+  }
+  
+  record.occurrences.push({
+    criticScore,
+    kReduction,
+    efficiency,
+    targetAddress,
+    targetCoords,
+    response,
+    timestamp: Date.now()
+  });
+  
+  // Keep only last 10 occurrences
+  if (record.occurrences.length > 10) {
+    record.occurrences = record.occurrences.slice(-10);
+  }
+}
+
+/**
+ * Check if a pattern should be folded into a protein.
+ */
+export function shouldFoldProtein(
+  query: string,
+  criteria: FoldingCriteria = DEFAULT_FOLDING_CRITERIA
+): boolean {
+  const signature = computeSignature(query);
+  
+  // Already have a protein for this
+  if (signatureIndex.has(signature)) {
+    return false;
+  }
+  
+  const record = patternHistory.get(signature);
+  if (!record) return false;
+  
+  // Check repeat count
+  if (record.occurrences.length < criteria.minRepeatCount) {
+    return false;
+  }
+  
+  // Check K reduction average
+  const avgKReduction = record.occurrences.reduce(
+    (sum, o) => sum + o.kReduction, 0
+  ) / record.occurrences.length;
+  if (avgKReduction < criteria.minKReduction) {
+    return false;
+  }
+  
+  // Check efficiency average
+  const avgEfficiency = record.occurrences.reduce(
+    (sum, o) => sum + o.efficiency, 0
+  ) / record.occurrences.length;
+  if (avgEfficiency < criteria.minEfficiency) {
+    return false;
+  }
+  
+  // Check CRITIC consistency
+  const critics = record.occurrences.map(o => o.criticScore);
+  const meanCritic = critics.reduce((a, b) => a + b, 0) / critics.length;
+  const variance = critics.reduce(
+    (sum, c) => sum + (c - meanCritic) ** 2, 0
+  ) / critics.length;
+  if (variance > criteria.maxCriticVariance) {
+    return false;
+  }
+  
+  return true;
+}
+
+/**
+ * Fold a pattern into a Logic Protein.
+ */
+export function foldProtein(query: string): LogicProtein | null {
+  const signature = computeSignature(query);
+  const record = patternHistory.get(signature);
+  
+  if (!record || record.occurrences.length === 0) {
+    return null;
+  }
+  
+  // Use most recent occurrence as template
+  const latest = record.occurrences[record.occurrences.length - 1];
+  
+  // Compute averages
+  const avgCritic = record.occurrences.reduce(
+    (sum, o) => sum + o.criticScore, 0
+  ) / record.occurrences.length;
+  
+  const avgKReduction = record.occurrences.reduce(
+    (sum, o) => sum + o.kReduction, 0
+  ) / record.occurrences.length;
+  
+  const avgCost = record.occurrences.reduce(
+    (sum, o) => sum + (1 / Math.max(o.efficiency, 0.01)), 0
+  ) / record.occurrences.length;
+  
+  // Create protein
+  const proteinId = `LP_${signature.slice(0, 8)}_${Date.now().toString(36)}`;
+  
+  const protein: LogicProtein = {
+    id: proteinId,
+    triggerSignature: signature,
+    targetAddress: latest.targetAddress,
+    targetCoords: latest.targetCoords,
+    responseTemplate: latest.response,
+    avgCritic,
+    avgKReduction,
+    avgCost,
+    formationDate: Date.now(),
+    useCount: 0,
+    lastUsed: Date.now(),
+    mutationHistory: []
+  };
+  
+  // Register
+  proteinRegistry.set(proteinId, protein);
+  signatureIndex.set(signature, proteinId);
+  
+  return protein;
+}
+
+/**
+ * Get count of proteins (for γ calculation).
+ */
+export function getProteinCount(): number {
+  return proteinRegistry.size;
+}
+
+/**
+ * Get all proteins (for diagnostics).
+ */
+export function getAllProteins(): LogicProtein[] {
+  return Array.from(proteinRegistry.values());
+}
+
+/**
+ * Get pattern history for a query (for diagnostics).
+ */
+export function getPatternHistory(query: string): PatternRecord | null {
+  const signature = computeSignature(query);
+  return patternHistory.get(signature) || null;
+}
+
+/**
+ * Get pattern frequency (for metabolic cost).
+ */
+export function getPatternFrequency(query: string): number {
+  const signature = computeSignature(query);
+  const record = patternHistory.get(signature);
+  return record ? record.occurrences.length / 10 : 0;  // Normalize to 0-1
+}
+
+/**
+ * Reset registries (for testing).
+ */
+export function resetProteins(): void {
+  proteinRegistry.clear();
+  signatureIndex.clear();
+  patternHistory.clear();
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 6: TIER ROUTER
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/tier-router.ts
+```typescript
+/**
+ * TIER ROUTER
+ * 
+ * Routes queries to the appropriate cognitive tier based on curvature K.
+ * 
+ * REFLEX (K < 0.3):     Fire Logic Protein (instant)
+ * HEURISTIC (0.3-0.7):  Geodesic navigation (moderate)
+ * CREATIVE (K > 0.7):   Full exploration (expensive)
+ */
+
+import { calculateCurvature, CurvatureResult, CognitiveTier } from './curvature';
+import { findProtein, LogicProtein } from './proteins';
+import { babelAddressFromText, coordinatesFromAddress } from '../topology/babel-address';
+
+export interface RouteDecision {
+  query: string;
+  tier: CognitiveTier;
+  curvature: CurvatureResult;
+  protein: LogicProtein | null;
+  coordinates: { u: number; v: number };
+  address: string;
+  reasoning: string;
+}
+
+/**
+ * Determine which cognitive tier should handle a query.
+ */
+export function routeQuery(query: string): RouteDecision {
+  // Convert query to coordinates
+  const address = babelAddressFromText(query);
+  const coordinates = coordinatesFromAddress(address);
+  
+  // Calculate curvature at this point
+  const curvature = calculateCurvature(coordinates);
+  
+  // Check for existing protein (override tier to reflex if found)
+  const protein = findProtein(query);
+  
+  let tier = curvature.tier;
+  let reasoning: string;
+  
+  if (protein) {
+    // Protein exists — force reflex tier
+    tier = 'reflex';
+    reasoning = `Logic Protein ${protein.id} matches query signature. Firing reflex.`;
+  } else if (tier === 'reflex') {
+    // K suggests reflex but no protein — upgrade to heuristic
+    tier = 'heuristic';
+    reasoning = `K=${curvature.K.toFixed(3)} suggests reflex, but no protein found. Using heuristic.`;
+  } else if (tier === 'heuristic') {
+    reasoning = `K=${curvature.K.toFixed(3)} in heuristic range. Geodesic navigation.`;
+  } else {
+    reasoning = `K=${curvature.K.toFixed(3)} high. Full creative exploration required.`;
+  }
+  
+  return {
+    query,
+    tier,
+    curvature,
+    protein,
+    coordinates,
+    address,
+    reasoning
+  };
+}
+
+/**
+ * Execute reflex tier (fire protein).
+ */
+export interface ReflexResult {
+  response: string;
+  address: string;
+  coordinates: { u: number; v: number };
+  cost: number;
+}
+
+export function executeReflex(protein: LogicProtein): ReflexResult {
+  return {
+    response: protein.responseTemplate,
+    address: protein.targetAddress,
+    coordinates: protein.targetCoords,
+    cost: 0.01  // Negligible cost
+  };
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 7: COGNITIVE LOOP (The Central Engine)
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/cognitive-loop.ts
+```typescript
+/**
+ * THE COGNITIVE LOOP
+ * 
+ * This is the "heartbeat" of BioLLM intelligence.
+ * 
+ * 1. PERCEIVE  — Convert query to manifold coordinates
+ * 2. MEASURE   — Calculate curvature K
+ * 3. ROUTE     — Determine cognitive tier
+ * 4. EXECUTE   — Fire protein / navigate / explore
+ * 5. EVALUATE  — Score response with CRITIC
+ * 6. STABILIZE — Update mass at destination
+ * 7. ACCOUNT   — Compute metabolic cost
+ * 8. REWARD    — Accumulate mass based on efficiency
+ * 9. FOLD      — Create new protein if criteria met
+ */
+
+import { routeQuery, executeReflex, RouteDecision } from './tier-router';
+import { calculateCurvature, CurvatureResult } from './curvature';
+import { computeMetabolicCost, computeMassReward, MetabolicResult, MassRewardResult } from './metabolic';
+import { recordPattern, shouldFoldProtein, foldProtein, getPatternFrequency, LogicProtein } from './proteins';
+import { semanticMassRegistry } from '../topology/semantic-mass';
+import { hybridRetrieve } from '../retrieval/hybrid-retrieval';
+import { babelAddressFromText, coordinatesFromAddress } from '../topology/babel-address';
+
+export interface CognitiveResult {
+  // Input
+  query: string;
+  
+  // Routing
+  route: RouteDecision;
+  
+  // Output
+  response: string | null;
+  method: 'reflex' | 'heuristic' | 'creative';
+  
+  // Metrics
+  curvature: {
+    before: number;
+    after: number;
+    reduction: number;
+  };
+  metabolic: MetabolicResult;
+  massReward: MassRewardResult;
+  
+  // Learning
+  proteinUsed: string | null;
+  proteinFormed: LogicProtein | null;
+  
+  // Timing
+  startTime: number;
+  endTime: number;
+  durationMs: number;
+}
+
+/**
+ * Simple CRITIC function (replace with real CRITIC in production).
+ */
+async function computeCritic(query: string, response: string): Promise<number> {
+  if (!response) return 0.1;
+  
+  // Placeholder: score based on response existence and length
+  const lengthScore = Math.min(response.length / 200, 1) * 0.3;
+  
+  // Check for keyword overlap
+  const queryWords = new Set(query.toLowerCase().split(/\s+/));
+  const responseWords = response.toLowerCase().split(/\s+/);
+  const overlap = responseWords.filter(w => queryWords.has(w)).length;
+  const overlapScore = Math.min(overlap / queryWords.size, 1) * 0.5;
+  
+  // Base score
+  const baseScore = 0.2;
+  
+  return Math.min(baseScore + lengthScore + overlapScore, 1);
+}
+
+/**
+ * Execute the full cognitive loop.
+ */
+export async function cognitiveLoop(query: string): Promise<CognitiveResult> {
+  const startTime = Date.now();
+  
+  // 1. PERCEIVE — Convert query to coordinates
+  const address = babelAddressFromText(query);
+  const coordinates = coordinatesFromAddress(address);
+  
+  // 2. MEASURE — Calculate initial curvature
+  const K_before = calculateCurvature(coordinates);
+  
+  // 3. ROUTE — Determine cognitive tier
+  const route = routeQuery(query);
+  
+  // 4. EXECUTE — Based on tier
+  let response: string | null = null;
+  let method: 'reflex' | 'heuristic' | 'creative' = route.tier as any;
+  let proteinUsed: string | null = null;
+  let endAddress = address;
+  let endCoords = coordinates;
+  
+  if (route.tier === 'reflex' && route.protein) {
+    // TIER 1: Fire protein
+    const reflexResult = executeReflex(route.protein);
+    response = reflexResult.response;
+    proteinUsed = route.protein.id;
+    endAddress = reflexResult.address;
+    endCoords = reflexResult.coordinates;
+    method = 'reflex';
+    
+  } else if (route.tier === 'heuristic' || route.tier === 'reflex') {
+    // TIER 2: Geodesic navigation (also fallback for reflex without protein)
+    try {
+      const retrievalResult = await hybridRetrieve(query);
+      response = retrievalResult.response;
+      endAddress = retrievalResult.address;
+      endCoords = retrievalResult.coordinates;
+      method = 'heuristic';
+    } catch (e) {
+      // Fallback
+      response = null;
+      method = 'heuristic';
+    }
+    
+  } else {
+    // TIER 3: Creative exploration
+    // For now, use hybrid retrieval with wider search
+    try {
+      const retrievalResult = await hybridRetrieve(query, {
+        searchRadius: 1.0,  // Wider search
+        geodesicMaxSteps: 20  // More steps
+      });
+      response = retrievalResult.response;
+      endAddress = retrievalResult.address;
+      endCoords = retrievalResult.coordinates;
+      method = 'creative';
+    } catch (e) {
+      response = null;
+      method = 'creative';
+    }
+  }
+  
+  // 5. EVALUATE — Score the response
+  const criticScore = await computeCritic(query, response || '');
+  
+  // 6. STABILIZE — Update mass at destination
+  if (response) {
+    semanticMassRegistry.recordVisit(endAddress, endCoords, criticScore);
+  }
+  
+  // 7. MEASURE AFTER — Calculate post-operation curvature
+  const K_after = calculateCurvature(coordinates);
+  const K_reduction = K_before.K - K_after.K;
+  
+  // 8. ACCOUNT — Compute metabolic cost
+  const endTime = Date.now();
+  const durationMs = endTime - startTime;
+  const patternFrequency = getPatternFrequency(query);
+  
+  const metabolic = computeMetabolicCost(
+    K_before.K,
+    K_after.K,
+    patternFrequency,
+    durationMs,
+    response?.length || 0
+  );
+  
+  // 9. REWARD — Compute mass reward
+  const massReward = computeMassReward(
+    criticScore,
+    K_reduction,
+    method,
+    metabolic.Phi
+  );
+  
+  // 10. RECORD — Track pattern for potential protein folding
+  if (response && criticScore > 0.5) {
+    recordPattern(
+      query,
+      criticScore,
+      K_reduction,
+      metabolic.efficiency,
+      endAddress,
+      endCoords,
+      response
+    );
+  }
+  
+  // 11. FOLD — Create protein if criteria met
+  let proteinFormed: LogicProtein | null = null;
+  if (shouldFoldProtein(query)) {
+    proteinFormed = foldProtein(query);
+  }
+  
+  return {
+    query,
+    route,
+    response,
+    method,
+    curvature: {
+      before: K_before.K,
+      after: K_after.K,
+      reduction: K_reduction
+    },
+    metabolic,
+    massReward,
+    proteinUsed,
+    proteinFormed,
+    startTime,
+    endTime,
+    durationMs
+  };
+}
+
+/**
+ * Run multiple queries through the cognitive loop.
+ */
+export async function cognitiveBatch(
+  queries: string[]
+): Promise<{
+  results: CognitiveResult[];
+  summary: {
+    total: number;
+    byTier: Record<string, number>;
+    avgK: number;
+    avgCost: number;
+    totalMassReward: number;
+    proteinsFormed: number;
+    proteinsUsed: number;
+  };
+}> {
+  const results: CognitiveResult[] = [];
+  const byTier: Record<string, number> = { reflex: 0, heuristic: 0, creative: 0 };
+  let totalK = 0;
+  let totalCost = 0;
+  let totalMassReward = 0;
+  let proteinsFormed = 0;
+  let proteinsUsed = 0;
+  
+  for (const query of queries) {
+    const result = await cognitiveLoop(query);
+    results.push(result);
+    
+    byTier[result.method]++;
+    totalK += result.curvature.before;
+    totalCost += result.metabolic.Phi;
+    totalMassReward += result.massReward.reward;
+    if (result.proteinFormed) proteinsFormed++;
+    if (result.proteinUsed) proteinsUsed++;
+  }
+  
+  return {
+    results,
+    summary: {
+      total: queries.length,
+      byTier,
+      avgK: totalK / queries.length,
+      avgCost: totalCost / queries.length,
+      totalMassReward,
+      proteinsFormed,
+      proteinsUsed
+    }
+  };
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 8: MODULE EXPORTS
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/index.ts
+```typescript
+/**
+ * BIOLLM COGNITION MODULE
+ * 
+ * The curvature-based cognitive engine.
+ * Exports all cognition components.
+ */
+
+// Curvature calculation
+export {
+  calculateCurvature,
+  computeEntropy,
+  computeWeightedDistance,
+  computeGamma,
+  getTierForPoint,
+  CURVATURE_CONFIG,
+  CurvatureResult,
+  CognitiveTier
+} from './curvature';
+
+// Metabolic accounting
+export {
+  computeMetabolicCost,
+  computeMassReward,
+  getAverageCostForTier,
+  resetMetabolicTracking,
+  MetabolicResult,
+  MassRewardResult
+} from './metabolic';
+
+// Logic Proteins
+export {
+  computeSignature,
+  findProtein,
+  recordPattern,
+  shouldFoldProtein,
+  foldProtein,
+  getProteinCount,
+  getAllProteins,
+  getPatternHistory,
+  getPatternFrequency,
+  resetProteins,
+  LogicProtein,
+  FoldingCriteria
+} from './proteins';
+
+// Tier Router
+export {
+  routeQuery,
+  executeReflex,
+  RouteDecision,
+  ReflexResult
+} from './tier-router';
+
+// Cognitive Loop
+export {
+  cognitiveLoop,
+  cognitiveBatch,
+  CognitiveResult
+} from './cognitive-loop';
+
+// Omega State
+export {
+  computeOmega,
+  getOmegaState,
+  resetOmegaState,
+  OmegaState
+} from './omega-state';
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 9: API ENDPOINTS
+═══════════════════════════════════════════════════════════════════════
+
+FILE TO MODIFY: server/routes.ts
+
+Add these endpoints:
+```typescript
+// ═══════════════════════════════════════════════════════════════════
+// COGNITION ENDPOINTS
+// ═══════════════════════════════════════════════════════════════════
+
+// Get curvature at a point
+app.get('/api/biollm/cognition/curvature', async (req, res) => {
+  try {
+    const { u, v } = req.query;
+    const { calculateCurvature } = await import('./biollm/cognition');
+    
+    const uNum = parseFloat(u as string) || 0;
+    const vNum = parseFloat(v as string) || 0;
+    
+    const result = calculateCurvature({ u: uNum, v: vNum });
+    
+    res.json({
+      success: true,
+      point: { u: uNum, v: vNum },
+      K: result.K.toFixed(4),
+      tier: result.tier,
+      components: {
+        entropySum: result.components.entropySum.toFixed(4),
+        weightedDistanceSum: result.components.weightedDistanceSum.toFixed(4),
+        gamma: result.components.gamma.toFixed(4),
+        omega: result.components.omega.toFixed(4),
+        neighborCount: result.components.neighborCount,
+        anchorCount: result.components.anchorCount
+      },
+      nearestAttractor: result.nearestAttractor
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+// Get tier for a query
+app.get('/api/biollm/cognition/tier', async (req, res) => {
+  try {
+    const { query } = req.query;
+    const { routeQuery } = await import('./biollm/cognition');
+    
+    if (!query) {
+      return res.status(400).json({ error: 'query parameter required' });
+    }
+    
+    const route = routeQuery(query as string);
+    
+    res.json({
+      success: true,
+      query: route.query,
+      tier: route.tier,
+      K: route.curvature.K.toFixed(4),
+      protein: route.protein?.id || null,
+      coordinates: route.coordinates,
+      address: route.address,
+      reasoning: route.reasoning
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+// List all Logic Proteins
+app.get('/api/biollm/cognition/proteins', async (req, res) => {
+  try {
+    const { getAllProteins, getProteinCount } = await import('./biollm/cognition');
+    
+    const proteins = getAllProteins();
+    
+    res.json({
+      success: true,
+      count: getProteinCount(),
+      proteins: proteins.map(p => ({
+        id: p.id,
+        triggerSignature: p.triggerSignature,
+        targetAddress: p.targetAddress,
+        avgCritic: p.avgCritic.toFixed(4),
+        avgKReduction: p.avgKReduction.toFixed(4),
+        useCount: p.useCount,
+        formationDate: new Date(p.formationDate).toISOString()
+      }))
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+// Run single query through cognitive loop
+app.post('/api/biollm/cognition/process', async (req, res) => {
+  try {
+    const { query } = req.body;
+    const { cognitiveLoop } = await import('./biollm/cognition');
+    
+    if (!query) {
+      return res.status(400).json({ error: 'query required' });
+    }
+    
+    const result = await cognitiveLoop(query);
+    
+    res.json({
+      success: true,
+      query: result.query,
+      response: result.response,
+      method: result.method,
+      tier: result.route.tier,
+      curvature: {
+        before: result.curvature.before.toFixed(4),
+        after: result.curvature.after.toFixed(4),
+        reduction: result.curvature.reduction.toFixed(4)
+      },
+      metabolic: {
+        cost: result.metabolic.Phi.toFixed(4),
+        efficiency: result.metabolic.efficiency.toFixed(4)
+      },
+      massReward: {
+        reward: result.massReward.reward.toFixed(4),
+        multiplier: result.massReward.efficiencyMultiplier.toFixed(2)
+      },
+      proteinUsed: result.proteinUsed,
+      proteinFormed: result.proteinFormed?.id || null,
+      durationMs: result.durationMs
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+// Run batch through cognitive loop
+app.post('/api/biollm/cognition/batch', async (req, res) => {
+  try {
+    const { queries } = req.body;
+    const { cognitiveBatch } = await import('./biollm/cognition');
+    
+    if (!queries || !Array.isArray(queries)) {
+      return res.status(400).json({ error: 'queries array required' });
+    }
+    
+    const result = await cognitiveBatch(queries);
+    
+    res.json({
+      success: true,
+      summary: {
+        total: result.summary.total,
+        byTier: result.summary.byTier,
+        avgK: result.summary.avgK.toFixed(4),
+        avgCost: result.summary.avgCost.toFixed(4),
+        totalMassReward: result.summary.totalMassReward.toFixed(4),
+        proteinsFormed: result.summary.proteinsFormed,
+        proteinsUsed: result.summary.proteinsUsed
+      },
+      results: result.results.map(r => ({
+        query: r.query,
+        method: r.method,
+        K: r.curvature.before.toFixed(4),
+        cost: r.metabolic.Phi.toFixed(4),
+        reward: r.massReward.reward.toFixed(4)
+      }))
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+// Get omega state
+app.get('/api/biollm/cognition/omega', async (req, res) => {
+  try {
+    const { getOmegaState } = await import('./biollm/cognition');
+    const state = getOmegaState();
+    
+    res.json({
+      success: true,
+      omega: state
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+// Reset cognition (for testing)
+app.post('/api/biollm/cognition/reset', async (req, res) => {
+  try {
+    const { resetProteins, resetOmegaState, resetMetabolicTracking } = 
+      await import('./biollm/cognition');
+    
+    resetProteins();
+    resetOmegaState();
+    resetMetabolicTracking();
+    
+    res.json({
+      success: true,
+      message: 'Cognition state reset'
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 10: VERIFICATION TESTS
+═══════════════════════════════════════════════════════════════════════
+
+TEST 1: Curvature in empty space is high
+```bash
+# Before seeding any content
+curl "http://localhost:5000/api/biollm/cognition/curvature?u=5&v=5"
+```
+EXPECTED: K > 0.7, tier = "creative"
+
+TEST 2: Curvature near mass is low
+```bash
+# First seed content
+curl -X POST http://localhost:5000/api/biollm/training/seed-sample
+
+# Then check curvature near seeded coordinates
+curl "http://localhost:5000/api/biollm/cognition/curvature?u=0.5&v=0.5"
+```
+EXPECTED: K < 0.5 (likely heuristic range)
+
+TEST 3: Tier routing works
+```bash
+curl "http://localhost:5000/api/biollm/cognition/tier?query=What%20is%20backpropagation"
+```
+EXPECTED: Returns tier, K, reasoning
+
+TEST 4: Cognitive loop processes query
+```bash
+curl -X POST http://localhost:5000/api/biollm/cognition/process \
+  -H "Content-Type: application/json" \
+  -d '{"query": "Explain neural networks"}'
+```
+EXPECTED:
+  - response not null
+  - method = heuristic or creative
+  - metabolic cost computed
+  - mass reward computed
+
+TEST 5: Repeated queries form proteins
+```bash
+# Run same query 5 times
+for i in {1..5}; do
+  curl -X POST http://localhost:5000/api/biollm/cognition/process \
+    -H "Content-Type: application/json" \
+    -d '{"query": "What is gradient descent?"}'
+  sleep 1
+done
+
+# Check proteins
+curl http://localhost:5000/api/biollm/cognition/proteins
+```
+EXPECTED: At least 1 protein formed
+
+TEST 6: Protein fires as reflex
+```bash
+# After protein formed, query again
+curl -X POST http://localhost:5000/api/biollm/cognition/process \
+  -H "Content-Type: application/json" \
+  -d '{"query": "What is gradient descent?"}'
+```
+EXPECTED:
+  - method = "reflex"
+  - proteinUsed = protein ID
+  - cost very low
+  - massReward multiplier high
+
+TEST 7: Batch processing
+```bash
+curl -X POST http://localhost:5000/api/biollm/cognition/batch \
+  -H "Content-Type: application/json" \
+  -d '{
+    "queries": [
+      "What is backpropagation?",
+      "Explain gradient descent",
+      "How do neural networks learn?",
+      "What is attention mechanism?",
+      "Describe transformer architecture"
+    ]
+  }'
+```
+EXPECTED:
+  - summary shows distribution across tiers
+  - avgK computed
+  - totalMassReward > 0
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 11: SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ All 7 cognition files created
+✓ Curvature K calculated correctly (0-1+ range)
+✓ Tier routing based on K thresholds
+✓ Metabolic cost Φ reflects computation
+✓ Mass reward exponentially favors efficiency
+✓ Patterns recorded for protein folding
+✓ Proteins form after repeated successful patterns
+✓ Proteins fire as reflexes on subsequent queries
+✓ Omega adapts to stagnation
+✓ All API endpoints functional
+✓ All 7 tests pass
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 12: BOUNDARIES
+═══════════════════════════════════════════════════════════════════════
+
+DO:
+  ✓ Create all files in server/biollm/cognition/
+  ✓ Add all API endpoints to routes.ts
+  ✓ Run all verification tests
+  ✓ Document results
+
+DO NOT:
+  ✗ Modify existing topology files
+  ✗ Modify existing training files
+  ✗ Modify existing retrieval files
+  ✗ Add external dependencies
+  ✗ Add background loops or timers
+
+═══════════════════════════════════════════════════════════════════════
+DELIVERABLE
+═══════════════════════════════════════════════════════════════════════
+
+When complete, report:
+
+1. Files created (list all 7)
+2. Test results (all 7 tests with actual values)
+3. Sample cognitive loop output
+4. Protein formation demonstration
+5. Reflex firing demonstration (cost comparison)
+6. Tier distribution from batch test
+
+Then STOP and await review.
+
+═══════════════════════════════════════════════════════════════════════
+ 
+Summary: What This Builds
+THE COGNITIVE ENGINE:
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                                                                      │
+│   QUERY → CURVATURE (K) → TIER ROUTING → EXECUTION → ACCOUNTING     │
+│                                                                      │
+│   ┌─────────────┐   ┌─────────────┐   ┌─────────────┐              │
+│   │   K < 0.3   │   │ 0.3 ≤ K     │   │   K ≥ 0.7   │              │
+│   │   REFLEX    │   │ HEURISTIC   │   │  CREATIVE   │              │
+│   │             │   │             │   │             │              │
+│   │ Fire Protein│   │ Geodesic    │   │ Explore +   │              │
+│   │ Cost ≈ 0    │   │ Navigate    │   │ Fold New    │              │
+│   └─────────────┘   └─────────────┘   └─────────────┘              │
+│                                                                      │
+│   METABOLIC COST (Φ) → MASS REWARD → PROTEIN FOLDING               │
+│                                                                      │
+│   THE SYSTEM LEARNS TO CONVERT CREATIVE → REFLEX                    │
+│   INTELLIGENCE = COMPRESSION OF EXPERIENCE                          │
+│                                                                      │
+└─────────────────────────────────────────────────────────────────────┘
+ 
+Files Created
+File	Purpose
+omega-state.ts	Adaptive noise (prevents stagnation)
+curvature.ts	K calculation (cognitive tension)
+metabolic.ts	Φ calculation (energy accounting)
+proteins.ts	Logic Protein registry
+tier-router.ts	Reflex/Heuristic/Creative routing
+cognitive-loop.ts	The central intelligence loop
+index.ts	Module exports
+ 
+API Endpoints
+Endpoint	Method	Purpose
+/api/biollm/cognition/curvature	GET	K at point
+/api/biollm/cognition/tier	GET	Tier for query
+/api/biollm/cognition/proteins	GET	List proteins
+/api/biollm/cognition/process	POST	Run cognitive loop
+/api/biollm/cognition/batch	POST	Batch processing
+/api/biollm/cognition/omega	GET	Omega state
+/api/biollm/cognition/reset	POST	Reset cognition
+ 
+This is the seat of cognition. The central loop. The heartbeat of BioLLM.
+Execute when ready.
+Claude is AI and can make mistakes. 
+Please double-check responses.
+
+Opus 4.5
+Claude is AI and can make mistakes. Please double-check responses.

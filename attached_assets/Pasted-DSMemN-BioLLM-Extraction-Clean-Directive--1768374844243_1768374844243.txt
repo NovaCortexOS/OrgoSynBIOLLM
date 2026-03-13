@@ -1,0 +1,429 @@
+DSMemN → BioLLM Extraction: Clean Directive
+
+═══════════════════════════════════════════════════════════════════════
+DSMemN EXTRACTION FOR BIOLLM
+The Hippocampus Layer (Local Memory Substrate)
+═══════════════════════════════════════════════════════════════════════
+
+CORE INSIGHT:
+  DSMemN = Memory Organ of NovaCortexOS
+  
+  For BioLLM, we extract the PSYCHOLOGY of immutable memory:
+    - WORM receipts
+    - Causal chains
+    - Event reduction
+    - Never-fabricate invariant
+    
+  NOT the distributed machinery:
+    - No mesh registration
+    - No ATP governor
+    - No NICS layers
+    - No cluster integration
+
+THE CUT LINE:
+  ✅ Local memory patterns (inside BioLLM)
+  ❌ Distributed infrastructure (remains external)
+
+═══════════════════════════════════════════════════════════════════════
+PART A: WHAT TO EXTRACT (Phase 12C Scope)
+═══════════════════════════════════════════════════════════════════════
+
+┌─────────────────────────────────────────────────────────────────────┐
+│ 1. WORM RECEIPT PATTERN (Local Hippocampus)                        │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│ PURPOSE:                                                            │
+│   Every cognitive episode leaves an immutable scar.                 │
+│   No thought passes through BioLLM without a receipt.               │
+│                                                                     │
+│ STRUCTURE:                                                          │
+│   interface LocalWormReceipt {                                      │
+│     receiptId: string;        // WORM-{episodeId}-{timestamp}       │
+│     contentHash: string;      // SHA-256(input + output + metrics)  │
+│     constitutionHash: string; // Must match anchored symbiosis      │
+│     prevHash: string | null;  // Causal chain link                  │
+│     timestamp: number;                                              │
+│     episodeId: string;                                              │
+│     type: 'EPISODE_COMPLETE' | 'VETO' | 'FALLBACK' | 'ERROR';      │
+│   }                                                                 │
+│                                                                     │
+│ INVARIANT:                                                          │
+│   - Append-only (no update, no delete)                              │
+│   - Bounded array (oldest evicted when max reached)                 │
+│   - In-memory for now, persistent later                             │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────┐
+│ 2. CAUSAL HASHING CHAIN                                            │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│ PURPOSE:                                                            │
+│   Order integrity for thoughts. Tamper-proof episode chains.        │
+│   Each receipt links to its predecessor.                            │
+│                                                                     │
+│ STRUCTURE:                                                          │
+│   Receipt[n].prevHash = hash(Receipt[n-1])                          │
+│   Receipt[0].prevHash = null (genesis)                              │
+│                                                                     │
+│ BENEFITS:                                                           │
+│   - Temporal coherence (did this happen before that?)               │
+│   - Tamper detection (any modification breaks chain)                │
+│   - Replayable cognition (debug by walking chain)                   │
+│                                                                     │
+│ IMPLEMENTATION:                                                     │
+│   function appendReceipt(receipt: LocalWormReceipt): void {         │
+│     const lastReceipt = getLastReceipt();                           │
+│     receipt.prevHash = lastReceipt                                  │
+│       ? hashReceipt(lastReceipt)                                    │
+│       : null;                                                       │
+│     receipts.push(receipt);                                         │
+│     if (receipts.length > MAX_RECEIPTS) receipts.shift();           │
+│   }                                                                 │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────┐
+│ 3. EVENT REDUCER PATTERN                                           │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│ PURPOSE:                                                            │
+│   Pure functional state transitions. Auditable. Replayable.         │
+│                                                                     │
+│ PATTERN:                                                            │
+│   state = reducer(state, event)                                     │
+│                                                                     │
+│ EVENTS FOR BIOLLM:                                                  │
+│   type BioMemoryEvent =                                             │
+│     | { type: 'EPISODE_START'; episodeId: string; vesicleIn: ... }  │
+│     | { type: 'TRAJECTORY_PROPOSED'; J1: number; steps: ... }       │
+│     | { type: 'VETO_ISSUED'; J2: number; violations: string[] }     │
+│     | { type: 'REPULSIVE_MASS_ADDED'; coords: number[]; mag: ... }  │
+│     | { type: 'EPISODE_COMPLETE'; verdict: string; H: number }      │
+│     | { type: 'CONSTITUTIONAL_VIOLATION'; invariant: string }       │
+│                                                                     │
+│ STATE SHAPE:                                                        │
+│   interface BioMemoryState {                                        │
+│     receipts: LocalWormReceipt[];     // Episode outcomes           │
+│     events: BioMemoryEvent[];         // Detailed trace             │
+│     repulsiveMasses: RepulsiveMass[]; // Active pain ghosts         │
+│     violations: ViolationRecord[];    // Constitutional breaches    │
+│     chainHead: string | null;         // Latest receipt hash        │
+│     updatedAt: number;                                              │
+│   }                                                                 │
+│                                                                     │
+│ REDUCER:                                                            │
+│   function bioMemoryReducer(                                        │
+│     state: BioMemoryState,                                          │
+│     event: BioMemoryEvent                                           │
+│   ): BioMemoryState {                                               │
+│     switch (event.type) {                                           │
+│       case 'EPISODE_COMPLETE':                                      │
+│         return { ...state, receipts: [...state.receipts, ...] };    │
+│       case 'VETO_ISSUED':                                           │
+│         return { ...state, events: [...state.events, event] };      │
+│       // etc.                                                       │
+│     }                                                               │
+│   }                                                                 │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────┐
+│ 4. "NEVER FABRICATE" INVARIANT                                     │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│ PURPOSE:                                                            │
+│   The most important philosophical export from DSMemN.              │
+│   Empty = show empty. Missing = return null. Never invent.          │
+│                                                                     │
+│ FOR BIOLLM:                                                         │
+│   - If no recall exists → do NOT hallucinate                        │
+│   - If a record is missing → explicitly return null                 │
+│   - If a trace does not exist → do NOT invent one                   │
+│   - If chain is broken → report broken, don't repair silently       │
+│                                                                     │
+│ IMPLEMENTATION:                                                     │
+│   function getReceipt(episodeId: string): LocalWormReceipt | null { │
+│     const found = receipts.find(r => r.episodeId === episodeId);    │
+│     return found ?? null;  // NEVER fabricate if missing            │
+│   }                                                                 │
+│                                                                     │
+│   function getChainIntegrity(): ChainIntegrityResult {              │
+│     // Walk chain, verify each prevHash                             │
+│     // If ANY link broken → return { valid: false, brokenAt: ... }  │
+│     // NEVER silently skip or repair                                │
+│   }                                                                 │
+│                                                                     │
+│ INVARIANT STATEMENT:                                                │
+│   "BioLLM memory is honest. It shows what exists, admits what's     │
+│    missing, and never invents to fill gaps."                        │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────┐
+│ 5. SX1 WITNESS STUB                                                │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│ PURPOSE:                                                            │
+│   Every state mutation must be witnessed. Silence = failure.        │
+│   Prepares for distributed witnessing when SX1 comes online.        │
+│                                                                     │
+│ LOCAL BEHAVIOR:                                                     │
+│   - Every receipt emission → emit witness event                     │
+│   - Witness event logged locally                                    │
+│   - Before returning: verify witness was recorded                   │
+│   - If witness fails → fail episode                                 │
+│                                                                     │
+│ INTERFACE:                                                          │
+│   interface WitnessEvent {                                          │
+│     witnessId: string;                                              │
+│     receiptId: string;                                              │
+│     receiptHash: string;                                            │
+│     timestamp: number;                                              │
+│     witnessType: 'LOCAL' | 'SX1';  // LOCAL for now                 │
+│   }                                                                 │
+│                                                                     │
+│   function witnessReceipt(receipt: LocalWormReceipt): WitnessEvent {│
+│     const witness: WitnessEvent = {                                 │
+│       witnessId: `WIT-${receipt.receiptId}`,                        │
+│       receiptId: receipt.receiptId,                                 │
+│       receiptHash: hashReceipt(receipt),                            │
+│       timestamp: Date.now(),                                        │
+│       witnessType: 'LOCAL'                                          │
+│     };                                                              │
+│     appendWitness(witness);  // Local log                           │
+│     return witness;                                                 │
+│   }                                                                 │
+│                                                                     │
+│ FUTURE (When SX1 online):                                           │
+│   - witnessType: 'SX1'                                              │
+│   - Call SX1.witness() instead of local append                      │
+│   - Await cryptographic attestation                                 │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────┐
+│ 6. BOUNDED STORAGE (pushBounded Pattern)                           │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│ PURPOSE:                                                            │
+│   Prevent unbounded memory growth. Oldest evicted when max reached. │
+│                                                                     │
+│ IMPLEMENTATION:                                                     │
+│   const MAX_RECEIPTS = 5000;                                        │
+│   const MAX_EVENTS = 10000;                                         │
+│   const MAX_WITNESSES = 5000;                                       │
+│                                                                     │
+│   function pushBounded<T>(array: T[], item: T, max: number): void { │
+│     array.push(item);                                               │
+│     while (array.length > max) {                                    │
+│       array.shift();  // Remove oldest                              │
+│     }                                                               │
+│   }                                                                 │
+│                                                                     │
+│ NOTE: This is temporary. Persistent storage (DSMemN) will handle    │
+│       long-term retention. BioLLM only needs working memory.        │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════
+PART B: WHAT TO DEFER (NOT in BioLLM)
+═══════════════════════════════════════════════════════════════════════
+
+❌ DSMetaN Mesh Registration
+   - No distributed node identity
+   - No heartbeat protocol
+   - No registry calls
+   - BioLLM is NOT a mesh participant yet
+
+❌ ATP Governor
+   - BioLLM already has H (metabolic cost)
+   - Do NOT bring distributed ATP budgeting
+   - H serves the same purpose locally
+
+❌ NICS Dual-Layer (Polymerase + MutS/MutL)
+   - BioLLM has Phase 12 gates (bootstrap, capability lock)
+   - NICS is redundant and too heavy
+   - E₂ already does constitutional validation
+
+❌ Constitutional Reconciliation (3-Point Check)
+   - DSMemN ↔ DSMetaN ↔ NGCN reconciliation
+   - Requires distributed infrastructure
+   - BioLLM has single-point verification (bootstrap gate)
+
+❌ Drift Scanner (MutS/MutL)
+   - Phase 12 prevents drift ontologically
+   - Background scanning is for distributed nodes
+   - Not needed for single cognitive engine
+
+❌ 22-Node HOX Ceiling
+   - BioLLM does not instantiate nodes
+   - Organism-scale governance only
+
+❌ Governance Quorum / Escalation
+   - No voting inside BioLLM
+   - Only NGCN verdicts (Phase 12)
+
+❌ Vesicle TTL / Membrane Validation
+   - Network protocol concerns
+   - BioLLM already has helicase validation
+
+❌ Cluster Integration
+   - Inter-node communication
+   - Drift escalation routing
+   - External to BioLLM
+
+═══════════════════════════════════════════════════════════════════════
+PART C: FILE STRUCTURE FOR PHASE 12C
+═══════════════════════════════════════════════════════════════════════
+
+server/biollm/memory/
+├── types/
+│   ├── receipt.ts        # LocalWormReceipt interface
+│   ├── events.ts         # BioMemoryEvent union type
+│   ├── state.ts          # BioMemoryState interface
+│   └── witness.ts        # WitnessEvent interface
+├── store/
+│   ├── memory-store.ts   # In-memory bounded storage
+│   ├── reducer.ts        # bioMemoryReducer
+│   └── chain.ts          # Causal hash chain logic
+├── worm/
+│   ├── receipt-builder.ts    # Build receipts from episodes
+│   ├── chain-validator.ts    # Verify chain integrity
+│   └── never-fabricate.ts    # Null-returning getters
+├── witness/
+│   ├── local-witness.ts      # Local witness stub
+│   └── witness-verifier.ts   # Verify witness before return
+└── index.ts              # Public exports
+
+═══════════════════════════════════════════════════════════════════════
+PART D: INTEGRATION WITH PHASE 12B (Neuro-CVTPR)
+═══════════════════════════════════════════════════════════════════════
+
+TELOMERASE UPGRADE PATH:
+                                                                     
+  Phase 12B (Current):                                               
+    telomerase() → logs receipt to console                           
+                                                                     
+  Phase 12C (Next):                                                  
+    telomerase() → builds LocalWormReceipt                           
+                → chains to previous receipt                         
+                → calls witnessReceipt()                             
+                → appends to BioMemoryState                          
+                → returns receipt in BioVesicleOut                   
+
+MEMORY INTEGRATION POINTS:
+
+  1. Episode Start (helicase)
+     → Emit BioMemoryEvent { type: 'EPISODE_START', ... }
+     
+  2. Trajectory Proposed (polymerase)
+     → Emit BioMemoryEvent { type: 'TRAJECTORY_PROPOSED', ... }
+     
+  3. Veto Issued (proofreading)
+     → Emit BioMemoryEvent { type: 'VETO_ISSUED', ... }
+     → Emit BioMemoryEvent { type: 'REPULSIVE_MASS_ADDED', ... }
+     
+  4. Episode Complete (telomerase)
+     → Build LocalWormReceipt
+     → Chain to previous
+     → Witness
+     → Emit BioMemoryEvent { type: 'EPISODE_COMPLETE', ... }
+
+═══════════════════════════════════════════════════════════════════════
+PART E: VERIFICATION TESTS
+═══════════════════════════════════════════════════════════════════════
+
+TEST P12C-1: WORM receipt is append-only
+  Action: Attempt to modify existing receipt
+  Expected: Error or no-op (immutable)
+
+TEST P12C-2: Causal chain links correctly
+  Action: Append 3 receipts
+  Expected: Receipt[2].prevHash = hash(Receipt[1])
+
+TEST P12C-3: Chain integrity detects tampering
+  Action: Modify receipt[1] content after append
+  Expected: getChainIntegrity() returns { valid: false }
+
+TEST P12C-4: Never-fabricate returns null
+  Action: getReceipt('nonexistent-id')
+  Expected: null (not fabricated receipt)
+
+TEST P12C-5: Witness emitted for every receipt
+  Action: Append receipt
+  Expected: Corresponding WitnessEvent exists
+
+TEST P12C-6: Witness failure blocks return
+  Action: Suppress witness emission, then try to return
+  Expected: Episode fails (silence = failure)
+
+TEST P12C-7: Bounded storage evicts oldest
+  Action: Append MAX_RECEIPTS + 10 receipts
+  Expected: Array length = MAX_RECEIPTS, oldest 10 gone
+
+TEST P12C-8: Event reducer produces correct state
+  Action: Dispatch sequence of BioMemoryEvents
+  Expected: State matches expected shape
+
+TEST P12C-9: Telomerase integrates with memory
+  Action: Complete episode via pipeline
+  Expected: Receipt in BioMemoryState, chained, witnessed
+
+TEST P12C-10: All Phase 12/12B tests still pass
+  Expected: No regressions
+
+═══════════════════════════════════════════════════════════════════════
+PART F: SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ LocalWormReceipt interface defined with all fields
+✓ Causal hash chain implemented (prevHash linking)
+✓ Event reducer handles all BioMemoryEvent types
+✓ BioMemoryState stores receipts, events, witnesses
+✓ Never-fabricate enforced (null returns, no invention)
+✓ Witness stub emits for every receipt
+✓ Witness verification before episode return
+✓ Bounded storage with configurable limits
+✓ Telomerase upgraded to use memory store
+✓ All P12C tests pass
+✓ All Phase 12/12B tests still pass
+
+═══════════════════════════════════════════════════════════════════════
+PART G: DO NOT IMPLEMENT
+═══════════════════════════════════════════════════════════════════════
+
+❌ DSMetaN presence client
+❌ ATP Governor integration
+❌ NICS Polymerase/MutS/MutL
+❌ Constitutional reconciliation (3-point)
+❌ Drift scanner
+❌ HOX node ceiling
+❌ Governance quorum
+❌ Vesicle TTL/membrane
+❌ Cluster integration
+❌ Persistent storage (file/DB) — in-memory only for now
+❌ SX1 network calls — local stub only
+
+═══════════════════════════════════════════════════════════════════════
+
+Summary: The Hippocampus Extraction
+FROM DSMemN, BIOLLM EXTRACTS:
+
+1. WORM Receipts      → "Every thought leaves a scar"
+2. Causal Chains      → "Thoughts are temporally ordered"
+3. Event Reducer      → "State changes are auditable"
+4. Never-Fabricate    → "Memory is honest"
+5. Witness Stub       → "Silence = failure"
+6. Bounded Storage    → "Working memory has limits"
+
+FROM DSMemN, BIOLLM DEFERS:
+
+Everything distributed, networked, or cost-bearing.
+
+THE ONE-SENTENCE SUMMARY:
+
+"BioLLM gets the psychology of immutable memory —
+ not the distributed machinery that stores it."
+
+Phase 12C directive is ready. Awaiting Phase 12B completion before execution.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

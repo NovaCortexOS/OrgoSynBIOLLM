@@ -1,0 +1,170 @@
+L5 SPECIFICATION
+NovaCortex → BioLLM Selective Integration
+Constitutional, Proprioceptive, Non-Authoritative
+Status: FINAL
+Consensus: Claude · GPT-5 · Gemini
+Execution-Ready
+1. Constitutional Intent (Authoritative)
+This L5 integration ports structural integrity patterns from NovaCortex Somatic Forge into BioLLM without altering BioLLM’s cognitive substrate.
+BioLLM remains:
+
+geometry-first
+basin-driven
+human-sovereign
+non-neural-authoritarian
+This integration increases awareness, auditability, and safety — never control.
+2. Absolute Constraints (MUST / MUST NOT)
+MUST
+Observe, derive, and flag only
+Emit raw truth before any derived view
+Anchor all persistence to canonical state
+Support replay from genesis anchor
+Fail-closed with signals, not side effects
+Preserve human sovereignty at all decision boundaries
+MUST NOT
+MUST NOT actuate, mutate, or override cognition
+MUST NOT introduce competing memory systems
+MUST NOT gate PAP or basin selection
+MUST NOT embed opaque neural authority
+MUST NOT allow irreversible writes without rollback
+3. Approved NovaCortex Patterns (Port-Safe)
+Pattern	BioLLM Target	Purpose
+Numeric Guards	Foundation	Prevent silent numerical corruption
+M0 Gate Taxonomy	CSN-1	Make invariants explicit
+Gate Trace Records	Integrity	Deterministic audit trail
+Silence Detector	Integrity	Absence-as-signal
+α→ζ Consolidation Phases	Memory	Safe condensation lifecycle
+Boundary Daemon	Memory	Watch without authority
+Staged WORM Sealing	Witness / CSN-1	Crash-safe persistence
+Observer-Only Policy Engine	Governance	Structured pain signaling
+Coherence Timeout & Grants	Governance	Stagnation detection
+Genesis Anchor	Integrity	Replay root
+4. Architectural Placement (No Drift)
+Subsystem	Chromosome
+Numeric Guards	CHR7 / CHR12
+M0 Gates & Traces	CHR8 (Integrity)
+Silence Detection	CHR8
+Consolidation Lifecycle	CHR2 (Memory)
+Boundary Daemon	CHR6 (Governance-only)
+Policy Flags	CHR6 (Governance-only)
+Introspection UI	External / Read-Only
+5. Execution Phases (Consensus-Ordered)
+PHASE 0 — FOUNDATIONAL SAFETY (REQUIRED FIRST)
+Purpose: Eliminate silent failure modes before adding structure.
+Port Numeric Guards
+guardFinite
+safeNormalize
+bounded normalization utilities
+Applied to all curvature, coherence, entropy calculations.
+Establish Canonical Hash Utilities
+Deterministic serialization
+Hash consistency tests
+Rollback: Remove guards → system remains functional (no dependency).
+PHASE I — STRUCTURAL INTEGRITY (CSN-1)
+Purpose: Make invariants explicit and observable.
+Define M0 Gate Taxonomy
+DEFORMATION
+COHERENCE
+TENSION
+MEMORY
+EXECUTION
+GOVERNANCE
+etc.
+Implement Gate Evaluation Interface
+Read-only
+Deterministic
+No side effects
+Add GateTraceRecord Chain
+Hash-linked
+Replayable
+Derivable from canonical metrics
+Implement Silence Detector
+Expected-signal absence → signal
+No timing assumptions baked in
+Rollback: Disable gate evaluation → cognition unaffected.
+PHASE II — MEMORY CONDENSATION SAFETY
+Purpose: Prevent partial or corrupt condensation.
+Implement α→ζ Consolidation Lifecycle
+α Freeze
+β Process
+γ Re-derive
+δ Validate
+ε Atomic swap
+ζ Resume
+Add Boundary Daemon
+Observer-only
+Emits flags
+Cannot block or apply changes
+Rollback: Disable daemon → condensation reverts to prior behavior.
+PHASE III — WITNESS & PERSISTENCE HARDENING
+Purpose: Guarantee replay and crash safety.
+Implement Staged WORM Sealing
+pending → sealed → canonical
+Deterministic ordering
+Genesis Anchor & Replay Validator
+Immutable root hash
+Replay verification tooling
+Rollback: Fall back to existing WitnessReceipt chain.
+PHASE IV — POLICY OBSERVATION (NO ENFORCEMENT)
+Purpose: Formalize pain without authority.
+Observer-Only Policy Engine
+P1 Epistemic divergence
+P2 Constitutional failure
+P3 Internal anomaly
+…
+Flag Lifecycle & Hysteresis
+emit / persist / clear
+No execution hooks
+Rollback: Revert to simple PainSignal emission.
+PHASE V — STABILITY & ESCALATION
+Purpose: Detect stagnation, not force correction.
+Coherence Timeout Tracking
+Progress-aware
+Extension grants
+Human Sovereignty Escalation
+Signal → report → TGA1
+No automatic action
+Rollback: Disable escalation → awareness only.
+PHASE VI — VISIBILITY & VERIFICATION
+Purpose: Transparency without control.
+Read-Only Introspection UI
+Shows vectors + gates + flags
+No gating logic
+No action buttons
+L5 Invariant Test Suite
+No-actuation
+Determinism
+Replay from genesis
+Silence detection
+Rollback verification
+6. Final Task List (Authoritative)
+Port numeric guard utilities
+Canonical hash helpers
+Define M0 gate taxonomy
+Implement gate evaluators
+GateTraceRecord chain
+Silence detector
+α→ζ consolidation lifecycle
+Boundary daemon
+Staged WORM sealing
+Genesis anchor & replay validator
+Observer-only policy engine
+Policy flag lifecycle
+Coherence timeout tracking
+Human sovereignty escalation channel
+Read-only introspection UI
+L5 invariant & replay tests
+7. Final Constitutional Statement
+This integration increases BioLLM’s ability to sense, verify, and replay its own behavior without granting it new authority.
+BioLLM remains a geometric reasoner, not a policy engine, not a neural black box, and not a self-governing agent.
+
+8. Execution Status
+✅ L5 Spec locked
+✅ Multi-LLM consensus achieved
+✅ Drift vectors identified and eliminated
+➡️ Ready for implementation beginning at Phase 0
+If you want, next I can:
+generate docs/L5-NovaCortex-Integration.md verbatim
+break Phase 0 into concrete TypeScript modules
+or prepare a rejection checklist so future agents can’t accidentally violate this spec
+Just say the word.

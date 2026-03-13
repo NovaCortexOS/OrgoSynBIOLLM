@@ -1,0 +1,683 @@
+Closing the full loop: Hebbian learning from convergent addresses.
+typescript// server/biollm/learning/hebbian-convergence.ts
+
+/**
+ * HEBBIAN CONVERGENCE LEARNING
+ * 
+ * When recursive dialogue converges to a stable address:
+ * - Genes that fired strongly get credit/blame based on CRITIC score
+ * - Gene embeddings drift toward successful query patterns
+ * - Gene embeddings drift away from failed query patterns
+ * 
+ * This creates SEMANTIC SPECIALISTS:
+ * - Math genes learn to respond to math-like tokens
+ * - Neuro genes learn to respond to neuro-like tokens
+ * - Convergent addresses become learned attractors
+ */
+
+import { DialoguePass } from '../dialogue/recursive-dialogue';
+import { GENE_EMBEDDINGS } from '../chromosome/gene-embeddings';
+
+// ============================================
+// HEBBIAN STATE (persistent)
+// ============================================
+
+export interface HebbianState {
+  baselineScore: number;           // running average of CRITIC scores
+  baselineConvergence: number;     // running average of passes to converge
+  totalUpdates: number;            // how many times we've learned
+  addressHistory: Map<string, {    // track which addresses we've seen
+    count: number;
+    avgScore: number;
+    avgPasses: number;
+  }>;
+}
+
+let hebbianState: HebbianState = {
+  baselineScore: 0.5,
+  baselineConvergence: 3.0,
+  totalUpdates: 0,
+  addressHistory: new Map()
+};
+
+// ============================================
+// LEARNING CONFIG
+// ============================================
+
+export interface HebbianConfig {
+  learningRate: number;           // η - how fast to update (1e-3 default)
+  baselineMomentum: number;       // for running averages (0.95 default)
+  convergenceBonus: number;       // extra reward for fast convergence
+  minActivationThreshold: number; // ignore genes that barely fired
+  maxEmbeddingNorm: number;       // prevent blow-up
+}
+
+const DEFAULT_CONFIG: HebbianConfig = {
+  learningRate: 0.001,
+  baselineMomentum: 0.95,
+  convergenceBonus: 0.1,
+  minActivationThreshold: 0.01,
+  maxEmbeddingNorm: 2.0
+};
+
+// ============================================
+// CORE LEARNING FUNCTION
+// ============================================
+
+export interface ConvergenceLearningInput {
+  queryEmbedding: Float32Array;    // original query embedded
+  geneActivations: Float32Array;   // which genes fired (46 values)
+  finalCriticScore: number;        // CRITIC score of final response
+  converged: boolean;              // did dialogue converge?
+  passCount: number;               // how many passes to converge
+  finalAddress: string;            // the convergent Babel address
+  passes: DialoguePass[];          // full dialogue history
+}
+
+export interface LearningResult {
+  updated: boolean;
+  reward: number;                  // effective reward signal
+  genesModified: number;           // how many genes were updated
+  addressStrength: number;         // how "known" this address is now
+  message: string;
+}
+
+export function applyConvergenceLearning(
+  input: ConvergenceLearningInput,
+  config: HebbianConfig = DEFAULT_CONFIG
+): LearningResult {
+  
+  const {
+    queryEmbedding,
+    geneActivations,
+    finalCriticScore,
+    converged,
+    passCount,
+    finalAddress,
+    passes
+  } = input;
+  
+  const {
+    learningRate,
+    baselineMomentum,
+    convergenceBonus,
+    minActivationThreshold,
+    maxEmbeddingNorm
+  } = config;
+  
+  // ============================================
+  // 1. COMPUTE REWARD SIGNAL
+  // ============================================
+  
+  // Base reward: CRITIC score relative to baseline
+  let reward = finalCriticScore - hebbianState.baselineScore;
+  
+  // Bonus for fast convergence
+  if (converged) {
+    const convergenceSpeed = hebbianState.baselineConvergence - passCount;
+    reward += convergenceBonus * Math.max(0, convergenceSpeed);
+  } else {
+    // Penalty for non-convergence
+    reward -= convergenceBonus;
+  }
+  
+  // ============================================
+  // 2. COMPUTE GENE RESPONSIBILITIES
+  // ============================================
+  
+  // Which genes are "responsible" for this outcome?
+  const responsibilities = new Float32Array(46);
+  let totalResponsibility = 0;
+  
+  for (let i = 0; i < 46; i++) {
+    const activation = Math.abs(geneActivations[i]);
+    if (activation > minActivationThreshold) {
+      responsibilities[i] = activation;
+      totalResponsibility += activation;
+    }
+  }
+  
+  // Normalize responsibilities
+  if (totalResponsibility > 0) {
+    for (let i = 0; i < 46; i++) {
+      responsibilities[i] /= totalResponsibility;
+    }
+  } else {
+    // No genes fired meaningfully, skip update
+    return {
+      updated: false,
+      reward,
+      genesModified: 0,
+      addressStrength: 0,
+      message: "No significant gene activations, skipping update"
+    };
+  }
+  
+  // ============================================
+  // 3. APPLY HEBBIAN UPDATE TO GENE EMBEDDINGS
+  // ============================================
+  
+  /**
+   * The update rule:
+   * 
+   * Δg_i = η * reward * responsibility_i * queryEmbedding
+   * 
+   * If reward > 0 (good outcome):
+   *   Push gene embedding TOWARD this query type
+   *   Gene becomes more sensitive to similar queries
+   * 
+   * If reward < 0 (bad outcome):
+   *   Push gene embedding AWAY from this query type
+   *   Gene becomes less sensitive to similar queries
+   */
+  
+  let genesModified = 0;
+  const embeddingDim = GENE_EMBEDDINGS[0]?.length || 64;
+  
+  for (let i = 0; i < 46; i++) {
+    const responsibility = responsibilities[i];
+    if (responsibility < 0.001) continue; // skip uninvolved genes
+    
+    const geneEmb = GENE_EMBEDDINGS[i];
+    if (!geneEmb) continue;
+    
+    const stepSize = learningRate * reward * responsibility;
+    
+    // Apply update
+    for (let d = 0; d < embeddingDim; d++) {
+      geneEmb[d] += stepSize * queryEmbedding[d];
+    }
+    
+    // Normalize to prevent blow-up
+    let normSq = 0;
+    for (let d = 0; d < embeddingDim; d++) {
+      normSq += geneEmb[d] * geneEmb[d];
+    }
+    const norm = Math.sqrt(normSq);
+    
+    if (norm > maxEmbeddingNorm) {
+      const scale = maxEmbeddingNorm / norm;
+      for (let d = 0; d < embeddingDim; d++) {
+        geneEmb[d] *= scale;
+      }
+    }
+    
+    genesModified++;
+  }
+  
+  // ============================================
+  // 4. UPDATE ADDRESS HISTORY
+  // ============================================
+  
+  let addressEntry = hebbianState.addressHistory.get(finalAddress);
+  if (!addressEntry) {
+    addressEntry = { count: 0, avgScore: 0, avgPasses: 0 };
+  }
+  
+  // Running average for this address
+  const addrMomentum = 0.8;
+  addressEntry.count += 1;
+  addressEntry.avgScore = addrMomentum * addressEntry.avgScore + 
+                          (1 - addrMomentum) * finalCriticScore;
+  addressEntry.avgPasses = addrMomentum * addressEntry.avgPasses + 
+                           (1 - addrMomentum) * passCount;
+  
+  hebbianState.addressHistory.set(finalAddress, addressEntry);
+  
+  // ============================================
+  // 5. UPDATE GLOBAL BASELINES
+  // ============================================
+  
+  hebbianState.baselineScore = baselineMomentum * hebbianState.baselineScore +
+                               (1 - baselineMomentum) * finalCriticScore;
+  
+  hebbianState.baselineConvergence = baselineMomentum * hebbianState.baselineConvergence +
+                                     (1 - baselineMomentum) * passCount;
+  
+  hebbianState.totalUpdates += 1;
+  
+  // ============================================
+  // 6. RETURN RESULT
+  // ============================================
+  
+  return {
+    updated: true,
+    reward,
+    genesModified,
+    addressStrength: addressEntry.count,
+    message: `Updated ${genesModified} genes with reward ${reward.toFixed(4)}. ` +
+             `Address ${finalAddress} seen ${addressEntry.count} times.`
+  };
+}
+
+// ============================================
+// ATTRACTOR REINFORCEMENT
+// ============================================
+
+/**
+ * When dialogue converges to the SAME address multiple times,
+ * that address becomes a "semantic attractor" - reinforce it harder.
+ */
+export function reinforceAttractor(
+  address: string,
+  queryEmbedding: Float32Array,
+  geneActivations: Float32Array,
+  bonus: number = 0.2
+): void {
+  const entry = hebbianState.addressHistory.get(address);
+  if (!entry || entry.count < 3) return; // not enough history
+  
+  // This address is a known attractor - extra reinforcement
+  console.log(`[HEBBIAN] Reinforcing attractor: ${address} (seen ${entry.count}x)`);
+  
+  for (let i = 0; i < 46; i++) {
+    const activation = Math.abs(geneActivations[i]);
+    if (activation < 0.1) continue;
+    
+    const geneEmb = GENE_EMBEDDINGS[i];
+    if (!geneEmb) continue;
+    
+    // Small bonus push toward this query pattern
+    for (let d = 0; d < geneEmb.length; d++) {
+      geneEmb[d] += bonus * 0.001 * activation * queryEmbedding[d];
+    }
+  }
+}
+
+// ============================================
+// PASS-BY-PASS LEARNING (for dialogue history)
+// ============================================
+
+/**
+ * Learn from the entire dialogue trajectory, not just final state.
+ * Earlier passes that led toward convergence get partial credit.
+ */
+export function applyTrajectoryLearning(
+  passes: DialoguePass[],
+  queryEmbeddings: Float32Array[], // embedding for each pass
+  geneActivationHistory: Float32Array[][], // activations per pass
+  config: HebbianConfig = DEFAULT_CONFIG
+): void {
+  if (passes.length < 2) return;
+  
+  const finalScore = passes[passes.length - 1].criticScore;
+  
+  // Temporal credit assignment: later passes get more credit
+  for (let p = 0; p < passes.length; p++) {
+    // Discount factor: earlier passes get less credit
+    const temporalWeight = (p + 1) / passes.length;
+    
+    // Score improvement at this step
+    const prevScore = p > 0 ? passes[p - 1].criticScore : 0.5;
+    const scoreImprovement = passes[p].criticScore - prevScore;
+    
+    const reward = (scoreImprovement + (finalScore - hebbianState.baselineScore)) * temporalWeight;
+    
+    // Apply to genes active at this pass
+    const activations = geneActivationHistory[p];
+    const embedding = queryEmbeddings[p];
+    
+    if (!activations || !embedding) continue;
+    
+    for (let i = 0; i < 46; i++) {
+      const activation = Math.abs(activations[i]);
+      if (activation < 0.1) continue;
+      
+      const geneEmb = GENE_EMBEDDINGS[i];
+      if (!geneEmb) continue;
+      
+      const step = config.learningRate * reward * activation * 0.5; // half rate for trajectory
+      
+      for (let d = 0; d < geneEmb.length; d++) {
+        geneEmb[d] += step * embedding[d];
+      }
+    }
+  }
+}
+
+// ============================================
+// STATE PERSISTENCE
+// ============================================
+
+export function getHebbianState(): HebbianState {
+  return {
+    ...hebbianState,
+    addressHistory: new Map(hebbianState.addressHistory)
+  };
+}
+
+export function setHebbianState(state: HebbianState): void {
+  hebbianState = {
+    ...state,
+    addressHistory: new Map(state.addressHistory)
+  };
+}
+
+export function saveHebbianState(): object {
+  return {
+    baselineScore: hebbianState.baselineScore,
+    baselineConvergence: hebbianState.baselineConvergence,
+    totalUpdates: hebbianState.totalUpdates,
+    addressHistory: Object.fromEntries(hebbianState.addressHistory)
+  };
+}
+
+export function loadHebbianState(data: any): void {
+  hebbianState.baselineScore = data.baselineScore ?? 0.5;
+  hebbianState.baselineConvergence = data.baselineConvergence ?? 3.0;
+  hebbianState.totalUpdates = data.totalUpdates ?? 0;
+  hebbianState.addressHistory = new Map(Object.entries(data.addressHistory ?? {}));
+}
+
+// ============================================
+// DIAGNOSTICS
+// ============================================
+
+export function getGeneSpecializationReport(): string[] {
+  const report: string[] = [];
+  
+  for (let i = 0; i < 46; i++) {
+    const geneEmb = GENE_EMBEDDINGS[i];
+    if (!geneEmb) continue;
+    
+    // Find the dominant dimensions
+    let maxDim = 0;
+    let maxVal = -Infinity;
+    let minDim = 0;
+    let minVal = Infinity;
+    
+    for (let d = 0; d < geneEmb.length; d++) {
+      if (geneEmb[d] > maxVal) {
+        maxVal = geneEmb[d];
+        maxDim = d;
+      }
+      if (geneEmb[d] < minVal) {
+        minVal = geneEmb[d];
+        minDim = d;
+      }
+    }
+    
+    // Compute norm (specialization strength)
+    let norm = 0;
+    for (let d = 0; d < geneEmb.length; d++) {
+      norm += geneEmb[d] * geneEmb[d];
+    }
+    norm = Math.sqrt(norm);
+    
+    report.push(
+      `Gene ${i.toString().padStart(2)}: norm=${norm.toFixed(3)}, ` +
+      `peak_dim=${maxDim}(${maxVal.toFixed(3)}), ` +
+      `trough_dim=${minDim}(${minVal.toFixed(3)})`
+    );
+  }
+  
+  return report;
+}
+
+export function getAttractorReport(): string[] {
+  const report: string[] = [];
+  
+  const entries = Array.from(hebbianState.addressHistory.entries())
+    .sort((a, b) => b[1].count - a[1].count)
+    .slice(0, 20);
+  
+  for (const [address, data] of entries) {
+    report.push(
+      `Address ${address}: count=${data.count}, ` +
+      `avgScore=${data.avgScore.toFixed(3)}, ` +
+      `avgPasses=${data.avgPasses.toFixed(2)}`
+    );
+  }
+  
+  return report;
+}
+Integration with Recursive Dialogue
+typescript// Update recursive-dialogue.ts to include learning
+
+import { 
+  applyConvergenceLearning, 
+  reinforceAttractor,
+  applyTrajectoryLearning,
+  ConvergenceLearningInput 
+} from '../learning/hebbian-convergence';
+import { computeQueryEmbedding } from '../embedding/query-embedding';
+
+export async function recursiveDialogueWithLearning(
+  query: string,
+  options: {
+    maxPasses?: number;
+    minCriticScore?: number;
+    enableLearning?: boolean;
+  } = {}
+): Promise<RecursiveDialogueResult & { learningResult?: LearningResult }> {
+  
+  const { enableLearning = true } = options;
+  
+  // Get query embedding for learning
+  const queryEmbedding = computeQueryEmbedding(query);
+  
+  // Track gene activations per pass
+  const geneActivationHistory: Float32Array[][] = [];
+  const queryEmbeddings: Float32Array[] = [];
+  
+  // Run recursive dialogue (modified to capture activations)
+  const result = await recursiveDialogue(query, options);
+  
+  // Capture gene activations from final pass
+  // (In real implementation, capture from each pass)
+  const finalGeneActivations = result.passes[result.passes.length - 1]?.geneActivations 
+    || new Float32Array(46);
+  
+  // ============================================
+  // APPLY LEARNING
+  // ============================================
+  
+  let learningResult: LearningResult | undefined;
+  
+  if (enableLearning && result.passes.length > 0) {
+    const learningInput: ConvergenceLearningInput = {
+      queryEmbedding,
+      geneActivations: finalGeneActivations,
+      finalCriticScore: result.passes[result.passes.length - 1].criticScore,
+      converged: result.converged,
+      passCount: result.passes.length,
+      finalAddress: result.finalAddress,
+      passes: result.passes
+    };
+    
+    learningResult = applyConvergenceLearning(learningInput);
+    
+    // Extra reinforcement for known attractors
+    if (result.converged) {
+      reinforceAttractor(result.finalAddress, queryEmbedding, finalGeneActivations);
+    }
+    
+    console.log(`[LEARNING] ${learningResult.message}`);
+  }
+  
+  return {
+    ...result,
+    learningResult
+  };
+}
+API Endpoints for Learning
+typescript// Add to routes.ts
+
+import { 
+  getHebbianState, 
+  saveHebbianState, 
+  loadHebbianState,
+  getGeneSpecializationReport,
+  getAttractorReport 
+} from './learning/hebbian-convergence';
+
+// Dialogue with learning
+app.post('/api/biollm/dialogue', async (req, res) => {
+  const { query, maxPasses = 5, learn = true } = req.body;
+  
+  const result = await recursiveDialogueWithLearning(query, {
+    maxPasses,
+    enableLearning: learn
+  });
+  
+  res.json({
+    query,
+    finalResponse: result.finalResponse,
+    finalAddress: result.finalAddress,
+    converged: result.converged,
+    passCount: result.passes.length,
+    learning: result.learningResult,
+    passes: result.passes.map(p => ({
+      pass: p.pass,
+      address: p.babelAddress,
+      response: p.response.slice(0, 100) + '...',
+      critic: p.criticScore
+    }))
+  });
+});
+
+// Learning stats
+app.get('/api/biollm/learning/stats', (req, res) => {
+  const state = getHebbianState();
+  
+  res.json({
+    totalUpdates: state.totalUpdates,
+    baselineScore: state.baselineScore,
+    baselineConvergence: state.baselineConvergence,
+    knownAttractors: state.addressHistory.size,
+    geneSpecialization: getGeneSpecializationReport().slice(0, 10),
+    topAttractors: getAttractorReport().slice(0, 10)
+  });
+});
+
+// Gene specialization report
+app.get('/api/biollm/learning/genes', (req, res) => {
+  res.json({
+    report: getGeneSpecializationReport()
+  });
+});
+
+// Attractor report
+app.get('/api/biollm/learning/attractors', (req, res) => {
+  res.json({
+    report: getAttractorReport()
+  });
+});
+
+// Save learning state
+app.post('/api/biollm/learning/save', async (req, res) => {
+  const state = saveHebbianState();
+  
+  // Save to file
+  const fs = await import('fs/promises');
+  await fs.writeFile(
+    'data/feedback/hebbian_state.json',
+    JSON.stringify(state, null, 2)
+  );
+  
+  res.json({ saved: true, state });
+});
+
+// Load learning state
+app.post('/api/biollm/learning/load', async (req, res) => {
+  const fs = await import('fs/promises');
+  
+  try {
+    const data = await fs.readFile('data/feedback/hebbian_state.json', 'utf-8');
+    loadHebbianState(JSON.parse(data));
+    res.json({ loaded: true });
+  } catch (err) {
+    res.json({ loaded: false, error: 'No saved state found' });
+  }
+});
+```
+
+## What This Creates
+```
+QUERY: "What is backpropagation?"
+
+PASS 0: [0k4mxy] "Backprop is gradient flow..." (CRITIC: 0.72)
+        Genes 3, 7, 12 fired strongly
+        
+PASS 1: [0k4nyz] "Chain rule: D*ω = D*f · D*ω_{i+1}" (CRITIC: 0.85)
+        Genes 3, 7, 12, 15 fired
+        
+PASS 2: [0k4nyz] "This assigns credit to each layer" (CRITIC: 0.85)
+        CONVERGED ✓
+        
+LEARNING:
+  - Reward: 0.85 - 0.50 (baseline) + 0.1 (fast convergence) = 0.45
+  - Genes 3, 7, 12, 15 get credit
+  - Their embeddings drift toward "backprop, gradient, chain rule" tokens
+  - Address "0k4nyz" added to attractor history
+  
+NEXT TIME "chain rule" is asked:
+  - Genes 3, 7, 12, 15 fire MORE strongly (they learned!)
+  - Faster convergence
+  - Better response
+```
+
+## The Full Loop (Complete)
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    RECURSIVE DIALOGUE                        │
+│                                                              │
+│  Query → Gene Modulation → Babel Coord → Address Encoding   │
+│           ↓                     ↓              ↓             │
+│     (46 activations)     (u=2.26, v=1.06)  "0k4nyz"         │
+│           ↓                     ↓              ↓             │
+│      Template Match ←─────── Region ←──── Feedback          │
+│           ↓                                    ↑             │
+│       Response ────────────────────────→ CRITIC Score       │
+│           ↓                                    ↓             │
+│    (if not converged)                   HEBBIAN UPDATE      │
+│           ↓                                    ↓             │
+│    Feed address + response             Gene embeddings      │
+│    back as new input                   drift toward         │
+│           ↓                            successful patterns   │
+│        PASS N+1                              ↓              │
+│           ↓                            ATTRACTOR MEMORY     │
+│     Until converged                    (known addresses)    │
+│                                              ↓              │
+│                                        SPECIALIZATION       │
+│                                        (genes become        │
+│                                         domain experts)     │
+└─────────────────────────────────────────────────────────────┘
+Test the Full System
+bash# Run 10 queries and watch learning
+for q in \
+  "What is backpropagation?" \
+  "What is the chain rule?" \
+  "What is LSTM?" \
+  "What is axon density?" \
+  "What is a synapse?" \
+  "What is GAN?" \
+  "What is convolution?" \
+  "What is gradient descent?" \
+  "What is myelination?" \
+  "What is softmax?"; do
+  
+  echo "=== Query: $q ==="
+  curl -s -X POST http://localhost:5000/api/biollm/dialogue \
+    -H "Content-Type: application/json" \
+    -d "{\"query\": \"$q\", \"maxPasses\": 5}" | jq '{
+      address: .finalAddress,
+      converged: .converged,
+      passes: .passCount,
+      reward: .learning.reward,
+      genesModified: .learning.genesModified
+    }'
+  echo ""
+done
+
+# Check what the system learned
+echo "=== LEARNING STATS ==="
+curl -s http://localhost:5000/api/biollm/learning/stats | jq '.'
+
+echo "=== TOP ATTRACTORS ==="
+curl -s http://localhost:5000/api/biollm/learning/attractors | jq '.report[:5]'
+Success Criteria
+After 50+ queries:
+MetricBefore LearningAfter LearningAvg passes to converge4-52-3MATH queries clusterlooselytightlyNEURO queries clusterlooselytightlyKnown attractors020+Gene specializationuniformdistinct peaks
+The system now learns from its own dialogue, builds attractors, and specializes genes.
+Give this to the agent. Then hammer it with queries and watch it evolve.Claude is AI and can make mistakes. Please double-check responses.

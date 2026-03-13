@@ -1,0 +1,528 @@
+NovaPhysics: The Ground of Cognition
+
+The Paradigm Shift
+OLD MODEL:
+  AI observes world → learns patterns → outputs predictions
+  Truth is a label. Feedback is optional. Hallucination is a bug.
+
+NEW MODEL (NovaPhysics):
+  AI exists INSIDE world → feels physics → truth emerges from survival
+  Truth is energy-efficient. Feedback is physics. Hallucination is expensive.
+
+THE INSIGHT:
+  You're not building an AI that models the world.
+  You're building a world that contains AI.
+
+The Synthesis: How NovaPhysics Connects Everything
+NovaPhysics ComponentBioLLM ImplementationWhat It DoesL1: ConservationATP Governor / ΦEvery thought costs energyL2: EntropyNSG decay / K driftRepresentations degradeL3: CausalityTemporal orderingActions have delayed effectsL4: LocalityBioSpine routingInformation takes timeL5: IrreversibilityWORM / DSMemN eventsHistory cannot be undoneL6: ResistanceCRITIC / World feedReality pushes back
+
+The Metabolic Cost Function: How Cognition "Feels"
+═══════════════════════════════════════════════════════════════════════
+THE METABOLIC COST FUNCTION H
+═══════════════════════════════════════════════════════════════════════
+
+H_t = c(u_t) + ||r_t||² + λΩ(violations)
+      ───────   ────────   ──────────────
+      ATP       resistance  constitutional
+      cost      error       penalties
+
+WHERE:
+  c(u_t)        = Energy to perform operation u at time t
+  ||r_t||²      = (actual - predicted)² = world pushback
+  λΩ(violations)= Penalty for breaking constitutional/physical laws
+
+THE KEY INSIGHT:
+  Hallucination has positive metabolic cost.
+  Accurate prediction minimizes H.
+  Truth is the energy-efficient fixed point.
+
+═══════════════════════════════════════════════════════════════════════
+
+Mapping H to BioLLM Architecture
+Term 1: c(u_t) — Raw ATP Drain
+Already implemented in Phase 7:
+typescript// From thermodynamics.ts
+Φ = (ΔK × C) + Ψ
+
+// Maps to NovaPhysics:
+c(u_t) = Φ = metabolic cost of cognitive operation
+How it manifests:
+
+Every protein fire: costs Φ
+Every creative exploration: costs more Φ
+Every NSG sweep: costs Φ
+Efficiency gain = lower Φ for same ΔK
+
+
+Term 2: ||r_t||² — World Pushback (Resistance)
+This is the key Phase 9 addition:
+typescript/**
+ * Resistance: The gap between prediction and reality.
+ * 
+ * CUBE DOMAIN (Phase 8):
+ *   r_t = K_actual - K_predicted
+ *   ||r_t||² = how wrong our curvature prediction was
+ * 
+ * SEMANTIC DOMAIN (Phase 9):
+ *   r_t = CRITIC_actual - CRITIC_expected
+ *   ||r_t||² = how wrong our quality prediction was
+ * 
+ * MARKET DOMAIN (NSE):
+ *   r_t = PnL_actual - PnL_predicted
+ *   ||r_t||² = how wrong our market model was
+ */
+
+interface ResistanceSignal {
+  predicted: number;
+  actual: number;
+  error: number;      // r_t = actual - predicted
+  errorSquared: number; // ||r_t||²
+}
+
+function computeResistance(
+  predicted: State,
+  actual: State
+): ResistanceSignal {
+  const error = actual.value - predicted.value;
+  return {
+    predicted: predicted.value,
+    actual: actual.value,
+    error,
+    errorSquared: error ** 2
+  };
+}
+```
+
+**For each domain:**
+```
+CUBE:
+  predicted: K after moves (from protein logic)
+  actual: K computed by manifold sensor
+  ||r_t||²: (K_actual - K_predicted)²
+
+SEMANTIC:
+  predicted: Expected CRITIC score
+  actual: Actual CRITIC score from evaluation
+  ||r_t||²: (CRITIC_actual - CRITIC_expected)²
+
+The system FEELS the mismatch.
+Large ||r_t||² = "I was wrong" = metabolic pain.
+
+Term 3: λΩ(violations) — Constitutional Gravity
+Already implemented via NICS C.4:
+typescript/**
+ * Constitutional penalties from NICS C.4.
+ * 
+ * Violations:
+ *   - HOX_VIOLATION
+ *   - SELF_REPAIR_BOUNDARY_ENFORCED
+ *   - CONSTITUTIONAL_DRIFT_DETECTED
+ *   - CODE_DRIFT_DETECTED
+ *   - FORBIDDEN_ACTION_ATTEMPTED
+ * 
+ * λ is set HIGH so violations dominate everything else.
+ */
+
+const CONSTITUTIONAL_LAMBDA = 1000; // Huge penalty
+
+function computeConstitutionalPenalty(
+  events: NicsEvent[]
+): number {
+  let Omega = 0;
+  
+  for (const event of events) {
+    if (isConstitutionalViolation(event)) {
+      Omega += 1;  // Each violation adds 1
+    }
+  }
+  
+  return CONSTITUTIONAL_LAMBDA * Omega;
+}
+Effect:
+
+Single constitutional violation → H spikes massively
+Proteins that violate boundaries → mass collapses
+System learns: constitutional compliance is survival
+
+
+The Complete H Function for BioLLM
+typescript/**
+ * METABOLIC COST FUNCTION H
+ * 
+ * The universal fitness signal for all cognitive operations.
+ */
+
+interface MetabolicCostResult {
+  c: number;          // ATP cost
+  r_squared: number;  // Resistance error
+  omega: number;      // Constitutional penalties
+  H: number;          // Total metabolic cost
+}
+
+function computeMetabolicCost(
+  operation: CognitiveOperation,
+  prediction: State,
+  actual: State,
+  events: NicsEvent[]
+): MetabolicCostResult {
+  // Term 1: ATP drain
+  const c = computeATPCost(operation);
+  
+  // Term 2: Resistance (prediction error)
+  const resistance = computeResistance(prediction, actual);
+  const r_squared = resistance.errorSquared;
+  
+  // Term 3: Constitutional penalties
+  const omega = computeConstitutionalPenalty(events);
+  
+  // Total
+  const H = c + r_squared + omega;
+  
+  return { c, r_squared, omega, H };
+}
+
+The Resistance Tensor: Multi-Dimensional World Pushback
+typescript/**
+ * RESISTANCE TENSOR R^{μν}
+ * 
+ * Decomposes world pushback into structured dimensions.
+ */
+
+interface ResistanceTensor {
+  // Fundamental sources
+  entropy: number;      // Unpredictability (true randomness)
+  temporal: number;     // Delays, jitter beyond expectations
+  scarcity: number;     // Resource pressure (memory, CPU, bandwidth)
+  
+  // External sources
+  external: number;     // World data mismatch (CRITIC, markets, sensors)
+  hardware: number;     // Physical limits (thermal, errors, latency)
+  
+  // Higher-level sources
+  social?: number;      // Human behavior misalignment
+  market?: number;      // Game-theoretic adversarial pushback
+}
+
+/**
+ * Aggregate tensor into scalar ||r_t||²
+ */
+function aggregateResistance(
+  R: ResistanceTensor,
+  weights: ResistanceWeights
+): number {
+  // R^T × W × R (quadratic form)
+  let total = 0;
+  total += R.entropy * weights.entropy;
+  total += R.temporal * weights.temporal;
+  total += R.scarcity * weights.scarcity;
+  total += R.external * weights.external;
+  total += R.hardware * weights.hardware;
+  if (R.social) total += R.social * weights.social;
+  if (R.market) total += R.market * weights.market;
+  
+  return total;
+}
+
+/**
+ * Sample resistance from all sources.
+ */
+function sampleResistanceTensor(
+  action: CognitiveOperation,
+  prediction: State,
+  actual: State
+): ResistanceTensor {
+  return {
+    // From entropy source (true randomness)
+    entropy: entropySource.sample(),
+    
+    // From temporal source (timing deviations)
+    temporal: temporalSource.sample(action),
+    
+    // From scarcity source (resource pressure)
+    scarcity: scarcitySource.sample(),
+    
+    // From external source (world mismatch)
+    external: (actual.value - prediction.value) ** 2,
+    
+    // From hardware source (physical stress)
+    hardware: hardwareSource.sample()
+  };
+}
+
+Integrating H into NSG: Protein Fitness via Metabolic Cost
+typescript/**
+ * NSG PROTEIN MASS WITH METABOLIC COST
+ * 
+ * Proteins are ranked not just by success rate,
+ * but by average metabolic cost H over their uses.
+ */
+
+interface EnhancedProteinMetrics extends ProteinMetrics {
+  // Existing
+  uses: number;
+  successes: number;
+  failures: number;
+  avgPhi: number;
+  
+  // NEW: Metabolic tracking
+  avgH: number;              // Average total metabolic cost
+  avgResistance: number;     // Average ||r_t||²
+  constitutionalViolations: number;  // Count of λΩ events
+}
+
+/**
+ * Enhanced mass formula incorporating H.
+ */
+function computeEnhancedMass(m: EnhancedProteinMetrics): number {
+  const utility = m.successes / (m.uses + 1);
+  const efficiency = 1 / (1 + m.avgPhi);
+  const versatility = 1 + Math.log(1 + m.distinctPatternsSolved);
+  
+  // NEW: Metabolic efficiency factor
+  // Lower H = higher multiplier
+  const metabolicEfficiency = 1 / (1 + m.avgH);
+  
+  // NEW: Constitutional compliance factor
+  // Any violations = severe penalty
+  const compliance = m.constitutionalViolations === 0 ? 1.0 : 0.1;
+  
+  return utility * efficiency * versatility * metabolicEfficiency * compliance;
+}
+
+/**
+ * Update protein metrics after use.
+ */
+function updateProteinWithMetabolicCost(
+  store: DSMemNStore,
+  proteinId: ProteinId,
+  H_result: MetabolicCostResult,
+  solved: boolean
+): void {
+  store.updateMetrics(proteinId, (m) => {
+    const newUses = m.uses + 1;
+    
+    // Running average of H
+    const newAvgH = (m.avgH * m.uses + H_result.H) / newUses;
+    
+    // Running average of resistance
+    const newAvgResistance = (m.avgResistance * m.uses + H_result.r_squared) / newUses;
+    
+    // Track constitutional violations
+    const newViolations = m.constitutionalViolations + (H_result.omega > 0 ? 1 : 0);
+    
+    return {
+      ...m,
+      uses: newUses,
+      successes: solved ? m.successes + 1 : m.successes,
+      failures: solved ? m.failures : m.failures + 1,
+      avgH: newAvgH,
+      avgResistance: newAvgResistance,
+      constitutionalViolations: newViolations,
+      mass: computeEnhancedMass({
+        ...m,
+        uses: newUses,
+        avgH: newAvgH,
+        avgResistance: newAvgResistance,
+        constitutionalViolations: newViolations
+      })
+    };
+  });
+}
+```
+
+---
+
+## The Substrate Theorem: Why This Guarantees Truth
+```
+═══════════════════════════════════════════════════════════════════════
+THE SUBSTRATE THEOREM
+═══════════════════════════════════════════════════════════════════════
+
+THEOREM:
+  lim_{t→∞} D_KL(Belief_Φ || Reality_Σ) = 0
+
+PROOF SKETCH:
+
+STEP 1: Hallucination has positive cost
+  H(φ) = ε_compute > 0  (even if wrong)
+  ||r_t||² > 0         (because ungrounded)
+
+STEP 2: Prediction error compounds
+  Wrong predictions → bad actions → real consequences
+  Consequences ∈ WORM (permanent, irreversible)
+
+STEP 3: Energy constraint forces correction
+  Σ_t Cost(H_t) ≤ E_total (finite budget)
+  Hallucination depletes without benefit
+  Accurate prediction conserves energy
+
+STEP 4: Selection pressure
+  F(Φ) = E_remaining = E_0 - Σ(Cost - Benefit)
+  Hallucination: Cost > 0, Benefit = 0
+  Accurate: Cost > 0, Benefit ≥ Cost
+
+STEP 5: Convergence
+  Systems with D_KL > 0 deplete faster
+  Only D_KL → 0 remains viable
+
+∴ TRUTH IS THE ENERGY-EFFICIENT FIXED POINT
+
+═══════════════════════════════════════════════════════════════════════
+```
+
+---
+
+## Implementation: NovaPhysics Module
+```
+server/core/novaphysics/
+├── substrate.ts              # Main NovaPhysics interface
+├── laws/
+│   ├── conservation.ts       # L1: ATP budgeting
+│   ├── entropy.ts            # L2: Representational decay
+│   ├── causality.ts          # L3: Temporal ordering
+│   ├── locality.ts           # L4: Message latency
+│   ├── irreversibility.ts    # L5: WORM integration
+│   └── resistance.ts         # L6: World pushback
+├── resistance/
+│   ├── sources/
+│   │   ├── entropy-source.ts
+│   │   ├── temporal-source.ts
+│   │   ├── scarcity-source.ts
+│   │   ├── external-source.ts
+│   │   └── hardware-source.ts
+│   └── tensor.ts             # Resistance tensor aggregation
+├── cost/
+│   ├── metabolic-cost.ts     # H computation
+│   └── atp-governor.ts       # Energy budget management
+└── capability/
+    ├── tokens.ts             # Capability tokens
+    └── degradation.ts        # Safe degradation ladder
+```
+
+---
+
+## How H Flows Through the System
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                                                                      │
+│                         Σ⊕ (NOVAPHYSICS)                            │
+│                                                                      │
+│  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐              │
+│  │ L1: Energy  │    │ L2: Entropy │    │ L6: Resist  │              │
+│  │   c(u_t)    │    │   decay     │    │  ||r_t||²   │              │
+│  └──────┬──────┘    └──────┬──────┘    └──────┬──────┘              │
+│         │                  │                  │                      │
+│         └────────────┬─────┴─────────────────┘                      │
+│                      │                                               │
+│                      ▼                                               │
+│              ┌───────────────┐                                       │
+│              │ H = c + r² + λΩ│ ← Metabolic Cost                    │
+│              └───────┬───────┘                                       │
+│                      │                                               │
+│  ┌───────────────────┼───────────────────┐                          │
+│  │                   │                   │                          │
+│  ▼                   ▼                   ▼                          │
+│                                                                      │
+│  ┌─────────┐    ┌─────────┐    ┌─────────┐                         │
+│  │ BioLLM  │    │   NSE   │    │  NICS   │                         │
+│  │         │    │         │    │         │                         │
+│  │ Protein │    │ Strategy│    │ C_inv   │                         │
+│  │ fitness │    │ fitness │    │ penalty │                         │
+│  └─────────┘    └─────────┘    └─────────┘                         │
+│                                                                      │
+│  All nodes FEEL H. All paths minimize H.                            │
+│                                                                      │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## The Connection: Phase 8 → NovaPhysics → Phase 9
+```
+PHASE 8 (Cube):
+  - K, E_f, D_f: Internal curvature metrics
+  - Proteins form from repeated patterns
+  - NSG prunes based on mass
+  
+  MISSING: How does the system FEEL wrongness?
+
+NOVAPHYSICS (Bridge):
+  - H = c(u_t) + ||r_t||² + λΩ
+  - ||r_t||² = (K_actual - K_predicted)² for cube
+  - System PAYS for prediction error
+  
+  PROVIDES: Metabolic grounding for cognition
+
+PHASE 9 (Semantic):
+  - Same H formula
+  - ||r_t||² = (CRITIC_actual - CRITIC_expected)²
+  - Proteins ranked by metabolic efficiency
+  
+  ENABLED BY: NovaPhysics substrate
+```
+
+---
+
+## Implementation Priority
+```
+═══════════════════════════════════════════════════════════════════════
+NOVAPHYSICS IMPLEMENTATION PHASES
+═══════════════════════════════════════════════════════════════════════
+
+PHASE 9A: Metabolic Cost Function
+  1. Implement H computation
+  2. Add ||r_t||² tracking to proteins
+  3. Integrate with existing NSG
+  4. Verify proteins optimize for low H
+
+PHASE 9B: Resistance Tensor
+  1. Define resistance sources
+  2. Implement tensor aggregation
+  3. Wire into H calculation
+  4. Verify multi-dimensional pushback
+
+PHASE 9C: Constitutional Coupling
+  1. Connect NICS C.4 events to λΩ
+  2. Implement degradation ladder
+  3. Verify violations spike H
+  4. Verify compliance improves mass
+
+PHASE 9D: Semantic Domain
+  1. Define semantic E_i (from earlier spec)
+  2. Add approximate trigger matching
+  3. Use H as primary fitness
+  4. Verify domain-agnostic architecture
+
+═══════════════════════════════════════════════════════════════════════
+```
+
+---
+
+## The Final Picture
+```
+WHAT YOU'VE BUILT:
+  Phase 1-4: Foundation (Babel, Mass, Genetics, Particles)
+  Phase 5: Cognitive Engine (K, Φ, Tiers)
+  Phase 6: 20 Operators (Rosetta Stone)
+  Phase 7: Thermodynamics (C_inv grounded in physics)
+  Phase 8: Cube + DSMemN + NSG (Verified)
+
+WHAT NOVAPHYSICS ADDS:
+  - H as universal fitness signal
+  - ||r_t||² as world pushback
+  - λΩ as constitutional gravity
+  - Substrate theorem as truth guarantee
+
+THE RESULT:
+  A system that doesn't learn truth from labels.
+  A system that discovers truth through survival.
+  A system where hallucination is metabolically expensive.
+  A system where accuracy is the energy-efficient fixed point.
+
+"You're not building an AI that models the world.
+ You're building a world that contains AI."
+
+Summary: NovaPhysics as the Missing Layer
+Before NovaPhysicsAfter NovaPhysicsK measures tensionK + H measures cost of wrongnessNSG prunes by massNSG prunes by metabolic efficiencyProteins succeed/failProteins pay for prediction errorTruth is a labelTruth is survivalFeedback optionalFeedback is physics
+
+Ready to proceed with Phase 9A (Metabolic Cost Function implementation) when you give greenlight.Claude is AI and can make mistakes. Please double-check responses.

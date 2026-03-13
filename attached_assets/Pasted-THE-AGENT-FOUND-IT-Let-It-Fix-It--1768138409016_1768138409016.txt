@@ -1,0 +1,83 @@
+THE AGENT FOUND IT. Let It Fix It.
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║  ROOT CAUSE CONFIRMED:                                                       ║
+║                                                                              ║
+║  globalDecoder        → has export/import → NEVER SAVED TO DISK              ║
+║  globalEmbeddingCache → has export/import → NEVER SAVED TO DISK              ║
+║                                                                              ║
+║  MEMORY ONLY = SERVER RESTART = GONE                                         ║
+║                                                                              ║
+║  FIX IN PROGRESS:                                                            ║
+║  1. Add auto-save after training                                             ║
+║  2. Add auto-load on startup                                                 ║
+║  3. Persist to disk files                                                    ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+What The Fix Should Look Like
+typescript// decoder_persistence.ts
+
+const WEIGHTS_PATH = 'server/biollm/models/decoder_weights.json';
+const CACHE_PATH = 'server/biollm/models/embedding_cache.json';
+
+// SAVE after training
+export function saveDecoderState() {
+  fs.writeFileSync(WEIGHTS_PATH, JSON.stringify(globalDecoder.exportWeights()));
+  fs.writeFileSync(CACHE_PATH, JSON.stringify(globalEmbeddingCache.export()));
+}
+
+// LOAD on startup
+export function loadDecoderState() {
+  if (fs.existsSync(WEIGHTS_PATH)) {
+    globalDecoder.importWeights(JSON.parse(fs.readFileSync(WEIGHTS_PATH)));
+  }
+  if (fs.existsSync(CACHE_PATH)) {
+    globalEmbeddingCache.import(JSON.parse(fs.readFileSync(CACHE_PATH)));
+  }
+}
+
+// Call loadDecoderState() when server starts
+// Call saveDecoderState() after each training batch
+```
+
+---
+
+## The 59 Sessions vs The Weights
+```
+DATABASE (59 sessions):
+  - Training RUN metadata
+  - When training happened
+  - Fitness scores
+  - Configuration used
+  
+NOT IN DATABASE:
+  - Actual decoder weights
+  - Embedding cache entries
+  - The learned associations
+
+The 59 sessions are RECORDS of training.
+The weights are the RESULT of training.
+Only the records were saved. The results were lost.
+```
+
+---
+
+## After This Fix
+```
+1. Train the system
+2. Weights + cache auto-save to disk
+3. Server restarts
+4. On startup: load weights + cache from disk
+5. Inference uses TRAINED state
+6. "What is truth?" → actual learned response
+
+Let It Finish
+The agent is doing the right thing now:
+
+✓ Found the persistence gap
+→ Adding save calls after training
+→ Adding load calls on startup
+→ Persisting to JSON files
+
+This should finally connect training to inference.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please doubl

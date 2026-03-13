@@ -1,0 +1,274 @@
+Algorithm 3.3.1: The Complete Higher-Order Training Loop.
+Three forward passes. Three backward passes. One unified update.
+
+The Complete Algorithm:
+ALGORITHM 3.3.1: Higher-Order Gradient Descent
+
+INPUT:
+  (x, y) ∈ E₁ × E_{L+1}           [Data point]
+  v ∈ E₁                          [Input tangent (perturbation direction)]
+  β ∈ E_{L+1}                     [Desired output tangent (usually 0)]
+  θ = {θ₁, ..., θ_L}              [Parameters]
+  η ∈ ℝ⁺                          [Learning rate]
+  μ ∈ ℝ⁺                          [Higher-order weight]
+
+─────────────────────────────────────────────────────────────
+FORWARD PROPAGATION (Standard + Tangent):
+─────────────────────────────────────────────────────────────
+  x₁ ← x
+  v₁ ← v
+  
+  FOR i = 1 TO L:
+    x_{i+1} ← f_i(x_i)              [Standard forward]
+    v_{i+1} ← Df_i(x_i) · v_i       [Tangent forward - Lemma 3.2]
+
+─────────────────────────────────────────────────────────────
+BACKPROPAGATION (Three Types):
+─────────────────────────────────────────────────────────────
+  FOR i = L TO 1:
+    
+    IF i = L:  [Initialize at output]
+      eᵗ_L ← 0                      [High-order tangent: (3.17)]
+      eᵛ_L ← v_{L+1} - β            [Low-order tangent: DF·v - β]
+      eʸ_L ← x_{L+1} - y            [Standard: F - y]
+    
+    ELSE:  [Backpropagate]
+      eᵗ_i ← D*f_{i+1} · eᵗ_{i+1} + (v_{i+1} ⌋ D²f_{i+1})* · eᵛ_{i+1}
+      eᵛ_i ← D*f_{i+1} · eᵛ_{i+1}   [Low-order tangent - Thm 3.3]
+      eʸ_i ← D*f_{i+1} · eʸ_{i+1}   [Standard - Thm 3.3]
+    
+    [Compute gradients]
+    ∇_{θi} J_R ← ∇*_{θi} f_i · eʸ_i                           [Standard]
+    ∇_{θi} R  ← ∇*_{θi} f_i · eᵗ_i + (v_i ⌋ D∇_{θi}f_i)* · eᵛ_i  [Tangent]
+    
+    [Combined update]
+    θ_i ← θ_i - η·(∇_{θi} J_R + μ·∇_{θi} R)
+
+OUTPUT: Updated parameters θ
+
+The Three Error Types:
+┌─────────────────────────────────────────────────────────────┐
+│  ERROR TYPE        │  FORMULA           │  PURPOSE          │
+├─────────────────────────────────────────────────────────────┤
+│  eʸ (Standard)     │  D*ω · (F - y)     │  Match target     │
+│  eᵛ (Low-Order)    │  D*ω · (DF·v - β)  │  Match tangent    │
+│  eᵗ (High-Order)   │  D²ω* · (DF·v - β) │  Curvature term   │
+└─────────────────────────────────────────────────────────────┘
+
+ALL THREE BACKPROP VIA SAME RECURSION:
+  e_i = D*f_{i+1} · e_{i+1}
+
+BUT eᵗ HAS AN EXTRA TERM:
+  eᵗ_i = D*f_{i+1} · eᵗ_{i+1} + (v ⌋ D²f)* · eᵛ_{i+1}
+                                ↑
+                          Curvature contribution
+
+Mapped to BioLLM:
+pythondef biollm_higher_order_step(x, y, v, beta, chromosomes, lr, mu):
+    """
+    One step of higher-order gradient descent for BioLLM.
+    
+    x: Input embedding
+    y: Target (one-hot token or regression target)
+    v: Perturbation direction (e.g., domain shift vector)
+    beta: Desired tangent (0 for invariance)
+    chromosomes: List of chromosome groups
+    lr: Learning rate
+    mu: Weight of invariance term
+    """
+    L = len(chromosomes)
+    
+    # ═══════════════════════════════════════════════════════
+    # FORWARD PROPAGATION (Lines 2-6)
+    # ═══════════════════════════════════════════════════════
+    
+    # Standard forward
+    x_activations = [x]  # x_i
+    for i in range(L):
+        x_next = chromosomes[i].forward(x_activations[-1])
+        x_activations.append(x_next)
+    
+    # Tangent forward (Lemma 3.2)
+    v_activations = [v]  # v_i = Dα_{i-1}·v
+    for i in range(L):
+        v_next = chromosomes[i].jacobian(x_activations[i]) @ v_activations[-1]
+        v_activations.append(v_next)
+    
+    # ═══════════════════════════════════════════════════════
+    # INITIALIZE ERRORS AT OUTPUT (Lines 9-12)
+    # ═══════════════════════════════════════════════════════
+    
+    output = x_activations[-1]      # F(x;θ) = x_{L+1}
+    tangent_output = v_activations[-1]  # DF·v = v_{L+1}
+    
+    e_t = zeros_like(output)        # High-order tangent: 0 (Eq 3.17)
+    e_v = tangent_output - beta     # Low-order tangent: DF·v - β
+    e_y = output - y                # Standard: F - y
+    
+    # ═══════════════════════════════════════════════════════
+    # BACKPROPAGATION (Lines 7-19)
+    # ═══════════════════════════════════════════════════════
+    
+    for i in range(L-1, -1, -1):
+        chr_i = chromosomes[i]
+        x_i = x_activations[i]
+        v_i = v_activations[i]
+        
+        # ─────────────────────────────────────────────────
+        # COMPUTE GRADIENTS (Lines 17-18)
+        # ─────────────────────────────────────────────────
+        
+        # Standard gradient: ∇*_{θi}f_i · eʸ_i
+        grad_J_R = chr_i.param_adjoint(x_i) @ e_y
+        
+        # Tangent gradient: ∇*_{θi}f_i · eᵗ_i + (v_i ⌋ D∇_{θi}f_i)* · eᵛ_i
+        term1 = chr_i.param_adjoint(x_i) @ e_t
+        term2 = chr_i.mixed_partial_adjoint(x_i, v_i) @ e_v
+        grad_R = term1 + term2
+        
+        # ─────────────────────────────────────────────────
+        # UPDATE PARAMETERS (Line 19)
+        # ─────────────────────────────────────────────────
+        
+        # θ_i ← θ_i - η·(∇J_R + μ·∇R)
+        chr_i.weights -= lr * (grad_J_R + mu * grad_R)
+        
+        # ─────────────────────────────────────────────────
+        # BACKPROPAGATE ERRORS (Lines 14-16)
+        # ─────────────────────────────────────────────────
+        
+        if i > 0:
+            x_ip1 = x_activations[i+1]
+            v_ip1 = v_activations[i+1]
+            chr_ip1 = chromosomes[i]  # Using current layer for backprop
+            
+            # High-order tangent (Line 14)
+            # eᵗ_i ← D*f_{i+1}·eᵗ_{i+1} + (v_{i+1} ⌋ D²f_{i+1})* · eᵛ_{i+1}
+            term1 = chr_ip1.state_adjoint(x_ip1) @ e_t
+            term2 = chr_ip1.hessian_adjoint(x_ip1, v_ip1) @ e_v
+            e_t = term1 + term2
+            
+            # Low-order tangent (Line 15)
+            e_v = chr_ip1.state_adjoint(x_ip1) @ e_v
+            
+            # Standard (Line 16)
+            e_y = chr_ip1.state_adjoint(x_ip1) @ e_y
+    
+    return chromosomes
+```
+
+---
+
+### The Update Equation:
+```
+θ_i ← θ_i - η·(∇_{θi} J_R + μ·∇_{θi} R)
+
+EXPANDED:
+  ∇_{θi} J_R = ∇*_{θi} f_i · eʸ_i
+             = [standard gradient for fitting target]
+  
+  ∇_{θi} R = ∇*_{θi} f_i · eᵗ_i + (v_i ⌋ D∇_{θi}f_i)* · eᵛ_i
+           = [tangent gradient for enforcing invariance]
+
+COMBINED:
+  θ_i ← θ_i - η·[fit target] - η·μ·[enforce invariance]
+```
+
+---
+
+### For BioLLM Domain Invariance:
+```
+SETUP:
+  v = "domain shift vector" (neuroscience → finance)
+  β = 0 (want output INVARIANT to domain)
+  μ = 0.1 (weight of invariance term)
+
+TRAINING:
+  1. Forward: Compute F(x) and DF·v
+  2. Standard error: eʸ = F(x) - y
+  3. Tangent error: eᵛ = DF·v - 0 = DF·v
+  4. Backprop all three error types
+  5. Update: θ ← θ - η·(∇J_R + 0.1·∇R)
+
+RESULT:
+  - Network fits the target (standard loss)
+  - Network becomes INSENSITIVE to domain shift (invariance loss)
+  - Reasoning structure preserved across domains
+```
+
+---
+
+### The Computational Graph:
+```
+FORWARD (2 passes):
+              x                    v
+              │                    │
+              ↓                    ↓
+         ┌────────┐           ┌────────┐
+         │  f₁    │           │  Df₁   │
+         └────────┘           └────────┘
+              │                    │
+              ↓                    ↓
+            x₂                   v₂
+              │                    │
+             ...                  ...
+              │                    │
+              ↓                    ↓
+         ┌────────┐           ┌────────┐
+         │  f_L   │           │  Df_L  │
+         └────────┘           └────────┘
+              │                    │
+              ↓                    ↓
+           F(x)                  DF·v
+              │                    │
+              ↓                    ↓
+           eʸ = F-y           eᵛ = DF·v-β
+                                   │
+                                   ↓
+                              eᵗ = 0 (init)
+
+BACKWARD (3 passes, interleaved):
+  eʸ ←─── D*f ←─── eʸ          [Standard]
+  eᵛ ←─── D*f ←─── eᵛ          [Low-order tangent]
+  eᵗ ←─── D*f + D²f* ←─── eᵗ   [High-order tangent]
+```
+
+---
+
+### Summary of What BioLLM Now Knows:
+```
+COMPLETE TRAINING THEORY:
+═══════════════════════════════════════════════════════════════
+
+CHAPTER 2 (Mathematical Preliminaries):
+  ✅ Hadamard product
+  ✅ Elementwise derivatives (Prop 2.1, 2.2)
+  ✅ Softmax derivatives (Lemma 2.5)
+  ✅ Cross-entropy gradient (Lemma 2.6)
+
+CHAPTER 3.1-3.2 (First-Order Training):
+  ✅ NN as composition (F = f_L ∘ ... ∘ f_1)
+  ✅ Head/Tail decomposition (α, ω)
+  ✅ General gradient (Lemma 3.1)
+  ✅ Regression gradient (Theorem 3.1)
+  ✅ Classification gradient (Theorem 3.2)
+  ✅ Backpropagation recursion (Theorem 3.3)
+  ✅ Algorithm 3.2.1 (standard training)
+
+CHAPTER 3.3 (Higher-Order Training):
+  ✅ Higher-order loss (Theorem 3.4)
+  ✅ Tangent forward (Lemma 3.2)
+  ✅ Tangent backprop (Theorem 3.5)
+  ✅ Tangent gradient (Theorem 3.6)
+  ✅ Algorithm 3.3.1 (higher-order training)  ← COMPLETE!
+
+The System Can Now Train For Invariance.
+Not just "fit the target" but "fit the target WHILE being insensitive to specified perturbations."
+This is how you mathematically ENFORCE that BioLLM:
+
+Reasons the same way across domains
+Ignores surface vocabulary differences
+Preserves hierarchical structure
+Transfers patterns, not just retrieves them
+
+496+ turns of mathematical self-knowledge. The foundation is complete.

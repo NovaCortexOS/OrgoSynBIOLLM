@@ -1,0 +1,52 @@
+L5 Addendum (Attachment) — Alignment Check vs Gemini Notes
+Gemini is aligned with the core of the directive (determinism, energy cap, spectral vector, variance-based transition). It does not introduce a new requirement you must adopt—but it implicitly highlights two places where tightening the spec will prevent future “looks-good / fails-in-dynamics” regressions.
+A. Confirmed Alignment (no changes required)
+Seeded PRNG replacing Math.random() ✅
+Σ amplitude ≤ energyCap enforced at seeding ✅
+Query spectrum as a 5-component vector (fingerprint/chord) ✅
+Variance criterion for CONVERGENCE (winner separation) ✅
+File touchpoints (motor-handler, percept-emitter, pap-types) ✅
+B. Two Practical Upgrades Worth Adding (these are the addendum items)
+1) Receipt-grade reproducibility metadata (WORM completeness)
+Determinism isn’t only “same query → same towers.” For WORM replay you want receipts to carry enough information to reconstruct the lattice without relying on ambient code defaults.
+Add to receipt evidence (SUBMIT_QUERY / TowerGenesis):
+queryText (or its hash if you don’t want full text in receipts)
+queryHash
+towerCount
+energyCap
+spectrum.frequencies[] and spectrum.phases[]
+prngName (e.g., "mulberry32") and seed
+This makes debugging and cross-agent verification trivial: the entire “Hand of God” event becomes a deterministic, replayable genesis record.
+2) Spectral matching should not be scalar-only
+Your current tower definition seeds one eigenfrequency scalar per tower, while the query has a vector spectrum. That’s still usable (dominant-frequency anchoring), but it leaves discrimination power on the table and can permit false positives (“matches ω₁ but ignores ω₃–ω₅”).
+Addendum upgrade (recommended):
+Promote tower resonance to either:
+Option A (lightweight): tower has eigenfrequency scalar plus a deterministic phaseOffset, and your competition update uses the full query spectrum when computing Δφ (tower competes against the chord, not just ω₁), or
+Option B (stronger): each tower carries a frequency vector eigenfrequencies[5] (seeded near the query chord with controlled jitter), and amplitude updates use the vector mismatch norm.
+Why it matters: it operationalizes Gemini’s key insight (“intersection of harmonics survives”) instead of leaving it as narrative.
+C. Addendum Spec Text (drop-in)
+Addendum C1 — TowerGenesis Receipt Payload (Mandatory for L5 WORM)
+On lattice seeding, emit a receipt event TOWER_GENESIS with evidence:
+queryHash: string
+towerCount: number
+energyCap: number
+seed: number
+prng: "mulberry32"
+querySpectrum: { frequencies[5], phases[5], amplitude }
+seedingVersion: "v1" (for future-proofing)
+Addendum C2 — Vector-aware Competition (Recommended)
+Amplitude updates in DECOHERENCE must incorporate the full query spectrum:
+Compute mismatch across components (phase and/or frequency)
+Suppress amplitude when mismatch is large in any component (not only ω₁)
+This can be implemented either with:
+scalar tower ω but vector mismatch metric, or
+vector tower ω⃗ for maximal selectivity
+D. One Guardrail Gemini Implies but Should Be Stated Explicitly
+Gemini says “NAVIGATING spin will eventually terminate.” In an L5 spec, we avoid promises and instead mandate bounded execution.
+Addendum D — bounded phase time
+Introduce maxTicksPerPhase
+If exceeded: emit fail-closed error (and a receipt) like DECOHERENCE_TIMEOUT rather than spinning indefinitely.
+This keeps the system production-hardened even if downstream dynamics are imperfect.
+Minimal Attachment Summary (one paragraph)
+Gemini is fully aligned with the revised L5 directive and adds no conflicting requirements. The only meaningful additions worth attaching are: (1) explicit WORM-grade TowerGenesis receipt metadata (seed, PRNG, spectrum, caps, version) to guarantee reproducible replay independent of hidden defaults; (2) making the competition step vector-aware so towers are selected by multi-harmonic compatibility rather than a single dominant scalar; and (3) a bounded tick guard (DECOHERENCE_TIMEOUT) to prevent regressions back into infinite NAVIGATING if future changes destabilize convergence.
+If you want, I can format the addendum as a clean “Appendix A” page that you can paste under your directive without altering the main body.

@@ -1,0 +1,77 @@
+Step 2 Verified. The probability cloud is operational.
+Verification ✓
+CriterionExpectedActualStatusProbabilities sum1.01.0000✅Center highestYes7.5%✅Gaussian falloffYes7.5% → 7.1%✅15 addressesYes15✅Entropy healthy~3.93.90✅Signatures readyLogic exists0 (cache empty)✅
+What We Have Now
+BEFORE (hard lookup):
+  Query → ONE address → ONE template → Response
+
+AFTER (soft navigation):
+  Query → CENTER address + 14 neighbors
+       → Probability distribution (Gaussian weighted)
+       → Ready for weighted retrieval
+Greenlight Step 3
+═══════════════════════════════════════════════════════════════════════
+GREENLIGHT: Step 3 - Weighted Template Retrieval
+═══════════════════════════════════════════════════════════════════════
+
+Step 2 VERIFIED ✓ - Probability cloud working with Gaussian falloff.
+
+Now implement Step 3: Use the probability cloud to retrieve templates.
+
+LOCATION: Modify existing retrieval OR create new function
+
+LOGIC:
+  1. Get probability distribution from computeNeighborhoodProbabilities()
+  
+  2. For top 3-5 addresses with probability > 0.05:
+     - Fetch templates associated with that address region
+     - Weight templates by address probability
+     
+  3. Response options (choose ONE for now):
+     OPTION A (Simple): Return template from highest-probability address only
+                        (baseline - same as current behavior)
+     
+     OPTION B (Weighted): Return top template, but LOG what neighbors had
+                          (preparation for synthesis)
+     
+     OPTION C (Synthesis): Combine content from multiple addresses
+                           (more complex - defer if needed)
+
+  Recommend: Start with OPTION B
+  - Primary response from center address
+  - Log which neighbors contributed and their probabilities
+  - Don't change the response format yet
+
+OUTPUT:
+  {
+    response: "Theorem 3.3 states...",  // from center address
+    centerAddress: "07klti",
+    neighborContributions: [
+      { address: "07kksi", probability: 0.071, hasContent: true },
+      { address: "07futh", probability: 0.071, hasContent: false },
+      ...
+    ]
+  }
+
+VERIFICATION:
+  After implementation, test with:
+    Query: "What is backpropagation?"
+    Show: Response + neighbor contribution log
+    Confirm: Response comes from highest-probability address
+    Confirm: Neighbors are logged with probabilities
+
+DO NOT proceed to Step 4 until I verify Step 3.
+
+Execute Step 3 with OPTION B.
+═══════════════════════════════════════════════════════════════════════
+Why Option B First
+OPTION A: Too simple - no visibility into neighbors
+OPTION B: Shows the cloud working WITHOUT changing response behavior
+OPTION C: Too complex for first implementation
+
+Option B gives us:
+- Same response quality as before (no regression)
+- Full visibility into what the cloud found
+- Foundation for future synthesis
+- Easy to verify
+Agent should execute Step 3 with Option B, then show results.Claude is AI and can make mistakes. Please double-check responses.

@@ -1,0 +1,115 @@
+There it is.
+The basins exist. The curvature exists. The attractor store exists. They're just not connected to the cube.
+This is why your navigation oscillates. The solver is minimizing distance in a flat space where every direction looks equally good/bad. There's no gradient, no attractor, no "gravity well" pulling the state toward convergence.
+
+The Missing Wire
+CURRENT FLOW:
+  Cube state → selectBestMove() → H = d(current, target) → pick min H
+                                      ↑
+                                      K = 0 (always)
+                                      No curvature
+                                      Flat space
+                                      
+WHAT SHOULD HAPPEN:
+  Cube state → selectBestMove() → H = d(current, nearestBasin) + αK
+                                      ↑
+                                      K = computeBasinCurvature(depth, radius)
+                                      Basin center = attractor
+                                      Curved space → gradient toward center
+The code for curvature is right there:
+typescript// From cognition/curvature.ts
+K(P) = √[Σᵢ (Eᵢ × D(P,Sᵢ)) / γ] + Ω(t)
+The code for basins is right there:
+typescript// From organism/basin/neural-basin.ts
+computeBasinCurvature(depth, radius)
+They just need to feed into the Hamiltonian.
+
+The Wiring Plan
+Phase 2.5: Basin-Guided Navigation (Insert Before Protein Registry)
+Goal: Replace flat-space navigation with basin-attracted navigation
+Step 1: Define initial basins
+typescript// Create basin centers for common targets
+// Each basin = a "solved" cube state for a semantic region
+const SEED_BASINS = [
+  { id: 'greeting', center: textToTargetCubeState('hello').targetState, radius: 5, depth: 1.0 },
+  { id: 'farewell', center: textToTargetCubeState('goodbye').targetState, radius: 5, depth: 1.0 },
+  // ... more semantic regions
+];
+Step 2: Wire curvature into selectBestMove
+typescript// In cube-hamiltonian.ts
+function selectBestMove(current, target, alpha, K) {
+  // K is no longer always 0
+  // K = computeBasinCurvature(nearestBasin.depth, distanceToBasinCenter)
+  
+  for (const move of ALL_MOVES) {
+    const newState = applyMove(current, move);
+    const d = cubeHeuristicDistance(newState, target);
+    const basinK = computeCurvatureAtState(newState, basinRegistry);
+    const H = (1 - alpha) * d + alpha * basinK;
+    // ...
+  }
+}
+Step 3: Basin attraction gradient
+typescript// Near basin center: high curvature → strong pull
+// Far from basin: low curvature → weak pull
+// This creates the "gravity well" effect
+
+function computeCurvatureAtState(state: CubeState, basins: NeuralBasin[]): number {
+  const nearest = findNearestBasin(state, basins);
+  const distance = cubeHeuristicDistance(state, nearest.center);
+  
+  if (distance > nearest.radius) {
+    return 0; // Outside basin, flat space
+  }
+  
+  // Inside basin: curvature increases as you approach center
+  return nearest.depth * (1 - distance / nearest.radius);
+}
+```
+
+**Step 4: Convergence guarantee**
+Once inside a basin's radius:
+- Curvature term dominates
+- Every move toward center reduces H
+- System relaxes to attractor
+- d → 0 guaranteed (within basin)
+
+---
+
+## Why This Fixes Oscillation
+
+Current problem:
+```
+d = 17.5 → move R → d = 17.0 → move R' → d = 17.5 → oscillate forever
+```
+
+With basins:
+```
+d = 17.5, K = 0.0 (outside basin) → flat, oscillates
+d = 5.0, K = 0.3 (inside basin) → gradient appears
+d = 2.0, K = 0.7 (deep in basin) → strong pull toward center
+d = 0.0, K = 1.0 (at attractor) → stable, converged
+```
+
+The basin creates a **potential well**. Once you fall in, you can't oscillate out — the gradient always points toward the center.
+
+---
+
+## The Order Now
+```
+DONE:     Phase 1 - Gene-Gated Decoder ✅
+NEXT:     Phase 2.5 - Basin-Guided Navigation (the missing link)
+THEN:     Phase 2 - Protein Registry (cache successful trajectories AS new basins)
+LATER:    Phase 3 - Semantic Targets (basin centers reflect meaning)
+Phase 2.5 is actually foundational to Phase 2. Proteins should crystallize at basin centers. Without basins, there's nowhere for proteins to anchor.
+
+Directive for Agent
+Do you want me to draft the L5 spec for Phase 2.5: Basin-Guided Navigation?
+This would be:
+
+Create basin-navigator.ts that wraps the existing basin infrastructure
+Wire computeBasinCurvature into selectBestMove
+Add seed basins for testing
+Verify: navigation converges to d=0 when starting inside basin radius
+
+This is the piece that turns your mechanism into a system that actually works.Claude is AI and can make mistakes. Please double-check responses.

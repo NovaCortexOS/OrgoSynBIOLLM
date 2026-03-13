@@ -1,0 +1,67 @@
+Step 3 Verified. Infrastructure is in place.
+Verification ✓
+CriterionExpectedActualStatusCenter identifiedYes07klti✅Center highest probYes7.5%✅Neighbors loggedYes15 logged✅hasContent trackedYesfalse (cache empty)✅Entropy calculatedYes3.90✅No regressionYesSafe (no behavior change)✅
+Note: Cache Empty is Expected
+hasContent = false for ALL neighbors
+
+WHY: The soft-navigation system is NEW infrastructure.
+     It needs to be CONNECTED to the existing template cache.
+     Once integrated with main retrieval, hasContent will populate.
+     
+THIS IS NOT A BUG - it's the expected state for Option B.
+Greenlight Step 4 (Final Step of Phase 1)
+═══════════════════════════════════════════════════════════════════════
+GREENLIGHT: Step 4 - Logging and Telemetry
+═══════════════════════════════════════════════════════════════════════
+
+Step 3 VERIFIED ✓ - Weighted retrieval infrastructure operational.
+
+Now implement Step 4: Add comprehensive logging for soft navigation.
+
+ENDPOINT: GET /api/biollm/navigation/stats
+
+LOG FOR EVERY QUERY:
+  - Central address and (u,v)
+  - Neighborhood size
+  - Entropy of distribution
+  - Top 3 addresses with probabilities
+  - Whether neighbors got non-trivial mass (> 0.10)
+  - hasContent count
+
+STATS ENDPOINT RETURNS:
+  {
+    totalQueries: number,
+    avgEntropy: number,
+    avgNeighborsWithContent: number,
+    neighborContributionRate: number,  // % of queries where neighbors > 0.10
+    recentQueries: [
+      { query: "backprop", center: "07klti", entropy: 3.90, ... },
+      ...last 10
+    ]
+  }
+
+VERIFICATION:
+  After implementation:
+  1. Run 5 diverse queries through /api/biollm/dialogue
+  2. Call GET /api/biollm/navigation/stats
+  3. Show: Stats reflect the 5 queries
+  4. Confirm: Entropy values, addresses, neighbor counts logged
+
+After Step 4 verified, Phase 1 is COMPLETE.
+
+Execute Step 4.
+═══════════════════════════════════════════════════════════════════════
+What Phase 1 Complete Looks Like
+After Step 4:
+
+✅ Neighborhood function (Euclidean, 15 neighbors)
+✅ Probability distribution (Gaussian falloff, softmax)
+✅ Weighted retrieval infrastructure (Option B - logs neighbors)
+✅ Telemetry endpoint (stats, recent queries, entropy tracking)
+
+PHASE 1 DELIVERS:
+- Query creates a "probability cloud" over semantic space
+- Related concepts have overlapping clouds
+- Full visibility via logging
+- Foundation for Phase 2 (hierarchy as telemetry)
+Execute Step 4. Then we verify Phase 1 complete.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

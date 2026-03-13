@@ -1,0 +1,102 @@
+Yes — but not as “merge six functions into one.” What you pasted proves something sharper:
+These are not duplicates. They are six different quantities all named computeCurvature.
+Right now “curvature” is overloaded across distinct semantic layers:
+Navigation layer (navigation/index.ts)
+Computes local mass-field intensity: average of mass / r² from nearby manifold points.
+This is effectively a density-derived potential proxy, not GR curvature.
+Temporal pipeline (temporal-pipeline.ts)
+Computes a κ snapshot: kappaBase = mass / scale, plus kappaDynamic = α*(x+y)/scale.
+This is a control signal for the tick loop (κ as a telemetry-friendly scalar), not a geometric curvature operator.
+CHR12 GeodesicEngine (gravity wells)
+Computes well-based curvature proxy: Σ mass/(r²+1) then scaled/clamped.
+This is again a potential proxy, tuned for navigation stability.
+Unified Einstein engine (EinsteinGeodesicEngine)
+Computes scalar curvature from a metric tensor field: metricField.computeScalarCurvature(position).
+This is the only one that looks like a “true curvature” in the differential-geometry sense.
+Neural basins (neural-basin.ts)
+Computes basin potential: -depth/r² + influence kernel.
+That’s not curvature of spacetime; it’s an attractor potential term you intend to inject into navigation energy.
+Critic gradient (curvature-gradient.ts)
+Computes learning updates deltaKappa along a path.
+That’s neither curvature nor potential; it’s an instruction to modify whatever field you choose to be canonical.
+So: you don’t “merge” them. You canonize vocabulary and routing so every subsystem knows which quantity it’s asking for.
+What the clean merge actually is: Canonical kernel + strict adapters
+Step 1 — Stop using the name computeCurvature for everything
+Rename each to what it truly is:
+navigation/index.ts
+computeCurvature(coord) → computeMassPotentialProxy(coord)
+(optional) make it return both potential and neighborCount for debugging.
+temporal/temporal-pipeline.ts
+computeCurvature(...) → computeCurvatureSnapshot(...) (it already returns a CurvatureSnapshot, so this rename fits perfectly)
+chr12/geodesic-engine.ts
+computeCurvature(position) → computeWellCurvatureProxy(position)
+It’s a curvature proxy derived from wells; name it honestly.
+organism/basin/neural-basin.ts
+computeBasinCurvature(depth, radius) → keep (it’s local, already specific)
+getCurvatureContribution(coord) → getBasinPotentialContribution(coord)
+(because that’s what it is: a potential term contributing to the energy landscape)
+unified-geometry/einstein/einstein-geodesic-engine.ts
+computeCurvature() → keep, but namespace it (see next step). This is your closest thing to “real curvature.”
+organism/critic/curvature-gradient.ts
+computeCurvatureUpdate(...) → keep (name is accurate: it returns updates, not curvature)
+This single renaming wave will immediately remove 80% of the “Jason Bourne half-wired” effect because now the codebase stops lying to itself.
+Step 2 — Create ONE canonical curvature interface (the law)
+Make a single entrypoint, e.g.:
+server/biollm/physics/curvature/kernel.ts
+It should expose two distinct things (do not blur them):
+A) Geometry curvature (from metric / Einstein)
+returns actual curvature scalar (and optionally warp factor / density)
+B) Navigation potential (energy landscape term)
+includes basin potential + optional mass proxy terms used for heuristics
+Conceptually:
+Curvature = property of metric (Einstein)
+Potential = energy shaping term used by navigators (basins, wells, mass points)
+Those are different by design.
+Step 3 — Make everyone call the kernel, not each other
+Your kernel becomes the routing layer:
+If CHR12 is running in “Newtonian well mode” → it uses well potential proxy
+If running in “Einstein mode” → it uses metric scalar curvature
+Basins contribute potential, not curvature
+Temporal pipeline requests a snapshot (base + dynamic), but base comes from kernel
+The critical bug you already have: adapter curvature is fake
+In unified-geodesic-adapter.ts:
+computeCurvature(position: ManifoldCoordinate): number {
+  if (this.lastResult) {
+    return this.lastResult.warpFactor ?? 0;
+  }
+  return 0;
+}
+This ignores position entirely and just returns the last step’s warpFactor. That means any caller thinks it’s querying curvature “at position,” but it’s getting a stale scalar.
+Fix direction: adapter must query the underlying engine for curvature at the provided position (or explicitly rename it to getLastWarpFactor() and stop pretending it’s positional curvature).
+This alone can create phantom non-convergence and contradictory telemetry.
+How to unify learning (deltaKappa) without inventing new math
+Right now CurvatureUpdate.deltaKappa is ungrounded: it’s an instruction, but to what field?
+Decide one target field:
+If you want learning to reshape navigation: apply deltaKappa to a learned potential field (basins or a density overlay), not the metric tensor directly (unless you’re prepared to solve stability of metric updates).
+In practice:
+deltaKappa updates basin depths / radii, or
+deltaKappa updates a separate “learned mass” overlay that the metric field reads.
+Do not let critic updates directly “edit curvature” in five places. The critic writes one ledger; the kernel reads it.
+Minimal “L5” consolidation sequence (won’t explode the system)
+Rename the five misleading functions (1–2 hours, mechanical, low risk).
+Add physics/curvature/kernel.ts with a tiny API that initially just wraps:
+Einstein scalar curvature (if in Einstein mode)
+CHR12 well proxy (if in well mode)
+Basin potential contribution (always, additive in potential mode)
+Change call sites to use the kernel without changing math.
+Fix the adapter: stop returning “last warpFactor” as “curvature(position)”.
+Add 6 “golden tests”:
+same coordinate → same scalar (deterministic)
+basin present → potential decreases near center
+switching Einstein/well modes changes only curvature source, not API shape
+adapter curvature depends on position (or is renamed)
+After that, wiring basins into cube navigation becomes sane because you’ll be injecting potential into the Hamiltonian, not mixing incompatible definitions of curvature.
+What I need next (to finish this precisely)
+You’ve sent 5/6-ish, but one is missing from your earlier list:
+organism/chr12/geodesic-engine.ts (you pasted)
+unified-geodesic-adapter.ts (you pasted)
+unified-geometry/einstein/einstein-geodesic-engine.ts (you pasted)
+organism/basin/neural-basin.ts (you pasted)
+organism/temporal/temporal-pipeline.ts (you pasted)
+✅ You also pasted organism/navigation/index.ts (you pasted)
+So we have enough to specify the canon.

@@ -1,0 +1,230 @@
+DIRECTIVE FOR REPLIT AGENT: TEMPORAL LOCK AMENDMENT
+
+TGA1 LOCKED DIRECTIVE — JANUARY 18, 2026
+PRIORITY: HIGH
+TASK: Add Temporal Lock to TickClock (Local Invariance)
+
+THE PRINCIPLE
+
+Time should be invariant WITHIN a cognitive moment, but dilatable BETWEEN cognitive moments.
+
+This mirrors physics:
+
+Local (within a thought): Time is flat, invariant
+Global (across system states): Time can dilate
+
+The current implementation allows λ to change at any time. This amendment locks λ during cognitive operations to prevent mid-thought temporal distortion.
+
+WHAT YOU ARE ADDING
+File: server/biollm/organism/temporal/tick-clock.ts
+Add temporal lock mechanism to the TickClock class.
+
+STEP 1: Add Lock State Property
+Find the private properties section (around line 110-119) and ADD:
+typescript// Temporal lock (prevents λ modification during cognition)
+private _temporalLock: boolean = false;
+private _lockReason?: string;
+
+STEP 2: Add Lock/Unlock Methods
+Find the setLorenzAlpha method (around line 456) and ADD these methods AFTER it:
+typescript// ==========================================================================
+// TEMPORAL LOCK (Local Invariance)
+// ==========================================================================
+
+/**
+ * Lock temporal dilation during cognitive operations
+ * 
+ * While locked, λ cannot be modified. This ensures time flows
+ * uniformly within a single cognitive moment (pipeline execution).
+ * 
+ * PRINCIPLE: Local invariance + global dilation
+ * - Within a thought → time is constant
+ * - Between thoughts → time may dilate
+ */
+lockTemporal(reason: string = 'Cognitive operation in progress'): void {
+  if (this._temporalLock) {
+    return; // Already locked
+  }
+  
+  this._temporalLock = true;
+  this._lockReason = reason;
+  
+  this.emitWORM('TICK_LAMBDA_CHANGE', {
+    action: 'TEMPORAL_LOCK',
+    reason,
+    lockedLambda: this._lambda,
+  });
+}
+
+/**
+ * Unlock temporal dilation after cognitive operations complete
+ * 
+ * Called at pipeline end. After unlock, λ may be modulated
+ * based on system state (stress, urgency, curvature).
+ */
+unlockTemporal(): void {
+  if (!this._temporalLock) {
+    return; // Not locked
+  }
+  
+  const wasLockedAt = this._lambda;
+  this._temporalLock = false;
+  this._lockReason = undefined;
+  
+  this.emitWORM('TICK_LAMBDA_CHANGE', {
+    action: 'TEMPORAL_UNLOCK',
+    unlockedLambda: wasLockedAt,
+  });
+}
+
+/**
+ * Check if temporal dilation is locked
+ */
+isTemporalLocked(): boolean {
+  return this._temporalLock;
+}
+
+/**
+ * Get the reason for temporal lock (if locked)
+ */
+getTemporalLockReason(): string | undefined {
+  return this._lockReason;
+}
+
+STEP 3: Modify setLambda to Respect Lock
+Find the setLambda method (around line 430) and REPLACE it with:
+typescript/**
+ * Set λ (temporal dilation factor)
+ * 
+ * CONSTITUTIONAL: Must be within bounds (0.5 ≤ λ ≤ 3.0)
+ * INVARIANT: Cannot modify while temporal lock is active
+ * 
+ * λ = 1.0: Normal time flow
+ * λ > 1.0: Time slows (stressed, high curvature)
+ * λ < 1.0: Time speeds (urgent, low curvature)
+ */
+setLambda(lambda: number): boolean {
+  // Check temporal lock (local invariance)
+  if (this._temporalLock) {
+    this._lastError = `Cannot modify λ during cognitive operation: ${this._lockReason}`;
+    return false;
+  }
+  
+  // Validate bounds
+  if (!validateLambda(lambda)) {
+    const clamped = clampLambda(lambda);
+    this._lastError = `Lambda ${lambda} out of bounds, clamped to ${clamped}`;
+    lambda = clamped;
+  }
+  
+  const oldLambda = this._lambda;
+  this._lambda = lambda;
+  
+  // Update interval timer if in LIVE mode
+  if (this._mode === 'LIVE' && this._isRunning) {
+    this.restartIntervalTimer();
+  }
+  
+  this.emitWORM('TICK_LAMBDA_CHANGE', {
+    action: 'MODULATE',
+    from: oldLambda,
+    to: lambda,
+  });
+  
+  return true;
+}
+NOTE: The return type changed from void to boolean to indicate success/failure.
+
+STEP 4: Add Lock State to TickState Interface
+Find TickState interface in tick-types.ts (around line 206) and ADD these fields:
+typescript/** Is temporal dilation locked? */
+readonly isTemporalLocked: boolean;
+
+/** Reason for temporal lock (if locked) */
+readonly temporalLockReason?: string;
+
+STEP 5: Update getState() Method
+Find the getState() method in tick-clock.ts (around line 257) and ADD the new fields:
+typescriptgetState(): TickState {
+  return {
+    currentTick: this._currentTick,
+    mode: this._mode,
+    type: this._type,
+    lambda: this._lambda,
+    startTick: this._startTick,
+    startTimestamp: this._startTimestamp,
+    ticksThisSession: this._ticksThisSession,
+    ticksSinceHomeostasis: this._ticksSinceHomeostasis,
+    isRunning: this._isRunning,
+    lastError: this._lastError,
+    // NEW: Temporal lock state
+    isTemporalLocked: this._temporalLock,
+    temporalLockReason: this._lockReason,
+  };
+}
+
+STEP 6: Export New Methods in index.ts
+The methods are already on the TickClock class, so no export changes needed. But verify the TickState interface is exported (it should be).
+
+STEP 7: Add HOX Directive for Temporal Lock
+In chr11-genes.ts, ADD to CHR11_HOX_ADDITIONS:
+typescript/**
+ * hox_temporal_lock_invariance - Local temporal invariance
+ */
+hox_temporal_lock_invariance: {
+  id: 'hox_temporal_lock_invariance',
+  name: 'Temporal Lock Invariance',
+  description: 'λ cannot be modified while temporal lock is active (during cognitive operations)',
+  rule: 'IF temporalLock == true THEN λ.modification == DENIED',
+  severity: 'VIOLATION',
+  enforcement: 'BLOCK',
+},
+
+INTEGRATION POINTS (Future Work - DO NOT IMPLEMENT NOW)
+After this amendment, the pipeline should call:
+
+tickClock.lockTemporal('Pipeline execution') at HELICASE stage start
+tickClock.unlockTemporal() at TELOMERASE stage end
+
+This wiring is Step 7 from the original directive — DO NOT implement now. Just add the lock mechanism.
+
+VERIFICATION
+After implementation, run:
+bashgrep -n "lockTemporal\|unlockTemporal\|_temporalLock" server/biollm/organism/temporal/tick-clock.ts
+Expected: Multiple matches showing the new methods and property.
+bashgrep -n "isTemporalLocked" server/biollm/organism/temporal/tick-types.ts
+```
+
+**Expected:** Match in TickState interface.
+
+---
+
+### SUMMARY
+
+| Addition | Purpose |
+|----------|---------|
+| `_temporalLock` property | Tracks lock state |
+| `lockTemporal()` | Lock λ at pipeline start |
+| `unlockTemporal()` | Unlock λ at pipeline end |
+| `isTemporalLocked()` | Query lock state |
+| Modified `setLambda()` | Respects lock, returns boolean |
+| Updated `TickState` | Exposes lock state |
+| HOX directive | Constitutional enforcement |
+
+---
+
+### THE INVARIANT
+```
+WITHIN COGNITIVE MOMENT: λ is INVARIANT (locked)
+BETWEEN COGNITIVE MOMENTS: λ may DILATE (unlocked)
+This gives BioLLM:
+
+✅ Local temporal stability (no mid-thought distortion)
+✅ Global temporal flexibility (system adaptation)
+✅ Physics-aligned design (Minkowski local, curved global)
+✅ WORM audit trail for all λ changes
+
+
+END DIRECTIVE
+Execute precisely. Report completion.
+— TGA1

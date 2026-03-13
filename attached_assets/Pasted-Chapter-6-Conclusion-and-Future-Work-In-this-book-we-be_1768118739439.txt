@@ -1,0 +1,56 @@
+Chapter 6
+Conclusion and Future Work
+In this book, we began to address the lack of a standard mathematical framework for
+representing neural networks. We first developed some useful mathematical notation
+for vector-valued maps, and then used this to represent a generic deep neural
+network. From this generic representation, we were able to implement the specific
+examples of the Multilayer Perceptron (MLP), Convolutional Neural Network
+(CNN), and Deep Autoencoder (DAE). Then, we extended this representation
+further to encapsulate Recurrent Neural Networks (RNNs). We were able to,
+throughout this work, derive gradient descent steps operating directly over the inner
+product space in which the network’s parameters reside, allowing us to naturally
+represent error backpropagation and loss function derivatives. The framework
+developed in this work is generic and flexible enough to cover numerous further
+extensions to the basic neural networks that we have not explicitly mentioned.
+One important point to note is that this work is of a purely theoretical nature.
+Most of the first-order derivatives calculated here for the specific network examples
+are already implemented in automatic differentiation packages within Deep Neural
+Network (DNN) software. However, those results are not useful to theoreticians
+attempting to analyze the behaviour of neural networks—they are only useful to the
+practitioners implementing these networks. We believe that this framework can help
+influence future developments in applications of neural networks, but we have not
+focused on that in this book.
+We have developed a mathematical framework for neural networks over finite
+dimensional inner product spaces with deterministic inputs and outputs. Future
+theoretical work can modify the assumption of finite dimensionality and work with
+infinite dimensional function spaces; we anticipate that representing DNNs with
+infinite dimensional bases will increase their expressiveness. This extension would
+not be too difficult to implement since we have established the generic network
+framework over any finite dimensional inner product space. Another interesting
+avenue of future research would be moving from vector spaces to generic manifold
+representations of the input and parameters. This would provide us with a richer
+© The Author(s) 2018
+A. L. Caterini, D. E. Chang, Deep Neural Networks in a Mathematical Framework,
+SpringerBriefs in Computer Science, https://doi.org/10.1007/978-3-319-75304-1_6
+81
+82 6 Conclusion and Future Work
+and perhaps more efficient description of our data and parameters. Finally, we could
+also add uncertainty and stochasticity into the framework that we have created here,
+which would perhaps make inference in neural networks more tractable. These
+suggestions are quite involved, but could be very useful for theoretical, and then
+eventually application-based, research into neural networks.
+There are also some more immediate directions for future work. One would be
+to represent the RNNs using the higher-order loss function from Chap. 3, as we
+did for the MLP, CNN, and DAE in earlier works [1, 2]. We could also generate
+explicit representations for the RNN variants that we mentioned in Chap. 5. On the
+applications side, it could be useful to implement a neural network that had first
+undergone dimensionality reduction in our generic framework. In dimensionality
+reduction methods, we often project the input down to a subspace of lower
+dimension than the original input, and our framework can efficiently operate over
+this subspace instead of the full input space.
+In conclusion, we have created a generic and flexible mathematical framework
+to represent deep neural networks. We believe that this framework can be useful
+to theoreticians to build a deeper understanding of neural networks, which would
+catalyze further developments on the applications side. We must improve our
+understanding of how DNNs work, and this book is one attempt at expanding this
+knowledge base.

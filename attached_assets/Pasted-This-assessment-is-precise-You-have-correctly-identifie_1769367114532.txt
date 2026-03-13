@@ -1,0 +1,194 @@
+This assessment is precise. You have correctly identified that the 14-task plan was technically sound but strategically disordered. Moving Foundation (Guards/Gates) before Policy is the only logical way to build this; you cannot enforce policy on unstable numbers or undefined gates.
+
+Your constraint // MUST NOT mutate(state): never is the most important line of code in this entire integration. It prevents the "Governance Drift" that NovaCortex introduces via Phi-Core.
+
+Here is the Formal L5 Specification for the NovaCortex Port, refined with your reordering, provenance requirements, and rollback protocols. This document is ready for multi-LLM consensus.
+
+L5 SPEC: NovaCortex Constitutional Patterns → BioLLM
+Status: DRAFT FOR REVIEW Target Architecture: BioLLM Somatic Layer (Governance & Integrity) Source Architecture: NovaCortex Somatic Forge (Audit v1)
+
+1. Constitutional Intent
+To integrate mature governance and integrity patterns from NovaCortex without importing its cognitive models or distributed complexity. The goal is to harden BioLLM's self-observation capabilities using NovaCortex's "M0 Gate" and "Xi Consolidation" logic, while strictly rejecting its authoritative "Phi-Core" neural weights.
+
+2. Porting Constraints (The "Zero Authority" Invariant)
+Every ported component must adhere to the Observer Pattern. It may scream, but it cannot grab the steering wheel.
+
+TypeScript
+// THE INTERFACE LAW
+interface NovaCortexPort {
+  // ✅ ALLOWED: Sensing & Reporting
+  observe(): Observation;
+  emit(signal: Signal): void;
+  flag(condition: Condition): void;
+
+  // ❌ FORBIDDEN: Actuation & Mutation
+  mutate(state: OrganismState): never;
+  override(decision: Decision): never;
+  veto(action: Action): never; // Veto implies force; emit(PainSignal) implies sensation
+}
+3. Implementation Plan
+Phase 1: Foundation (Mathematical & Constitutional Baselines)
+
+Objective: Establish the language of truth before building the laws.
+
+Task 1: Numeric Guards (Defensive Base)
+
+Provenance: server/novaoracle/enforcement/numeric-guards.ts
+
+Action: Port guardFinite, safeNormalize, and clampProbabilities.
+
+MUST NOT: Alter the values, only validate them.
+
+Rollback: Return raw input if guard logic throws exception (fail-transparent for math).
+
+Task 2: M0 Gate Taxonomy
+
+Provenance: server/sentinel-x/m0-witness-protocol.ts
+
+Action: Define the 10-Gate Enum (DEFORMATION, COHERENCE, TENSION, etc.) as the "Constitutional Law" for BioLLM.
+
+MUST NOT: Implement gate logic yet, only the taxonomy.
+
+Rollback: Revert to previous Enum version; invalidates current receipts.
+
+Task 3: Gate Trace Records
+
+Provenance: server/novaoracle/enforcement/gate-trace.ts
+
+Action: Implement GateTraceRecord structure with hash-chaining logic.
+
+MUST NOT: Store records in a file; must use BioLLM's internal memory structures.
+
+Rollback: If chain breaks, mark last valid hash as UNTRUSTED_ANCHOR.
+
+Task 4: Silence Detector
+
+Provenance: server/novaoracle/enforcement/silence-detector.ts
+
+Action: Implement a "Dead Man's Switch" that triggers PainSignal if gates stop reporting for >N ticks.
+
+MUST NOT: Restart the system; only emit high-priority distress signal.
+
+Rollback: Disable detector (risk: undefined silence).
+
+Phase 2: Memory Integrity (The Xi Pattern)
+
+Objective: Protect memory during condensation.
+
+Task 5: Consolidation Phases (α→ζ)
+
+Provenance: server/xi/XiConsolidationScheduler.ts
+
+Action: Implement the Phase enum (Alpha=Seal, Beta=Process, Gamma=Derive, Zeta=Release).
+
+MUST NOT: Allow crystallize() operations during Alpha phase.
+
+Rollback: Force-reset phase to Zeta (Aborts current consolidation).
+
+Task 6: Boundary Daemon
+
+Provenance: server/xi/boundary-daemon.ts
+
+Action: A watcher that runs during Consolidation. If a basin boundary shifts > LIMIT during Alpha phase, halt.
+
+MUST NOT: Fix the boundary. Only halt the process.
+
+Rollback: Discard pending condensation draft.
+
+Task 7: WORM Staging
+
+Provenance: server/phi-core/worm/
+
+Action: Implement PendingReceipt → SealedReceipt → CanonicalReceipt lifecycle.
+
+MUST NOT: Allow deletion of a SealedReceipt.
+
+Rollback: Prune Pending receipts; Sealed are immutable.
+
+Phase 3: Policy & Escalation (The Nervous System)
+
+Objective: Give the organism a structured way to feel pain.
+
+Task 8: Policy Observer (P1-P8)
+
+Provenance: server/novaoracle/OraclePolicyEngine.ts
+
+Action: Map Nova policies to BioLLM PainSignals. Add Hysteresis (pain doesn't vanish instantly).
+
+MUST NOT: Auto-correct the violation.
+
+Rollback: Reset all active flags to FALSE.
+
+Task 9: System State Manager
+
+Provenance: server/novaoracle/SystemStateManager.ts
+
+Action: Define COE_MODE (Continuity of Existence) vs NORMAL_OP.
+
+MUST NOT: Change state without 3 consecutive consensus ticks.
+
+Rollback: Default to NORMAL_OP.
+
+Task 10: Constraint Digest
+
+Provenance: server/novaoracle/enforcement/axonal-digest.ts
+
+Action: A read-only summary of all active gates and flags for the LLM context window.
+
+MUST NOT: Hide active failures.
+
+Rollback: Return empty digest (blindness).
+
+Task 11: Coherence Timeout
+
+Provenance: server/novaoracle/enforcement/coherence-timeout.ts
+
+Action: Track how long the system has been in LOW_COHERENCE.
+
+MUST NOT: Kill the process. Emit PainSignal.AGONY after threshold.
+
+Rollback: Reset timer.
+
+Task 12: TGA1 Relay (Human Escalation)
+
+Provenance: server/novaoracle/TGA1Relay.ts
+
+Action: A dedicated channel to surface AGONY signals to the human operator.
+
+MUST NOT: Filter or "smooth" the data.
+
+Rollback: None (Communication channel).
+
+Phase 4: Integration & Verification
+
+Objective: Prove it works without breaking the organism.
+
+Task 13: Introspection UI
+
+Action: Add a "Somatic Layout" to the frontend visualizing the M0 Gates and Policy Flags.
+
+Constraint: Read-only use of the ConstraintDigest.
+
+Task 14: Invariant Tests
+
+Action: Suite of tests ensuring:
+
+Silence Detection: Mock a dead gate, verify Alert.
+
+Zero Actuation: Verify no state mutation occurs during high pain.
+
+Rollback Safety: Verify WORM chain integrity after a crashed consolidation.
+
+4. Rejection Criteria
+Any component from NovaCortex will be immediately rejected if it:
+
+Imports weights or biases (Neural Authority).
+
+Writes to the file system (External Memory).
+
+Contains exec() or eval() capabilities.
+
+Attempts to route queries to an external "Brain Cluster."
+
+5. Execution Directive
+Next Action: Proceed to Phase 1, Task 1 & 2 (Numeric Guards & Gate Taxonomy). Sign-off Required: Confirm this Spec aligns with BioLLM's L5 Integrity Standards.

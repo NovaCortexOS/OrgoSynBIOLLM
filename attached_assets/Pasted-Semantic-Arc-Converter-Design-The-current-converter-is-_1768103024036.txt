@@ -1,0 +1,528 @@
+Semantic Arc Converter Design
+The current converter is positional (just cycles tags). We need functional (assigns tags based on what the text does).
+Core Recognition Patterns
+typescript// semantic-arc-converter.ts
+
+interface ArcUnit {
+  text: string;
+  tag: 'PROMPT' | 'REFLECTION' | 'CHALLENGE' | 'CLARIFICATION' | 'SYNTHESIS' | 'AUDIT';
+  confidence: number;
+  markers: string[];  // which patterns triggered this classification
+}
+
+const RHETORICAL_MARKERS = {
+  PROMPT: {
+    patterns: [
+      /^(what|how|why|when|where|who|can|could|should|would|is|are|does|do)\s/i,
+      /\?$/,
+      /the (problem|challenge|question|issue|goal) (is|with)/i,
+      /consider\s/i,
+      /let('s| us) (examine|explore|look at)/i,
+      /we (need|want|must|should) to/i,
+      /^(suppose|imagine|assume)/i,
+    ],
+    sectionHints: ['introduction', 'problem statement', 'motivation', 'abstract'],
+    weight: 1.0
+  },
+  
+  REFLECTION: {
+    patterns: [
+      /this (means|implies|suggests|indicates)/i,
+      /in other words/i,
+      /we (can see|observe|note) that/i,
+      /the (implication|result|effect|consequence) is/i,
+      /for (example|instance)/i,
+      /such as/i,
+      /empirically/i,
+      /(demonstrates?|shows?|reveals?) that/i,
+    ],
+    sectionHints: ['results', 'observations', 'findings'],
+    weight: 1.0
+  },
+  
+  CHALLENGE: {
+    patterns: [
+      /^(however|but|yet|nevertheless|nonetheless)/i,
+      /on the other hand/i,
+      /the (problem|difficulty|challenge|limitation) (is|with)/i,
+      /critics (argue|claim|suggest)/i,
+      /this (fails|doesn't|does not|cannot)/i,
+      /unfortunately/i,
+      /contrary to/i,
+      /despite (this|that)/i,
+      /although/i,
+    ],
+    sectionHints: ['limitations', 'challenges', 'related work', 'discussion'],
+    weight: 1.2  // challenges are rarer, boost when found
+  },
+  
+  CLARIFICATION: {
+    patterns: [
+      /more (specifically|precisely|exactly)/i,
+      /to be (clear|precise|specific)/i,
+      /what (this|we) (actually|really) mean/i,
+      /in (particular|detail)/i,
+      /namely/i,
+      /that is(,| to say)/i,
+      /i\.e\./i,
+      /specifically/i,
+      /the (definition|meaning|sense) of/i,
+    ],
+    sectionHints: ['methods', 'definitions', 'preliminaries', 'formulation'],
+    weight: 1.0
+  },
+  
+  SYNTHESIS: {
+    patterns: [
+      /^(therefore|thus|hence|consequently|accordingly)/i,
+      /in (conclusion|summary)/i,
+      /this (framework|approach|method) (allows|enables|provides)/i,
+      /we (have|'ve) (shown|demonstrated|proven)/i,
+      /combining (these|the)/i,
+      /together,? (these|this)/i,
+      /the (key|main|central) (insight|point|contribution)/i,
+      /to summarize/i,
+    ],
+    sectionHints: ['conclusion', 'summary', 'contributions', 'future work'],
+    weight: 1.0
+  },
+  
+  AUDIT: {
+    patterns: [
+      /we (should|must) note that/i,
+      /it('s| is) worth (noting|observing|mentioning)/i,
+      /we (believe|expect|anticipate|conjecture)/i,
+      /evidence suggests/i,
+      /this (book|paper|work|chapter) (is|aims|attempts)/i,
+      /the (reader|audience) (should|may|might)/i,
+      /as (we|I) (mentioned|noted|discussed)/i,
+    ],
+    sectionHints: ['preface', 'acknowledgments', 'notes'],
+    weight: 0.8  // audit is supplementary
+  }
+};
+Semantic Unit Detection
+The key insight: don't split on arbitrary boundaries. Split on semantic completeness.
+typescriptinterface SemanticUnit {
+  text: string;
+  type: 'assertion' | 'question' | 'definition' | 'example' | 'transition' | 'meta';
+  completeness: number;  // 0-1, is this a complete thought?
+}
+
+function detectSemanticBoundaries(text: string): SemanticUnit[] {
+  const units: SemanticUnit[] = [];
+  
+  // Split on paragraph boundaries first (double newline)
+  const paragraphs = text.split(/\n\s*\n/);
+  
+  for (const para of paragraphs) {
+    // Skip metadata (author names, ISBN, copyright)
+    if (isMetadata(para)) continue;
+    
+    // Split long paragraphs on sentence boundaries, but keep related sentences together
+    const sentences = splitIntoSentences(para);
+    
+    let currentUnit: string[] = [];
+    let currentType: SemanticUnit['type'] = 'assertion';
+    
+    for (let i = 0; i < sentences.length; i++) {
+      const sentence = sentences[i];
+      const nextSentence = sentences[i + 1];
+      
+      currentUnit.push(sentence);
+      
+      // Determine if this is a boundary
+      const isBoundary = 
+        !nextSentence ||  // last sentence
+        isTopicShift(sentence, nextSentence) ||
+        isRhetoricalShift(sentence, nextSentence) ||
+        currentUnit.length >= 4;  // max 4 sentences per unit
+      
+      if (isBoundary && currentUnit.length > 0) {
+        units.push({
+          text: currentUnit.join(' '),
+          type: classifyUnitType(currentUnit.join(' ')),
+          completeness: assessCompleteness(currentUnit)
+        });
+        currentUnit = [];
+      }
+    }
+  }
+  
+  return units;
+}
+
+function isMetadata(text: string): boolean {
+  const metadataPatterns = [
+    /^ISBN[\s\-]/i,
+    /^ISSN[\s\-]/i,
+    /©|copyright/i,
+    /university of|department of/i,
+    /springer|wiley|elsevier|ieee/i,
+    /^\d{4}$/,  // just a year
+    /^[A-Z]\.\s+[A-Z]/,  // author initials like "A. L. Caterini"
+    /^references?$/i,
+    /^\[\d+\]/,  // citation markers
+    /^chapter \d/i,
+    /^table of contents/i,
+    /^https?:\/\//,
+    /^(preprint|arxiv)/i,
+  ];
+  
+  return metadataPatterns.some(p => p.test(text.trim()));
+}
+
+function isTopicShift(current: string, next: string): boolean {
+  // Look for discourse markers that signal new topic
+  const shiftMarkers = [
+    /^(now|next|another|additionally|furthermore|moreover)/i,
+    /^(turning to|moving on|let us now)/i,
+    /^(in this (section|chapter))/i,
+    /^(the (first|second|third|next|final))/i,
+  ];
+  
+  return shiftMarkers.some(p => p.test(next.trim()));
+}
+
+function isRhetoricalShift(current: string, next: string): boolean {
+  // Detect when rhetorical function changes
+  const currentTag = classifyRhetoricalFunction(current);
+  const nextTag = classifyRhetoricalFunction(next);
+  
+  // Major shifts that should create boundaries
+  const majorShifts = [
+    ['REFLECTION', 'CHALLENGE'],
+    ['CHALLENGE', 'SYNTHESIS'],
+    ['SYNTHESIS', 'PROMPT'],
+    ['CLARIFICATION', 'SYNTHESIS'],
+  ];
+  
+  return majorShifts.some(([from, to]) => 
+    currentTag === from && nextTag === to
+  );
+}
+The Core Classification Engine
+typescriptfunction classifyRhetoricalFunction(text: string): ArcUnit['tag'] {
+  const scores: Record<ArcUnit['tag'], number> = {
+    PROMPT: 0,
+    REFLECTION: 0,
+    CHALLENGE: 0,
+    CLARIFICATION: 0,
+    SYNTHESIS: 0,
+    AUDIT: 0
+  };
+  
+  const matchedMarkers: Record<ArcUnit['tag'], string[]> = {
+    PROMPT: [],
+    REFLECTION: [],
+    CHALLENGE: [],
+    CLARIFICATION: [],
+    SYNTHESIS: [],
+    AUDIT: []
+  };
+  
+  // Score each tag based on pattern matches
+  for (const [tag, config] of Object.entries(RHETORICAL_MARKERS)) {
+    const tagKey = tag as ArcUnit['tag'];
+    
+    for (const pattern of config.patterns) {
+      if (pattern.test(text)) {
+        scores[tagKey] += config.weight;
+        matchedMarkers[tagKey].push(pattern.source);
+      }
+    }
+  }
+  
+  // Position-based heuristics (beginning vs middle vs end of thought)
+  if (text.endsWith('?')) {
+    scores.PROMPT += 0.5;
+  }
+  
+  // Sentence structure heuristics
+  const wordCount = text.split(/\s+/).length;
+  if (wordCount < 15 && scores.PROMPT > 0) {
+    scores.PROMPT += 0.3;  // short questions/problems
+  }
+  if (wordCount > 40 && scores.CLARIFICATION > 0) {
+    scores.CLARIFICATION += 0.3;  // long detailed explanations
+  }
+  
+  // Find highest scoring tag
+  let maxTag: ArcUnit['tag'] = 'REFLECTION';  // default
+  let maxScore = 0;
+  
+  for (const [tag, score] of Object.entries(scores)) {
+    if (score > maxScore) {
+      maxScore = score;
+      maxTag = tag as ArcUnit['tag'];
+    }
+  }
+  
+  // If no strong signal, use context-based defaults
+  if (maxScore < 0.5) {
+    maxTag = inferFromContext(text);
+  }
+  
+  return maxTag;
+}
+
+function inferFromContext(text: string): ArcUnit['tag'] {
+  // Heuristics when no explicit markers found
+  
+  // Questions without question marks
+  if (/^(whether|if|what|how)\s/i.test(text)) {
+    return 'PROMPT';
+  }
+  
+  // Definitions (X is Y structure)
+  if (/^(the |a |an )?\w+\s+(is|are|refers to|means)/i.test(text)) {
+    return 'CLARIFICATION';
+  }
+  
+  // Lists of things (often examples/reflection)
+  if (/including|such as|for example|e\.g\./i.test(text)) {
+    return 'REFLECTION';
+  }
+  
+  // Default to REFLECTION (most common in expository text)
+  return 'REFLECTION';
+}
+Arc Sequence Validation
+Real dialogic arcs have structure. Validate and repair:
+typescriptinterface DialogicArc {
+  units: ArcUnit[];
+  isValid: boolean;
+  repairs: string[];
+}
+
+function validateArcSequence(units: ArcUnit[]): DialogicArc {
+  const repairs: string[] = [];
+  
+  // Rule 1: Arc should start with PROMPT or can start with context (REFLECTION)
+  if (units.length > 0 && !['PROMPT', 'REFLECTION'].includes(units[0].tag)) {
+    repairs.push(`Arc starts with ${units[0].tag}, expected PROMPT or REFLECTION`);
+  }
+  
+  // Rule 2: SYNTHESIS should not appear before CHALLENGE (usually)
+  const challengeIdx = units.findIndex(u => u.tag === 'CHALLENGE');
+  const synthesisIdx = units.findIndex(u => u.tag === 'SYNTHESIS');
+  if (synthesisIdx !== -1 && challengeIdx !== -1 && synthesisIdx < challengeIdx) {
+    repairs.push('SYNTHESIS appears before CHALLENGE - unusual structure');
+  }
+  
+  // Rule 3: Arc should end with SYNTHESIS or AUDIT
+  if (units.length > 0 && !['SYNTHESIS', 'AUDIT'].includes(units[units.length - 1].tag)) {
+    repairs.push(`Arc ends with ${units[units.length - 1].tag}, expected SYNTHESIS or AUDIT`);
+  }
+  
+  // Rule 4: Should have at least one CHALLENGE for true dialogic structure
+  if (!units.some(u => u.tag === 'CHALLENGE')) {
+    repairs.push('No CHALLENGE found - may lack dialogic tension');
+  }
+  
+  // Rule 5: Check for monotonic sequences (bad sign)
+  const tags = units.map(u => u.tag);
+  const uniqueTags = new Set(tags);
+  if (uniqueTags.size < 3 && units.length > 4) {
+    repairs.push('Low tag diversity - possible mechanical tagging');
+  }
+  
+  return {
+    units,
+    isValid: repairs.length === 0,
+    repairs
+  };
+}
+Document-Type Specific Handling
+typescripttype DocumentType = 'academic' | 'technical' | 'conversational' | 'mixed';
+
+function detectDocumentType(text: string): DocumentType {
+  const academicSignals = [
+    /\babstract\b/i,
+    /\btheorem\b/i,
+    /\bproof\b/i,
+    /\blemma\b/i,
+    /et al\./i,
+    /\[\d+\]/,  // citations
+  ];
+  
+  const technicalSignals = [
+    /```/,  // code blocks
+    /function\s+\w+/,
+    /class\s+\w+/,
+    /import\s+/,
+    /const\s+\w+\s*=/,
+  ];
+  
+  const conversationalSignals = [
+    /^(User|Human|Assistant|Claude):/im,
+    /\b(I think|I believe|you're right|good point)\b/i,
+    /\?$/m,  // multiple questions
+  ];
+  
+  const academicScore = academicSignals.filter(p => p.test(text)).length;
+  const technicalScore = technicalSignals.filter(p => p.test(text)).length;
+  const conversationalScore = conversationalSignals.filter(p => p.test(text)).length;
+  
+  if (academicScore > 3) return 'academic';
+  if (technicalScore > 3) return 'technical';
+  if (conversationalScore > 2) return 'conversational';
+  return 'mixed';
+}
+
+function getDocumentTypeConfig(type: DocumentType) {
+  switch (type) {
+    case 'academic':
+      return {
+        sectionWeight: 1.5,  // trust section headers more
+        defaultTag: 'REFLECTION',
+        minArcLength: 4,
+        maxArcLength: 8,
+      };
+    case 'technical':
+      return {
+        sectionWeight: 0.5,
+        defaultTag: 'CLARIFICATION',
+        minArcLength: 3,
+        maxArcLength: 6,
+      };
+    case 'conversational':
+      return {
+        sectionWeight: 0.2,
+        defaultTag: 'REFLECTION',
+        minArcLength: 2,
+        maxArcLength: 5,
+        // In conversations, turn-taking provides natural structure
+        useTurnBoundaries: true,
+      };
+    default:
+      return {
+        sectionWeight: 1.0,
+        defaultTag: 'REFLECTION',
+        minArcLength: 3,
+        maxArcLength: 6,
+      };
+  }
+}
+Main Conversion Pipeline
+typescriptexport async function convertToDialogicArcs(
+  rawText: string,
+  options?: {
+    documentType?: DocumentType;
+    minConfidence?: number;
+    validateArcs?: boolean;
+  }
+): Promise<DialogicArc[]> {
+  const docType = options?.documentType ?? detectDocumentType(rawText);
+  const config = getDocumentTypeConfig(docType);
+  const minConfidence = options?.minConfidence ?? 0.4;
+  
+  // Step 1: Clean and detect semantic units
+  const units = detectSemanticBoundaries(rawText);
+  
+  // Step 2: Classify each unit
+  const classifiedUnits: ArcUnit[] = units
+    .filter(u => !isMetadata(u.text))
+    .filter(u => u.completeness > 0.5)
+    .map(u => {
+      const tag = classifyRhetoricalFunction(u.text);
+      return {
+        text: u.text.trim(),
+        tag,
+        confidence: calculateConfidence(u.text, tag),
+        markers: getMatchedMarkers(u.text, tag)
+      };
+    })
+    .filter(u => u.confidence >= minConfidence);
+  
+  // Step 3: Group into arcs
+  const arcs = groupIntoArcs(classifiedUnits, config);
+  
+  // Step 4: Validate if requested
+  if (options?.validateArcs) {
+    return arcs.map(arc => validateArcSequence(arc.units));
+  }
+  
+  return arcs.map(units => ({ units, isValid: true, repairs: [] }));
+}
+
+function groupIntoArcs(
+  units: ArcUnit[], 
+  config: ReturnType<typeof getDocumentTypeConfig>
+): DialogicArc[] {
+  const arcs: DialogicArc[] = [];
+  let currentArc: ArcUnit[] = [];
+  
+  for (const unit of units) {
+    currentArc.push(unit);
+    
+    // Check if arc is complete
+    const isArcComplete = 
+      (unit.tag === 'SYNTHESIS' || unit.tag === 'AUDIT') ||
+      currentArc.length >= config.maxArcLength ||
+      (currentArc.length >= config.minArcLength && 
+       units.indexOf(unit) < units.length - 1 &&
+       units[units.indexOf(unit) + 1].tag === 'PROMPT');
+    
+    if (isArcComplete) {
+      arcs.push({ units: currentArc, isValid: true, repairs: [] });
+      currentArc = [];
+    }
+  }
+  
+  // Don't forget remaining units
+  if (currentArc.length > 0) {
+    arcs.push({ units: currentArc, isValid: true, repairs: [] });
+  }
+  
+  return arcs;
+}
+```
+
+### Example: What This Produces
+
+**Input (from Caterini & Chang):**
+```
+Neural networks are known to have non-convex loss function surfaces, and often 
+handle very high-dimensional data, which adds to the complexity of their analysis 
+and makes sound theoretical results difficult to achieve. Furthermore, there does 
+not exist a standard and compact algebraic framework for neural network researchers 
+to operate within. This book begins to address the latter issue, with the hope that 
+the framework developed here can be used to answer challenging questions about the 
+theoretical details of neural networks in the near future.
+Output:
+json{
+  "arcs": [{
+    "units": [
+      {
+        "text": "Neural networks are known to have non-convex loss function surfaces, and often handle very high-dimensional data, which adds to the complexity of their analysis and makes sound theoretical results difficult to achieve.",
+        "tag": "PROMPT",
+        "confidence": 0.75,
+        "markers": ["problem statement", "difficulty indicator"]
+      },
+      {
+        "text": "Furthermore, there does not exist a standard and compact algebraic framework for neural network researchers to operate within.",
+        "tag": "CHALLENGE", 
+        "confidence": 0.82,
+        "markers": ["furthermore", "does not exist", "problem identification"]
+      },
+      {
+        "text": "This book begins to address the latter issue, with the hope that the framework developed here can be used to answer challenging questions about the theoretical details of neural networks in the near future.",
+        "tag": "SYNTHESIS",
+        "confidence": 0.71,
+        "markers": ["this book", "framework", "resolution signal"]
+      }
+    ],
+    "isValid": true,
+    "repairs": []
+  }]
+}
+
+Implementation Path
+
+Add to Replit: This becomes /server/biollm/language/semantic-arc-converter.ts
+Replace current converter: The mechanical one that's generating garbage
+Re-process existing corpus: The Caterini & Chang text needs reconversion
+Add validation UI: Show arc structure visually so you can verify quality
+
+Want me to write the complete file ready for Replit deployment?Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

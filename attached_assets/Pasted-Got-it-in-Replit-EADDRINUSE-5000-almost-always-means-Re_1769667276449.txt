@@ -1,0 +1,56 @@
+Got it — in Replit, EADDRINUSE :5000 almost always means Replit already started your web server, and then you (or an Agent/Task) started it again.
+Here’s the Replit-native way to end this permanently.
+
+1) Stop starting it twice (Replit rule)
+Pick one startup mechanism:
+Use Run button → do not run npm run dev in Shell.
+Use Shell → hit Stop (top bar) first, then run npm run dev once.
+If you’re using Replit Agents / “Start building” workflows: they sometimes re-run the dev command in parallel — same problem.
+2) Bind to Replit’s port (don’t hardcode 5000)
+In Replit, the “correct” port is process.env.PORT.
+Update your listen code (usually server/index.ts):
+
+const PORT = Number(process.env.PORT) || 5000;
+
+const server = app.listen(PORT, "0.0.0.0", () => {
+  console.log(`[server] listening on ${PORT}`);
+});
+If anything in your code or config forces 5000, remove it.
+3) Fix the Replit “Run” command so there’s only one server command
+Open your Replit .replit file (or the “Run command” setting) and ensure it starts only the server once.
+Typical patterns:
+
+If you’re running a full-stack single server (serving API + client)
+Run command should be something like:
+npm run dev
+If your client is separate (Vite/React) and API is separate
+Use a single process manager (concurrently) only if Replit is not already launching one of them elsewhere:
+npm run dev:all
+But do not have:
+Run command starting server
+AND some other tab/task also starting server
+That’s the duplication.
+4) Replit-specific kill switch (when it wedges)
+Use Shell:
+lsof -t -iTCP:5000 -sTCP:LISTEN | xargs -r kill -9
+Then press Run once (or run the command once in shell — not both).
+5) Make it impossible to crash on duplicate start (clean fail)
+Add this so the error is readable (optional but nice):
+server.on("error", (err: any) => {
+  if (err?.code === "EADDRINUSE") {
+    console.error(`[server] duplicate start detected on port ${PORT}.`);
+    process.exit(1);
+  }
+  throw err;
+});
+The one Replit question that matters (no fluff)
+Where are you starting it from right now?
+A) You hit Run and also typed npm run dev
+B) You only hit Run
+C) You only typed npm run dev
+D) An Agent/task is auto-running it again
+If you tell me which letter, I’ll give you the exact Replit setting to change (Run command vs workflow vs package.json script) so it never happens again.
+
+
+
+

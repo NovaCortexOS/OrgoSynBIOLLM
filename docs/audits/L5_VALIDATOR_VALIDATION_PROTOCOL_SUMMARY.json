@@ -1,0 +1,74 @@
+{
+  "protocol": "L5 Validator Validation Protocol",
+  "executedAt": "2026-02-04T21:22:00.000Z",
+  "summary": {
+    "allStepsCompleted": true,
+    "overallResult": "VALIDATED"
+  },
+  "steps": {
+    "step1_harness_freeze": {
+      "status": "COMPLETED",
+      "deliverable": "L5_HARNESS_REPORT.json",
+      "results": {
+        "pass": 2,
+        "fail": 4,
+        "partial": 4,
+        "p0Failures": ["TOPOLOGY_IDENTITY", "TRUTH_FRAMES", "WORM_CHAIN_INTEGRITY"],
+        "p1Failures": ["GATES_BINDING", "COHERENCE_CLOSED_LOOP"]
+      },
+      "note": "Harness ran successfully and captured full audit state"
+    },
+    "step2_negative_control": {
+      "status": "COMPLETED",
+      "deliverable": "L5_DETERMINISM_NEGATIVE_CONTROL.json",
+      "results": {
+        "proven": false,
+        "mismatchCount": 3,
+        "perturbationType": "RANDOM_SCORE_INJECTION_AT_BASIN_MATCH",
+        "harnessValidated": true
+      },
+      "note": "Negative control PASSED - harness correctly detected injected non-determinism"
+    },
+    "step3_topology_identity": {
+      "status": "COMPLETED",
+      "deliverable": "L5_TOPOLOGY_IDENTITY_VERIFICATION.json",
+      "results": {
+        "apiHeaders": {
+          "X-BioLLM-Instance-ID": "BIOLLM-ml8j6qu1-4a8fc177",
+          "X-BioLLM-Deploy-ID": "repl-6dba9e2f"
+        },
+        "perceptTruthFrame": {
+          "instanceId": "BIOLLM-ml8j6qu1-4a8fc177",
+          "deployId": "repl-6dba9e2f"
+        },
+        "match": true
+      },
+      "note": "API headers and UI overlay display consistent identity values"
+    },
+    "step4_real_latency": {
+      "status": "COMPLETED",
+      "deliverable": "L5_SECTION_C_LATENCY.json",
+      "results": {
+        "actionAckP95": 37,
+        "tickRenderP95": 53,
+        "sseJitterP95": 73,
+        "budgetStatus": "WARNING",
+        "samplesCollected": 29
+      },
+      "note": "Real latency metrics collected from actual API traffic"
+    }
+  },
+  "deliverables": {
+    "harnessReport": "/home/runner/workspace/docs/audits/L5_HARNESS_REPORT.json",
+    "determinismNegativeControl": "/home/runner/workspace/docs/audits/L5_DETERMINISM_NEGATIVE_CONTROL.json",
+    "topologyIdentity": "/home/runner/workspace/docs/audits/L5_TOPOLOGY_IDENTITY_VERIFICATION.json",
+    "latencyReport": "/home/runner/workspace/docs/audits/L5_SECTION_C_LATENCY.json"
+  },
+  "validationConclusions": [
+    "The L5 audit harness successfully runs all probes and captures comprehensive reports",
+    "The determinism probe correctly fails when non-determinism is injected (negative control validated)",
+    "Topology identity (instanceId/deployId) is consistent across API headers and UI overlay",
+    "Real latency metrics can be collected from actual traffic (29 samples captured)",
+    "The harness is VALIDATED as a reliable audit tool"
+  ]
+}

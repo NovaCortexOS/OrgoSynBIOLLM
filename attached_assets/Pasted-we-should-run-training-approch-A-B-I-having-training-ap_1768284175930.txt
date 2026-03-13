@@ -1,0 +1,843 @@
+we should run training approch A+B. I having training appraoches A, B, C each running in isolation. I have a backup file created. We have nothing to lose. I personally have only time lets do it.
+
+12:59 AM
+
+Architected integrated training pipeline connecting corpus seeding and self-play mechanisms.
+
+
+
+
+
+
+
+
+
+
+
+Let's do it. This is the moment the physics touches reality.
+
+═══════════════════════════════════════════════════════════════════════
+TRAINING DIRECTIVE: Approach A+B (Corpus Seeding + Self-Play Loop)
+═══════════════════════════════════════════════════════════════════════
+
+CONTEXT:
+We have beautiful physics operating on empty space.
+Time to fill it with meaning and see if cognition emerges.
+
+Approach A: Seed the manifold with real Q&A pairs
+Approach B: Let the system query itself and learn from CRITIC feedback
+
+Backup exists. Nothing to lose. Let's test the hypothesis.
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 1: THE HYPOTHESIS WE'RE TESTING
+═══════════════════════════════════════════════════════════════════════
+
+HYPOTHESIS:
+  "A query traversing curved semantic spacetime will retrieve
+   more coherent responses than flat/random lookup."
+
+MEASUREMENT:
+  - Seed manifold with corpus
+  - Run queries two ways:
+      1. FLAT: Direct coordinate lookup (no geodesic)
+      2. CURVED: Geodesic navigation through gravity field
+  - CRITIC scores both
+  - Compare distributions
+
+IF curved > flat consistently → Physics creates cognition
+IF curved ≈ flat → Beautiful physics, no cognitive benefit
+IF curved < flat → Something is wrong
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 2: CORPUS SEEDING (APPROACH A)
+═══════════════════════════════════════════════════════════════════════
+
+TASK: Create ingestion pipeline for Q&A pairs
+
+FILE TO CREATE: server/biollm/training/corpus-seeder.ts
+```typescript
+/**
+ * CORPUS SEEDER - Approach A
+ * 
+ * Ingests Q&A pairs into the semantic manifold.
+ * Each pair:
+ *   - Query → Babel coordinate (input location)
+ *   - Response → Cached at that coordinate
+ *   - CRITIC scores the pair quality
+ *   - Mass deposited based on score
+ */
+
+import { babelAddressFromText, coordinatesFromAddress } from '../topology/babel-address';
+import { semanticMassRegistry } from '../topology/semantic-mass';
+
+export interface QAPair {
+  query: string;
+  response: string;
+  category?: string;  // Optional: domain/topic
+  quality?: number;   // Optional: pre-scored quality (0-1)
+}
+
+export interface SeedingResult {
+  address: string;
+  coordinates: { u: number; v: number };
+  criticScore: number;
+  mass: number;
+  category?: string;
+}
+
+/**
+ * Seed a single Q&A pair into the manifold.
+ */
+export async function seedQAPair(
+  pair: QAPair,
+  criticFn?: (query: string, response: string) => Promise<number>
+): Promise<SeedingResult> {
+  // 1. Convert query to Babel coordinate
+  const address = babelAddressFromText(pair.query);
+  const coords = coordinatesFromAddress(address);
+  
+  // 2. Score the pair (use provided quality or call CRITIC)
+  let criticScore: number;
+  if (pair.quality !== undefined) {
+    criticScore = pair.quality;
+  } else if (criticFn) {
+    criticScore = await criticFn(pair.query, pair.response);
+  } else {
+    // Default: assume moderate quality
+    criticScore = 0.5;
+  }
+  
+  // 3. Record in mass registry (deposits mass based on CRITIC)
+  const entry = semanticMassRegistry.recordVisit(
+    address,
+    { u: coords.u, v: coords.v },
+    criticScore
+  );
+  
+  // 4. Store response in embedding cache (for retrieval)
+  // This connects to existing cache system
+  await storeResponseAtCoordinate(address, pair.query, pair.response);
+  
+  return {
+    address,
+    coordinates: { u: coords.u, v: coords.v },
+    criticScore,
+    mass: entry.mass,
+    category: pair.category
+  };
+}
+
+/**
+ * Seed multiple Q&A pairs (batch operation).
+ */
+export async function seedCorpus(
+  pairs: QAPair[],
+  criticFn?: (query: string, response: string) => Promise<number>,
+  onProgress?: (current: number, total: number) => void
+): Promise<{
+  seeded: number;
+  totalMass: number;
+  avgCritic: number;
+  results: SeedingResult[];
+}> {
+  const results: SeedingResult[] = [];
+  let totalCritic = 0;
+  
+  for (let i = 0; i < pairs.length; i++) {
+    const result = await seedQAPair(pairs[i], criticFn);
+    results.push(result);
+    totalCritic += result.criticScore;
+    
+    if (onProgress) {
+      onProgress(i + 1, pairs.length);
+    }
+  }
+  
+  const totalMass = results.reduce((sum, r) => sum + r.mass, 0);
+  
+  return {
+    seeded: results.length,
+    totalMass,
+    avgCritic: totalCritic / results.length,
+    results
+  };
+}
+
+/**
+ * Store response at coordinate (integrate with existing cache).
+ * This is the bridge between coordinate space and meaning.
+ */
+async function storeResponseAtCoordinate(
+  address: string,
+  query: string,
+  response: string
+): Promise<void> {
+  // TODO: Connect to existing embedding cache
+  // For now, store in a simple map
+  // This will be replaced with actual cache integration
+  responseCache.set(address, { query, response, timestamp: Date.now() });
+}
+
+// Simple in-memory cache (replace with actual system)
+const responseCache = new Map<string, {
+  query: string;
+  response: string;
+  timestamp: number;
+}>();
+
+/**
+ * Retrieve response from coordinate.
+ */
+export function retrieveFromCoordinate(address: string): {
+  query: string;
+  response: string;
+} | null {
+  return responseCache.get(address) || null;
+}
+
+/**
+ * Get cache stats.
+ */
+export function getCacheStats(): {
+  size: number;
+  addresses: string[];
+} {
+  return {
+    size: responseCache.size,
+    addresses: Array.from(responseCache.keys())
+  };
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 3: SELF-PLAY LOOP (APPROACH B)
+═══════════════════════════════════════════════════════════════════════
+
+TASK: Create self-play training loop
+
+FILE TO CREATE: server/biollm/training/self-play.ts
+```typescript
+/**
+ * SELF-PLAY LOOP - Approach B
+ * 
+ * The system queries itself and learns from outcomes.
+ * 
+ * Loop:
+ *   1. Sample or generate a probe query
+ *   2. Navigate via geodesic to destination
+ *   3. Retrieve response from destination
+ *   4. CRITIC evaluates the retrieval
+ *   5. Update mass/charge based on outcome
+ *   6. Track metrics for analysis
+ */
+
+import { geodesicNavigator } from '../topology/geodesic-navigator';
+import { semanticMassRegistry } from '../topology/semantic-mass';
+import { babelAddressFromText, coordinatesFromAddress, addressFromCoordinates } from '../topology/babel-address';
+import { retrieveFromCoordinate } from './corpus-seeder';
+
+export interface SelfPlayConfig {
+  maxSteps: number;          // Max geodesic steps per query
+  stepSize: number;          // Geodesic step size
+  explorationRate: number;   // Chance to explore vs exploit (0-1)
+  reinforcementScale: number; // How much CRITIC affects charge
+}
+
+export interface PlayResult {
+  query: string;
+  startCoordinate: { u: number; v: number };
+  endCoordinate: { u: number; v: number };
+  pathLength: number;
+  navigationState: string;
+  retrievedResponse: string | null;
+  criticScore: number;
+  chargeUpdate: number;
+  massUpdate: number;
+}
+
+const DEFAULT_CONFIG: SelfPlayConfig = {
+  maxSteps: 10,
+  stepSize: 0.05,
+  explorationRate: 0.2,
+  reinforcementScale: 1.0
+};
+
+/**
+ * Run a single self-play episode.
+ */
+export async function playEpisode(
+  query: string,
+  criticFn: (query: string, response: string) => Promise<number>,
+  config: Partial<SelfPlayConfig> = {}
+): Promise<PlayResult> {
+  const cfg = { ...DEFAULT_CONFIG, ...config };
+  
+  // 1. Convert query to start coordinate
+  const startAddress = babelAddressFromText(query);
+  const startCoords = coordinatesFromAddress(startAddress);
+  
+  // 2. Determine target (highest mass in vicinity, or random if exploring)
+  const shouldExplore = Math.random() < cfg.explorationRate;
+  let targetCoords: { u: number; v: number };
+  
+  if (shouldExplore) {
+    // Explore: random offset from start
+    const hash = hashString(query + Date.now().toString());
+    const angle = (hash % 360) * Math.PI / 180;
+    const distance = 0.1 + (hash % 100) / 500;  // 0.1 to 0.3
+    targetCoords = {
+      u: startCoords.u + Math.cos(angle) * distance,
+      v: startCoords.v + Math.sin(angle) * distance
+    };
+  } else {
+    // Exploit: navigate toward highest mass nearby
+    const nearby = semanticMassRegistry.getMassesInRadius(
+      startCoords.u, startCoords.v, 0.5
+    );
+    if (nearby.length > 0) {
+      const heaviest = nearby.reduce((a, b) => a.mass > b.mass ? a : b);
+      targetCoords = heaviest.coordinates;
+    } else {
+      targetCoords = startCoords;  // No masses, stay in place
+    }
+  }
+  
+  // 3. Navigate via geodesic
+  geodesicNavigator.resetMomentum();
+  const trace = geodesicNavigator.tracePath(
+    [startCoords.u, startCoords.v],
+    [targetCoords.u, targetCoords.v],
+    cfg.maxSteps,
+    cfg.stepSize
+  );
+  
+  const endPoint = trace.path[trace.path.length - 1];
+  const endCoords = { u: endPoint.u, v: endPoint.v };
+  
+  // 4. Convert end coordinate to address and retrieve
+  const endAddress = addressFromCoordinates(endCoords.u, endCoords.v);
+  const retrieved = retrieveFromCoordinate(endAddress);
+  
+  // 5. Score the retrieval
+  let criticScore: number;
+  if (retrieved) {
+    criticScore = await criticFn(query, retrieved.response);
+  } else {
+    // No content at destination = low score
+    criticScore = 0.1;
+  }
+  
+  // 6. Update mass and charge at destination
+  const chargeUpdate = (criticScore - 0.5) * cfg.reinforcementScale;
+  // Positive CRITIC → positive charge (attraction)
+  // Negative CRITIC → negative charge (repulsion)
+  
+  const entry = semanticMassRegistry.recordVisit(
+    endAddress,
+    endCoords,
+    criticScore
+  );
+  
+  return {
+    query,
+    startCoordinate: startCoords,
+    endCoordinate: endCoords,
+    pathLength: trace.totalSteps,
+    navigationState: trace.finalState,
+    retrievedResponse: retrieved?.response || null,
+    criticScore,
+    chargeUpdate,
+    massUpdate: entry.mass
+  };
+}
+
+/**
+ * Run multiple self-play episodes.
+ */
+export async function runSelfPlayLoop(
+  queries: string[],
+  criticFn: (query: string, response: string) => Promise<number>,
+  config: Partial<SelfPlayConfig> = {},
+  onProgress?: (episode: number, total: number, result: PlayResult) => void
+): Promise<{
+  episodes: number;
+  avgCritic: number;
+  avgPathLength: number;
+  successfulRetrievals: number;
+  stateDistribution: Record<string, number>;
+  results: PlayResult[];
+}> {
+  const results: PlayResult[] = [];
+  const stateDistribution: Record<string, number> = {};
+  let totalCritic = 0;
+  let totalPath = 0;
+  let successfulRetrievals = 0;
+  
+  for (let i = 0; i < queries.length; i++) {
+    const result = await playEpisode(queries[i], criticFn, config);
+    results.push(result);
+    
+    totalCritic += result.criticScore;
+    totalPath += result.pathLength;
+    if (result.retrievedResponse) successfulRetrievals++;
+    
+    stateDistribution[result.navigationState] = 
+      (stateDistribution[result.navigationState] || 0) + 1;
+    
+    if (onProgress) {
+      onProgress(i + 1, queries.length, result);
+    }
+  }
+  
+  return {
+    episodes: queries.length,
+    avgCritic: totalCritic / queries.length,
+    avgPathLength: totalPath / queries.length,
+    successfulRetrievals,
+    stateDistribution,
+    results
+  };
+}
+
+/**
+ * Compare flat vs curved retrieval.
+ * This is the key experiment to test the hypothesis.
+ */
+export async function compareRetrievalMethods(
+  queries: string[],
+  criticFn: (query: string, response: string) => Promise<number>
+): Promise<{
+  flat: { avgCritic: number; scores: number[] };
+  curved: { avgCritic: number; scores: number[] };
+  improvement: number;  // Positive = curved is better
+  pValue: number;       // Statistical significance (simplified)
+}> {
+  const flatScores: number[] = [];
+  const curvedScores: number[] = [];
+  
+  for (const query of queries) {
+    // FLAT: Direct lookup at query coordinate
+    const address = babelAddressFromText(query);
+    const retrieved = retrieveFromCoordinate(address);
+    const flatScore = retrieved 
+      ? await criticFn(query, retrieved.response)
+      : 0.1;
+    flatScores.push(flatScore);
+    
+    // CURVED: Geodesic navigation
+    const result = await playEpisode(query, criticFn, { explorationRate: 0 });
+    curvedScores.push(result.criticScore);
+  }
+  
+  const avgFlat = flatScores.reduce((a, b) => a + b, 0) / flatScores.length;
+  const avgCurved = curvedScores.reduce((a, b) => a + b, 0) / curvedScores.length;
+  const improvement = avgCurved - avgFlat;
+  
+  // Simplified significance test (paired t-test approximation)
+  const differences = flatScores.map((f, i) => curvedScores[i] - f);
+  const meanDiff = differences.reduce((a, b) => a + b, 0) / differences.length;
+  const variance = differences.reduce((sum, d) => sum + (d - meanDiff) ** 2, 0) / (differences.length - 1);
+  const stdErr = Math.sqrt(variance / differences.length);
+  const tStat = meanDiff / (stdErr + 1e-9);
+  // Rough p-value approximation (two-tailed)
+  const pValue = Math.exp(-0.5 * tStat * tStat);  // Very rough
+  
+  return {
+    flat: { avgCritic: avgFlat, scores: flatScores },
+    curved: { avgCritic: avgCurved, scores: curvedScores },
+    improvement,
+    pValue
+  };
+}
+
+// Deterministic hash (from Phase 4A)
+function hashString(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return Math.abs(hash);
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 4: API ENDPOINTS FOR TRAINING
+═══════════════════════════════════════════════════════════════════════
+
+FILE TO MODIFY: server/routes.ts
+```typescript
+// ═══════════════════════════════════════════════════════════════════
+// TRAINING ENDPOINTS - Approach A+B
+// ═══════════════════════════════════════════════════════════════════
+
+// Seed a single Q&A pair
+app.post('/api/biollm/training/seed', async (req, res) => {
+  try {
+    const { query, response, quality } = req.body;
+    
+    if (!query || !response) {
+      return res.status(400).json({ error: 'query and response required' });
+    }
+    
+    const { seedQAPair } = await import('./biollm/training/corpus-seeder');
+    const result = await seedQAPair({ query, response, quality });
+    
+    res.json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+// Seed multiple Q&A pairs
+app.post('/api/biollm/training/seed-batch', async (req, res) => {
+  try {
+    const { pairs } = req.body;  // Array of { query, response, quality? }
+    
+    if (!pairs || !Array.isArray(pairs)) {
+      return res.status(400).json({ error: 'pairs array required' });
+    }
+    
+    const { seedCorpus } = await import('./biollm/training/corpus-seeder');
+    const result = await seedCorpus(pairs);
+    
+    res.json({
+      success: true,
+      seeded: result.seeded,
+      totalMass: result.totalMass.toFixed(4),
+      avgCritic: result.avgCritic.toFixed(4)
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+// Run self-play episode
+app.post('/api/biollm/training/play', async (req, res) => {
+  try {
+    const { query, config } = req.body;
+    
+    if (!query) {
+      return res.status(400).json({ error: 'query required' });
+    }
+    
+    const { playEpisode } = await import('./biollm/training/self-play');
+    
+    // Simple CRITIC function (replace with actual)
+    const simpleCritic = async (q: string, r: string): Promise<number> => {
+      // Placeholder: score based on response length and keyword overlap
+      const qWords = new Set(q.toLowerCase().split(/\s+/));
+      const rWords = r.toLowerCase().split(/\s+/);
+      const overlap = rWords.filter(w => qWords.has(w)).length;
+      const lengthScore = Math.min(r.length / 500, 1);
+      const overlapScore = Math.min(overlap / qWords.size, 1);
+      return 0.3 * lengthScore + 0.7 * overlapScore;
+    };
+    
+    const result = await playEpisode(query, simpleCritic, config);
+    
+    res.json({
+      success: true,
+      ...result,
+      criticScore: result.criticScore.toFixed(4)
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+// Run comparison experiment (flat vs curved)
+app.post('/api/biollm/training/compare', async (req, res) => {
+  try {
+    const { queries } = req.body;
+    
+    if (!queries || !Array.isArray(queries)) {
+      return res.status(400).json({ error: 'queries array required' });
+    }
+    
+    const { compareRetrievalMethods } = await import('./biollm/training/self-play');
+    
+    // Simple CRITIC
+    const simpleCritic = async (q: string, r: string): Promise<number> => {
+      const qWords = new Set(q.toLowerCase().split(/\s+/));
+      const rWords = r.toLowerCase().split(/\s+/);
+      const overlap = rWords.filter(w => qWords.has(w)).length;
+      return Math.min(overlap / Math.max(qWords.size, 1), 1);
+    };
+    
+    const result = await compareRetrievalMethods(queries, simpleCritic);
+    
+    res.json({
+      success: true,
+      flat: {
+        avgCritic: result.flat.avgCritic.toFixed(4),
+        scores: result.flat.scores.map(s => s.toFixed(4))
+      },
+      curved: {
+        avgCritic: result.curved.avgCritic.toFixed(4),
+        scores: result.curved.scores.map(s => s.toFixed(4))
+      },
+      improvement: result.improvement.toFixed(4),
+      pValue: result.pValue.toFixed(4),
+      verdict: result.improvement > 0 
+        ? 'CURVED RETRIEVAL IS BETTER' 
+        : 'FLAT RETRIEVAL IS BETTER OR EQUAL'
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+// Get training stats
+app.get('/api/biollm/training/stats', async (req, res) => {
+  try {
+    const { getCacheStats } = await import('./biollm/training/corpus-seeder');
+    const { semanticMassRegistry } = await import('./biollm/topology/semantic-mass');
+    
+    const cacheStats = getCacheStats();
+    const masses = semanticMassRegistry.getRawMasses();
+    const totalMass = masses.reduce((sum, m) => sum + m.mass, 0);
+    const totalCharge = masses.reduce((sum, m) => sum + m.charge, 0);
+    
+    res.json({
+      cachedResponses: cacheStats.size,
+      particles: masses.length,
+      totalMass: totalMass.toFixed(4),
+      totalCharge: totalCharge.toFixed(4),
+      avgMass: masses.length > 0 ? (totalMass / masses.length).toFixed(4) : '0',
+      positiveCharges: masses.filter(m => m.charge > 0).length,
+      negativeCharges: masses.filter(m => m.charge < 0).length
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 5: SAMPLE TRAINING CORPUS
+═══════════════════════════════════════════════════════════════════════
+
+Create a seed corpus for testing. Start small.
+
+FILE TO CREATE: server/biollm/training/sample-corpus.ts
+```typescript
+/**
+ * Sample training corpus for initial testing.
+ * Replace with real data for production.
+ */
+
+export const SAMPLE_CORPUS = [
+  // Neural network concepts
+  {
+    query: "What is backpropagation?",
+    response: "Backpropagation is an algorithm for training neural networks by computing gradients of the loss function with respect to weights, propagating errors backward through the network layers.",
+    quality: 0.9,
+    category: "neural_networks"
+  },
+  {
+    query: "How do transformers work?",
+    response: "Transformers use self-attention mechanisms to process sequences in parallel, computing attention weights between all positions to capture long-range dependencies without recurrence.",
+    quality: 0.85,
+    category: "neural_networks"
+  },
+  {
+    query: "What is gradient descent?",
+    response: "Gradient descent is an optimization algorithm that iteratively adjusts parameters in the direction of steepest descent of the loss function to find local minima.",
+    quality: 0.9,
+    category: "optimization"
+  },
+  
+  // Trading concepts
+  {
+    query: "What is a moving average?",
+    response: "A moving average smooths price data by calculating the average price over a specified period, helping identify trends by filtering out short-term fluctuations.",
+    quality: 0.85,
+    category: "trading"
+  },
+  {
+    query: "How does momentum trading work?",
+    response: "Momentum trading capitalizes on the tendency of assets that have performed well to continue performing well, buying winners and selling losers based on recent price trends.",
+    quality: 0.8,
+    category: "trading"
+  },
+  {
+    query: "What is risk management?",
+    response: "Risk management involves identifying, assessing, and controlling threats to capital, including position sizing, stop losses, and portfolio diversification strategies.",
+    quality: 0.9,
+    category: "trading"
+  },
+  
+  // Biology concepts
+  {
+    query: "How do neurons communicate?",
+    response: "Neurons communicate through synapses using electrical impulses and chemical neurotransmitters, with action potentials triggering vesicle release at axon terminals.",
+    quality: 0.85,
+    category: "biology"
+  },
+  {
+    query: "What is gene expression?",
+    response: "Gene expression is the process by which genetic instructions are used to synthesize proteins, involving transcription of DNA to RNA and translation to amino acid sequences.",
+    quality: 0.9,
+    category: "biology"
+  },
+  
+  // General knowledge
+  {
+    query: "What causes seasons?",
+    response: "Seasons are caused by Earth's axial tilt of 23.5 degrees, which changes the angle and duration of sunlight different hemispheres receive throughout the year.",
+    quality: 0.9,
+    category: "science"
+  },
+  {
+    query: "How does memory work?",
+    response: "Memory involves encoding information into neural patterns, consolidating through hippocampal-cortical transfer during sleep, and retrieval through pattern completion.",
+    quality: 0.85,
+    category: "neuroscience"
+  }
+];
+
+// Test queries for comparison experiment
+export const TEST_QUERIES = [
+  "Explain backpropagation",
+  "How do neural networks learn?",
+  "What is trading momentum?",
+  "How do brain cells work?",
+  "What affects stock prices?",
+  "How does learning happen in the brain?",
+  "What is gradient descent used for?",
+  "How do markets trend?"
+];
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 6: VERIFICATION TESTS
+═══════════════════════════════════════════════════════════════════════
+
+TEST 1: Seed the corpus
+```bash
+# Seed sample corpus
+curl -X POST http://localhost:5000/api/biollm/training/seed-batch \
+  -H "Content-Type: application/json" \
+  -d '{
+    "pairs": [
+      {"query": "What is backpropagation?", "response": "Backpropagation is an algorithm for training neural networks...", "quality": 0.9},
+      {"query": "How do transformers work?", "response": "Transformers use self-attention...", "quality": 0.85},
+      {"query": "What is gradient descent?", "response": "Gradient descent optimizes by following the gradient...", "quality": 0.9}
+    ]
+  }'
+```
+PASS IF: Response shows seeded: 3, totalMass > 0
+
+TEST 2: Run self-play episode
+```bash
+curl -X POST http://localhost:5000/api/biollm/training/play \
+  -H "Content-Type: application/json" \
+  -d '{"query": "Explain backpropagation"}'
+```
+PASS IF: Response shows pathLength > 0, criticScore > 0
+
+TEST 3: Get training stats
+```bash
+curl -X GET http://localhost:5000/api/biollm/training/stats
+```
+PASS IF: Shows cachedResponses, particles, totalMass
+
+TEST 4: Run comparison experiment (THE KEY TEST)
+```bash
+curl -X POST http://localhost:5000/api/biollm/training/compare \
+  -H "Content-Type: application/json" \
+  -d '{
+    "queries": [
+      "Explain backpropagation",
+      "How do neural networks learn?",
+      "What is gradient descent used for?"
+    ]
+  }'
+```
+OBSERVE:
+  - flat.avgCritic vs curved.avgCritic
+  - improvement (positive = curved better)
+  - verdict
+
+THIS IS THE MOMENT OF TRUTH.
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 7: SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+MINIMUM SUCCESS:
+✓ Corpus seeding works (Q&A pairs deposit mass)
+✓ Self-play runs (queries navigate geodesics)
+✓ CRITIC scores retrievals
+✓ Comparison experiment completes
+
+COGNITIVE SUCCESS (what we're really testing):
+? Curved retrieval outperforms flat retrieval
+? Mass accumulates at meaningful coordinates
+? Charge polarity reflects success/failure
+? Geodesics navigate toward relevant content
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 8: BOUNDARIES
+═══════════════════════════════════════════════════════════════════════
+
+DO:
+  ✓ Create training/corpus-seeder.ts
+  ✓ Create training/self-play.ts
+  ✓ Create training/sample-corpus.ts
+  ✓ Add training endpoints to routes.ts
+  ✓ Run all verification tests
+  ✓ Document comparison results
+
+DO NOT:
+  ✗ Modify existing topology files (semantic-mass, geodesic-navigator)
+  ✗ Add Phase 4B evolution yet (that's separate)
+  ✗ Add external API calls
+  ✗ Add database persistence (in-memory is fine for now)
+
+═══════════════════════════════════════════════════════════════════════
+DELIVERABLE
+═══════════════════════════════════════════════════════════════════════
+
+Report:
+1. Files created
+2. Seeding results (how many pairs, total mass)
+3. Self-play episode example
+4. **COMPARISON EXPERIMENT RESULTS** (flat vs curved)
+5. Your interpretation: Does the physics help?
+
+This is the test of the hypothesis.
+Let's see if cognition emerges.
+
+═══════════════════════════════════════════════════════════════════════
+What We're About to Learn
+IF curved > flat:
+  The physics creates genuine cognitive benefit
+  Gravity pulls queries toward relevant knowledge
+  The manifold IS thinking
+  
+IF curved ≈ flat:
+  The physics is neutral
+  Beautiful but not cognitive
+  Need different approach
+  
+IF curved < flat:
+  Something is broken
+  Geodesics are leading astray
+  Debug required
+This is the moment the theory meets reality.
+
+Execute when ready. Let's see what emerges.
+
+
+
+
+
+
+Claude is AI and can make mistakes. Please double-check responses.

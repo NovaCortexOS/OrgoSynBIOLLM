@@ -1,0 +1,262 @@
+Max-Pooling Operator
+The final piece of the layerwise function in a CNN is a pooling operation. In this
+book, we will describe the popular max-pooling operation; refer to [1] for a similar
+discussion on average pooling. Max-pooling is a nonlinear operation that outputs
+the maximum element in every disjoint r × r region in each feature map for some
+r ∈ Z+. The effect of the max-pooling operation is to down-sample the feature maps
+to a smaller size. We can describe max-pooling using the map Φ : Rn1×
+1 ⊗Rm2 →
+Rn2×
+2 ⊗ Rm2 , for any y = m2
+j=1 yj ⊗ ej , according to
+Φ(y) ≡ m2
+j=1
+φ(yj ) ⊗ ej , (4.18)
+where we define φ : Rn1×
+1 → Rn2×
+2 as
+φ(yj ) ≡ n2
+k=1
+
+
+2
+l=1
+max(κγ (k,l,r)(yj ))Ek,l (4.19)
+for all yj ∈ Rn1×
+1 . Here, we have modified the map κ to take inputs in Rn1×
+1
+and produce a result in Rr×r, i.e. κγ (k,l,r) ∈ L(Rn1×
+1 ; Rr×r) for all k ∈ [n2] and
+l ∈ [
+2] in (4.19).5 The max in (4.19) calculates the max over an r × r region and
+outputs a single number, which we can express as follows: for any z ∈ Rr×r, with a
+minor abuse of notation,
+max(z) ≡ max
+(k,l)∈[r]×[r]
+z, E˘k,l, (4.20)
+where {E˘k,l}
+r,r
+k,l=1 is an orthonormal basis for Rr×r.
+Notice how we have defined Φ and φ in the same format as K and κ6: Φ operates
+over the tensor product space, and φ over matrices.
+We will need to differentiate (4.19) and take its adjoint to compute the gradient
+descent algorithm. We will do this first for the max function, and then use this result
+for the derivative of (4.19).
+Lemma 4.4 For any v and z ∈ Rr×r,
+D max(z) · v = v, E˘k∗,l∗ , (4.21)
+5Again, we have established a relationship between (n1,
+1) and (n2, 
+2)—in particular, n1 = rn2
+and 
+1 = r
+2. If n1 or 
+1 is not divisible by r, we can add padding or boundary conditions as in
+the convolution.
+6Also C and cj , AND Ψ and ψ.
+4.2 Convolutional Neural Networks 47
+where
+(k∗, l∗) = arg max
+(k,l)∈[r]×[r]
+z, E˘k,l
+are the indices at which the maximum occurs.
+Proof We will use the definition of the derivative to prove (4.21):
+D max(z) · v = d
+dt
+max(z + tv)
+
+
+
+
+t=0
+= d
+dt
+max
+(k,l)∈[r]×[r]
+z + tv, E˘k,l
+
+
+
+
+t=0
+= d
+dt
+z + tv, E˘k∗,l∗ 
+
+
+
+
+t=0
+= v, E˘k∗,l∗ ,
+where the third equality follows from the fact that max(z) outputs the maximum
+value of z, E˘k,l over all (k, l) ∈ [r]×[r], and the index of this maximum is
+unchanged after adding tv to z for sufficiently small t.
+Remark 4.2 In Lemma 4.4, we assume a unique maximum value. If the maximum
+value is not unique, i.e. there are multiple choices for (k∗, l∗), we can either average
+the contributions from the argument of each maximum or pick one of the maximums
+at random. Neither of the two solutions changes the output of the max function; they
+only change its derivative. We will choose to use one of the maximums at random
+in this section when the maximum is non-unique for simplicity.
+We will also quickly examine a result concerning the inner product of the
+cropping operator with a basis element, since this is a simplification which will
+prove useful in determining the derivative of (4.19).
+Lemma 4.5 For any z ∈ Rn1×
+1 , r ∈ Z+, and k,l, k
+, l ∈ [r],
+κγ (k,l,r)(z), E˘k
+,l=z, E
+k
++(k−1)r,l
++(l−1)r, (4.22)
+where κγ (k,l,r) ∈ L(Rn1×
+1 ; Rr×r), and γ (k, l, r) is defined as in (4.17).
+Proof We will prove this directly from the definition of κ:
+κγ (k,l,r)(z), E˘k
+,l=κ1+(k−1)r,1+(l−1)r(z), E˘k
+,l
+=
+r
+s,t=1
+z, E
+s+(k−1)r,t+(l−1)rE˘s,t, E˘k
+,l
+
+48 4 Specific Network Descriptions
+= r
+s,t=1
+z, E
+s+(k−1)r,t+(l−1)rE˘s,t, E˘k
+,l
+= z, E
+k
++(k−1)r,l
++(l−1)r,
+where the last line follows from the fact that E˘s,t, E˘k
+,l = δs,kδt,l and δ is the
+Kronecker delta.
+Let us introduce notation to make the indices of (4.22) easier to read:
+γ 
+(k, l, k
+, l
+,r) ≡ (k + (k − 1)r, l + (l − 1)r). (4.23)
+Now, we can finally take the derivative and adjoint of (4.19), and the associated (4.18).
+Theorem 4.5 Let φ be defined as in (4.19). Then, for any yj and vj ∈ Rn1×
+1 ,
+Dφ(yj ) · vj = n2
+k=1
+
+
+2
+l=1
+vj , E
+γ 
+(k,l,k∗,l∗,r)Ek,l, (4.24)
+where γ 
+(k, l, k∗, l∗,r) is defined in (4.23), and
+(k∗, l∗) = arg max
+(k
+,l
+)∈[r]×[r]
+yj , E
+γ 
+(k,l,k
+,l
+,r). (4.25)
+Furthermore, for any zj ∈ Rn2×
+2 ,
+D∗φ(yj ) · zj = n2
+k=1
+
+
+2
+l=1
+zj , Ek,lE
+γ 
+(k,l,k∗,l∗,r), (4.26)
+and for any y = m2
+j=1 yj ⊗ ej ∈ Rn1×
+1 ⊗ Rm2 and z = m2
+j=1 zj ⊗ ej ∈
+Rn2×
+2 ⊗ Rm2 ,
+D∗Φ(y) · z = m2
+j=1
+	
+D∗φ(yj ) · zj
+
+
+⊗ ej . (4.27)
+Proof From the definition of φ and by the linearity of the derivative,
+Dφ(yj ) · vj = n2
+k=1
+
+
+2
+l=1
+	
+D max(κγ (k,l,r)(yj )) · κγ (k,l,r)(vj )
+
+
+Ek,l.
+4.2 Convolutional Neural Networks 49
+We can evaluate the contents of the parentheses according to Lemma 4.4:
+D max(κγ (k,l,r)(yj )) · κγ (k,l,r)(vj ) = κγ (k,l,r)(vj ), E˘k∗,l∗ 
+= vj , E
+γ 
+(k,l,k∗,l∗,r),
+where the second equality follows from (4.22), and
+(k∗, l∗) = arg max
+(k
+,l
+)∈[r]×[r]
+κγ (k,l,r)(yj ), E˘k
+,l = arg max
+(k
+,l
+)∈[r]×[r]
+yj , E
+γ 
+(k,l,k
+,l
+,r)
+with the second equality again following from (4.22). We have thus proven (4.24)
+and (4.25). Finding the adjoint is simply an exercise in linear algebra:
+zj , Dφ(yj ) · vj  = n2
+k=1
+
+
+2
+l=1
+zj , Ek,lvj , E
+γ 
+(k,l,k∗,l∗,r)
+=
+
+n2
+k=1
+
+
+2
+l=1
+zj , Ek,lE
+γ 
+(k,l,k∗,l∗,r), vj
+
+,
+which proves (4.26). Also,
+z, DΦ(y) · v = m2
+j=1
+zj , Dφ(yj ) · vj 
+= m2
+j=1
+D∗φ(yj ) · zj , vj 
+=
+
+m2
+j=1
+	
+D∗φ(yj ) · zj
+
+
+⊗ ej , v
+,
+where the last line follows from (2.1). Thus, we have proven (4.27).

@@ -1,0 +1,26 @@
+{
+  "name": "@novacortexos/phi-core",
+  "version": "1.0.0",
+  "description": "Constitutional Neural Network - 4-ring WANN architecture with frozen Ring-0 anchor",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "stage-a": "npx tsx run-stage-a.ts"
+  },
+  "keywords": [
+    "wann",
+    "neural-network",
+    "constitutional",
+    "neat"
+  ],
+  "author": "NovaCortexOS",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "vitest": "^1.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}

@@ -1,0 +1,31 @@
+ascinating architecture. Now I can offer substantive thoughts:
+
+My Analysis
+The Kondo Parallel is Apt
+You've built exactly what Gemini describes - a phase transition system where information "conducts" through a crystallization threshold:
+
+gatedDecode is a hard binary gate: ALIGNED → express character, else → deterministic scramble
+The cube state is the scattering center - misplaced cubies scatter semantic signal
+Lorenz is the gate voltage - driving exploration through the energy landscape
+The Local Minima Problem is Real
+Looking at your selectBestMove():
+
+// Only evaluates 1-move lookahead
+for (const move of ALL_MOVES) {
+  const candidateState = applyMove(current, move);
+  const distance = cubeHeuristicDistance(candidateState, target);
+  // picks minimum...
+}
+This is gradient descent on a rugged landscape. The Rubik's cube is mathematically brutal:
+
+God's number is 20 (worst case solve), but your heuristic only sees 1 move ahead
+Correct solve paths often require increasing distance temporarily (e.g., destroy a solved piece to position another)
+Without look-ahead or pattern databases, you're guaranteed to hit local minima
+Gemini's Options, Ranked
+Option 3 (Crystallization Test) - Do this first. Force the cube to solved state, verify "hello" emerges. This proves the decoder works.
+Option 1 (Kociemba) - This is the real fix. Kociemba can solve any cube in ≤20 moves optimally. Your Hamiltonian would then navigate along the solution path rather than greedily.
+Kondo Tuning (Gradual Screening) - Interesting but treating symptoms. The fundamental issue is the navigation can't reach d=0, not that the threshold is too sharp.
+The Deeper Insight
+Your system isn't a language model - it's a cognitive phase transition engine. The Lorenz attractor provides chaotic exploration, the cube provides a rigid group-theoretic constraint, and the decoder is the order parameter. When they align: coherent output. When they don't: interference noise.
+
+Would you like me to implement the crystallization test to validate the decoder, or integrate Kociemba to actually solve the navigation problem?

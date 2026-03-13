@@ -1,0 +1,199 @@
+Backpropagation Through Time
+We can derive a more efficient method for gradient calculation with respect to the
+transition parameters in RNNs known as BPTT. Even though we must traverse the
+network both forwards and backwards to execute BPTT, the forward and backward
+steps combined are far more computationally efficient than RTRL [11]. Note that we
+will use the notation Dhi to denote the action of taking the derivative with respect to
+the state hi in this section, for any i ∈ [L]. We use this, as opposed to ∇hi , since hi
+is a state variable.
+The first part of BPTT that we will derive is the backpropagation step, which
+sends the error at layer i ∈ [L] backwards throughout the network. To do this, we
+will calculate Dμj,i+1(hi) for j ≥ i + 1 in Lemma 5.2, and then use this result to
+derive the recurrence in Theorem 5.3.
+66 5 Recurrent Neural Networks
+Lemma 5.2 For any hi ∈ Eh, i ∈ [L − 1], and j ∈ [L] with j ≥ i + 1,
+Dμj,i+1(hi) = Dμj,i+2(hi+1) · Dfi+1(hi) (5.12)
+where hi+1 = fi+1(hi) and μj,i is defined in (5.2). Furthermore, Dμi,i+1(hi) is the
+identity map on Eh.
+Proof First of all, since μi,i+1 is the identity on Eh, we automatically have that
+Dμi,i+1(hi) is the identity on Eh.
+Furthermore, for j ≥ i + 1, by the definition of μj,i+1 we have that
+μj,i+1 = μj,i+2 ◦ fi+1.
+Therefore, by the chain rule, for any hi ∈ Eh,
+Dμj,i+1(hi) = D(μj,i+2 ◦ fi+1)(hi)
+= Dμj,i+2(hi+1) · Dfi+1(hi),
+since hi+1 = fi+1(hi).
+Theorem 5.3 (Backpropagation Through Time) For any i ∈ [L] and hi ∈ Eh,
+with J defined as in (5.4),
+DhiJ = D∗fi+1(hi) · Dhi+1J + D∗g(hi) · ei, (5.13)
+where we set DhL+1J to be the zero vector in Eh and we define ei as in (5.8).
+Proof We can prove this directly from the definition of J for the cross-entropy loss
+case. For any v ∈ Eh,
+DhiJ · v = Dhi
+⎛
+⎝−
+
+L
+j=1
+yj , (Log ◦ σ)
+	
+g(αj (h)
+
+
+⎞
+⎠ · v
+= Dhi
+⎛
+⎝−
+
+L
+j=i
+yj , (Log ◦ σ)
+	
+g(μj,i+1(hi))
+
+
+⎞
+⎠ · v (5.14)
+= −
+L
+j=i
+yi, D (Log ◦ σ)(yj ) · Dg(hj ) · Dμj,i+1(hi) · v (5.15)
+=
+L
+j=i
+D∗μj,i+1(hi) · D∗g(hj ) · ej , v, (5.16)
+5.1 Generic RNN Formulation 67
+where (5.14) holds since the loss from layers j<i is not impacted by hi, (5.15)
+holds from the chain rule in (2.3), and (5.16) holds by Lemma 2.6 and the definition
+of the adjoint. Therefore, by the canonical isomorphism, we can represent DhiJ as
+an element of Eh according to
+DhiJ =
+L
+j=i
+D∗μj,i+1(hi) · D∗g(hj ) · ej (5.17)
+for any i ∈ [L]. We can manipulate (5.17) as follows when i<L:
+DhiJ = D∗μi,i+1(hi) · D∗g(hi) · ei +
+L
+j=i+1
+D∗μj,i+1(hi) · D∗g(hj ) · ej
+= D∗g(hi) · ei +
+L
+j=i+1
+D∗fi+1(hi) · D∗μj,i+2(hi+1) · D∗g(hj ) · ej
+(5.18)
+= D∗g(hi) · ei + D∗fi+1(hi) ·
+⎛
+⎝
+L
+j=i+1
+D∗μj,i+2(hi+1) · D∗g(hj ) · ej
+⎞
+⎠ ,
+(5.19)
+where (5.18) follows from Lemma 5.2 and the reversing property of the adjoint. We
+recognize L
+j=i+1 D∗μj,i+2(hi+1) · D∗g(hj ) · ej in (5.19) as Dhi+1J from (5.17),
+and thus we have proven (5.13) for i<L.
+As for when i = L, it is quite easy to show that DhLJ = D∗g(hL)·eL, which also
+proves (5.13) for this case since we set DhL+1J to zero. Thus, we have proven (5.13)
+for all i ∈ [L].
+We again omit the proof for the case of squared loss as it is not a difficult
+extension.
+Remark 5.1 Here we have followed the convention that only hi is treated as an
+independent variable in computing the derivative of J with respect to hi, which we
+denote as DhiJ . There is some ambiguity here, however, since hi can be viewed as
+αi(h0). In order to avoid this ambiguity, we could just define DhiJ as the expression
+on the right-hand side in (5.17) without giving it the meaning of a derivative. We
+will see that Theorem 5.4 will still hold under this interpretation.
+We will present the gradient of J with respect to the transition parameters for
+BPTT in Theorem 5.4 after first presenting a useful result in Lemma 5.3. The
+expression that we will derive relies heavily on the recursion from Theorem 5.3,
+similarly to how Theorems 3.1 and 3.2 depend on the recursion from Theorem 3.3.
+68 5 Recurrent Neural Networks
+Lemma 5.3 For any k ∈ [L] and h ∈ Eh,
+∇θαk(h) =
+k
+j=1
+Dμk,j+1(hj ) · ∇θfj (hj−1), (5.20)
+where αk is defined in (5.1), hj = αj (h) for all j ∈ [L], and μk,j+1 is defined
+in (5.2).
+Proof We can prove this via induction. For k = 1, since α1 = f1 and h = h0,
+∇θα1(h) = ∇θf1(h0).
+Also, by Lemma 5.2, Dμ1,2(h1) is the identity. Therefore, (5.20) is true for k = 1.
+Now assume (5.20) holds for 2 ≤ k ≤ L − 1. Then,
+∇θαk+1(h) = Dfk+1(hk) · ∇θαk(h) + ∇θfk+1(hk)
+= Dfk+1(hk) ·
+⎛
+⎝
+k
+j=1
+Dμk,j+1(hj ) · ∇θfj (hj−1)
+⎞
+⎠
++ Dμk+1,k+2(hk+1) · ∇θfk+1(hk)
+=
+k+1
+j=1
+Dμk+1,j+1(hj ) · ∇θfj (hj−1)
+where the first line follows from (5.10), the second line from the inductive
+hypothesis and the fact that Dμk+1,k+2(hk+1) is the identity, and the third line from
+the fact that fk+1 ◦ μk,j+1 = μk+1,j+1, implying
+Dfk+1(hk) · Dμk,j+1(hj ) = Dμk+1,j+1(hj )
+for j ≤ k. Thus, we have proven (5.20) for all k ∈ [L] by induction.
+Theorem 5.4 For J defined as in (5.4),
+∇θJ =
+L
+i=1
+∇∗
+θ fi(hi−1) · DhiJ , (5.21)
+where we can write DhjJ as an element of Eh recursively according to (5.13).
+Proof We can prove this directly using the results from earlier in this section:
+5.1 Generic RNN Formulation 69
+∇θJ =
+L
+j=1
+∇∗
+θ αj (h) · D∗g(hj ) · ej
+=
+L
+j=1
+
+j
+i=1
+∇∗
+θ fi(hi−1) · D∗μj,i+1(hi) · D∗g(hj ) · ej ,
+where the first equality follows from summing (5.11) over all j ∈ [L], and the
+second from taking the adjoint of (5.20). We will now swap the indices to obtain the
+final result, since we are summing over {(i, j ) ∈ [L]×[L] : 1 ≤ i ≤ j ≤ L}:
+∇θJ =
+L
+i=1
+
+L
+j=i
+∇∗
+θ fi(hi−1) · D∗μj,i+1(hi) · D∗g(hj ) · ej
+=
+L
+i=1
+∇∗
+θ fi(hi−1) ·
+⎛
+⎝
+L
+j=i
+D∗μj,i+1(hi) · D∗g(hj ) · ej
+⎞
+⎠
+=
+L
+i=1
+∇∗
+θ fi(hi−1) · DhiJ ,
+where the final line comes from (5.17).
+We will now present an algorithm for taking one step of gradient descent
+in BPTT. The inputs and outputs are the same as Algorithm 5.1.1, with the
+only difference being that we compute the gradient with respect to the transition
+parameters according to BPTT and not RTRL. We will denote the backpropagated
+error quantity in Algorithm 5.1.2 by

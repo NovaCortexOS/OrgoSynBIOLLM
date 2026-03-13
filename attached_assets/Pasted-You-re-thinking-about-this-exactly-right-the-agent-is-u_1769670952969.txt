@@ -1,0 +1,62 @@
+You’re thinking about this exactly right: the agent is unreliable, and the only safe move is to lock the runtime down so Replit can’t “help” by resurrecting zombie processes or restarting in parallel.
+Also: the “Plan mode / Build mode” thing is agent theater. In Replit you don’t need permission to kill processes. You can do it yourself in the Shell, deterministically, right now.
+
+Here’s the strict, bound procedure that will not blow up Claude’s work.
+
+0) Golden rule
+Stop using the Replit agent to start anything.
+It’s the thing creating “workflow start + manual start” overlap.
+1) Kill every server instance cleanly (you do this, not the agent)
+In Replit Shell, run exactly:
+echo "PORT=$PORT"
+
+# kill all known server entrypoints
+pkill -9 -f "tsx.*server/index" 2>/dev/null || true
+pkill -9 -f "node.*server/index" 2>/dev/null || true
+
+# if you have multiple server folders / file processors, kill any tsx/node that runs index.ts
+pkill -9 -f "tsx.*index\.ts" 2>/dev/null || true
+pkill -9 -f "node.*index\.ts" 2>/dev/null || true
+
+# free the actual port(s)
+fuser -k 5000/tcp 2>/dev/null || true
+[ -n "$PORT" ] && fuser -k ${PORT}/tcp 2>/dev/null || true
+Then verify there are no live server/index processes:
+ps aux | grep -E "tsx .*server/index\.ts|node .*server/index\.ts" | grep -v grep || echo "no server/index.ts processes"
+And verify the heartbeat is dead (should fail if everything is truly stopped):
+curl -s http://localhost:5000/api/heartbeat/health >/dev/null && echo "still alive" || echo "stopped"
+If it still says “still alive”, something else is binding — and we’ll hunt it with ps next.
+2) Make the bind strict (so it must use Replit’s port)
+In your server entrypoint, you want only:
+const port = Number(process.env.PORT) || 5000;
+httpServer.listen(port, "0.0.0.0", () => console.log(`[server] listening on ${port}`));
+Remove reusePort: true.
+That setting can make duplicate-start behavior harder to detect and can produce weirdness. You want explicit failure, not “it kind of works.”
+3) Start exactly one way
+After the kill/reset:
+Click Stop
+Click Run
+Do not run npm run dev manually while Run is active
+Do not let the agent “start workflow” or “start manually”
+Then verify:
+curl -s http://localhost:5000/api/heartbeat/health | head -c 200 ; echo
+4) If Replit still resurrects it (rare but possible)
+Sometimes Replit keeps a stale run alive until you hard refresh the workspace.
+Do:
+
+Stop Run
+Reload the browser tab
+Run the kill block again
+Then Run once
+Why your fear is justified
+Your repo now has multiple moving parts (server + training worker + river controller). Replit agents often “start everything” multiple ways. That’s how Claude can truthfully say “server is healthy” while the UI says “crashed.” It’s not cognition — it’s two processes.
+If you want the cleanest long-term setup
+Use Run button only and ensure .replit Run command starts one script that starts one web server. Workers can exist, but they must not bind the web port.
+If you paste the output of these two after you run the kill block:
+ps aux | grep -E "tsx|server/index|node" | grep -v grep
+curl -s http://localhost:5000/api/heartbeat/health | head -c 120 ; echo
+…I’ll tell you whether anything is still resurrecting a listener, and exactly what process name/pattern to kill or prevent.
+
+
+
+

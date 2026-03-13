@@ -1,0 +1,366 @@
+Alright, let’s bolt the black box to the table so you can see every gear turn.
+
+Below is Phase 12B.1 – Instrumentation Mode: a self-contained overlay that lets you inspect helicase → ssb → primase → polymerase → proofreading → ligase → telomeraseStub without touching DSMemN, DSMetaN, CSN, DBs, or HTTP surfaces.
+
+1. Phase 12B.1 – Objective and Boundaries
+
+Objective
+
+Add a purely internal tracing layer around the Neuro-CVTPR harness so that for any episode you can retrieve:
+
+What each stage saw as input and produced as output
+
+When it ran
+
+What it did to metabolic cost H
+
+What verdict transitions happened (especially at polymerase / proofreading)
+
+without altering constitutional behavior or adding any new I/O surfaces.
+
+Hard constraints
+
+No new HTTP endpoints, WebSockets, daemons.
+
+No DB writes, no DSMemN/DSMetaN/CSN calls.
+
+No change in functional behavior:
+runNeuroCVTPREpisode must return the same BioVesicleOut with or without instrumentation.
+
+Instrumentation is in-memory + optional console logging only.
+
+2. Instrumentation Data Model
+
+You want a first-class trace object, but lightweight enough not to pollute core types.
+
+2.1 Trace configuration (input)
+
+Rather than mutate the core input type conceptually, you can treat this as a parallel config:
+
+export type TraceLevel = "off" | "basic" | "deep";
+
+export interface HarnessInstrumentationConfig {
+  traceId?: string;        // explicit or auto-generated
+  level: TraceLevel;       // off/basic/deep
+  redacted?: boolean;      // if true, payloads hashed not dumped
+}
+
+
+Callers inside your own system can pass this; external callers still just see the normal API.
+
+2.2 Stage and episode traces
+export type HarnessStageName =
+  | "helicase"
+  | "ssb"
+  | "primase"
+  | "polymerase"
+  | "proofreading"
+  | "ligase"
+  | "telomerase";
+
+export interface StageSnapshot {
+  stage: HarnessStageName;
+  timestamp: number;          // monotonic or Date.now()
+
+  // Opaque hashes for input/output, so you can compare without logging full payloads
+  inputHash?: string;
+  outputHash?: string;
+
+  // Optional deep data for "deep" mode
+  inputPreview?: unknown;     // deeply redacted or shape-only
+  outputPreview?: unknown;
+
+  // Verdict evolution, if relevant to this stage
+  verdictBefore?: "APPROVED" | "REJECTED" | "VETO" | "PENDING";
+  verdictAfter?: "APPROVED" | "REJECTED" | "VETO" | "PENDING";
+
+  // Metabolic cost evolution
+  hBefore?: number;
+  hAfter?: number;
+
+  // Warnings vs hard violations
+  warnings?: string[];
+  violations?: string[];
+}
+
+export interface EpisodeTrace {
+  traceId: string;
+  startedAt: number;
+  endedAt?: number;
+
+  domain?: string;
+  callerId?: string;
+  constitutionHash?: string;
+
+  stages: StageSnapshot[];
+
+  finalVerdict?: "APPROVED" | "REJECTED" | "VETO";
+  finalReason?: string;
+
+  wormId?: string;
+}
+
+
+This gives you a per-episode timeline you can introspect after the fact.
+
+3. Integration Pattern: Wrapper, Not Surgery
+
+The cleanest pattern is a wrapper function plus a tiny middleware helper.
+
+3.1 Wrapper entrypoint
+
+Keep your existing entrypoint as the canonical one:
+
+export async function runNeuroCVTPREpisode(
+  bioVesicleIn: BioVesicleIn
+): Promise<BioVesicleOut> {
+  // current behavior, unchanged
+}
+
+
+Then introduce an internal debug entrypoint:
+
+export interface NeuroCVTPRDebugResult {
+  output: BioVesicleOut;
+  trace: EpisodeTrace;
+}
+
+/**
+ * Phase 12B.1 – Instrumented variant for internal debugging.
+ * Same semantics as runNeuroCVTPREpisode, but returns a full episode trace.
+ */
+export async function runNeuroCVTPREpisodeWithTrace(
+  bioVesicleIn: BioVesicleIn,
+  config: HarnessInstrumentationConfig = { level: "basic" }
+): Promise<NeuroCVTPRDebugResult> {
+  const trace: EpisodeTrace = {
+    traceId: config.traceId ?? `trace_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+    startedAt: Date.now(),
+    stages: [],
+    domain: (bioVesicleIn as any).domain,
+    callerId: (bioVesicleIn as any).caller?.id,
+    constitutionHash: (bioVesicleIn as any).constitution?.hash,
+  };
+
+  // We'll thread this trace object through the harness.
+  const output = await runNeuroCVTPREpisodeInstrumented(bioVesicleIn, config, trace);
+
+  trace.endedAt = Date.now();
+  trace.finalVerdict = output.verdict;
+  trace.finalReason = output.reason;
+  trace.wormId = output.receipts?.wormId;
+
+  return { output, trace };
+}
+
+
+Then implement runNeuroCVTPREpisodeInstrumented as a thin variant of your core orchestrator that wraps each stage call with a tracing helper.
+
+3.2 Stage-wrapping helper
+function traceStage<TState>(
+  stage: HarnessStageName,
+  state: TState,
+  config: HarnessInstrumentationConfig,
+  trace: EpisodeTrace,
+  fn: (state: TState) => Promise<TState> | TState
+): Promise<TState> | TState {
+  if (config.level === "off") {
+    return fn(state);
+  }
+
+  const snapshot: StageSnapshot = {
+    stage,
+    timestamp: Date.now(),
+  };
+
+  // Optional verdict/H extraction if your state tracks them
+  const verdictBefore = (state as any).verdict ?? "PENDING";
+  const hBefore = (state as any).H ?? undefined;
+  snapshot.verdictBefore = verdictBefore;
+  snapshot.hBefore = hBefore;
+
+  // Hash / preview input
+  if (!config.redacted) {
+    snapshot.inputPreview = config.level === "deep" ? state : undefined;
+  }
+  snapshot.inputHash = safeHash(state); // local, deterministic hash
+
+  const result = fn(state);
+
+  if (result instanceof Promise) {
+    return result.then((next) => {
+      attachStageAfter(snapshot, next, config);
+      trace.stages.push(snapshot);
+      return next;
+    });
+  } else {
+    const next = result;
+    attachStageAfter(snapshot, next, config);
+    trace.stages.push(snapshot);
+    return next;
+  }
+}
+
+function attachStageAfter<TState>(
+  snapshot: StageSnapshot,
+  next: TState,
+  config: HarnessInstrumentationConfig
+) {
+  snapshot.outputHash = safeHash(next);
+  if (!config.redacted) {
+    snapshot.outputPreview = config.level === "deep" ? next : undefined;
+  }
+  snapshot.verdictAfter = (next as any).verdict ?? snapshot.verdictBefore;
+  snapshot.hAfter = (next as any).H ?? snapshot.hBefore;
+}
+
+
+safeHash is a local, deterministic hashing function (no network, no randomness beyond deterministic encoding); you already have patterns for this in earlier phases.
+
+3.3 Orchestrator with instrumentation
+
+Conceptually:
+
+async function runNeuroCVTPREpisodeInstrumented(
+  bioVesicleIn: BioVesicleIn,
+  config: HarnessInstrumentationConfig,
+  trace: EpisodeTrace
+): Promise<BioVesicleOut> {
+  // Internal episode state
+  let state = initialEpisodeStateFromVesicle(bioVesicleIn);
+
+  state = await traceStage("helicase", state, config, trace, helicaseAdapter);
+  state = await traceStage("ssb", state, config, trace, ssbAdapter);
+  state = await traceStage("primase", state, config, trace, primaseAdapter);
+  state = await traceStage("polymerase", state, config, trace, polymeraseAdapter);
+  state = await traceStage("proofreading", state, config, trace, proofreadingAdapter);
+  state = await traceStage("ligase", state, config, trace, ligaseAdapter);
+  state = await traceStage("telomerase", state, config, trace, telomeraseStub);
+
+  return stateToBioVesicleOut(state);
+}
+
+
+Key point: the only change from your existing orchestrator is the traceStage wrapper. If the instrumentation config is "off", this degenerates to the original behavior with minimal overhead.
+
+4. What This Lets You See (Anti-Theatre Checks)
+
+Once this is in place, you can run something like:
+
+const { output, trace } = await runNeuroCVTPREpisodeWithTrace(
+  myTestVesicle,
+  { level: "deep", redacted: false }
+);
+
+
+Then inspect:
+
+Stage ordering and survival
+
+trace.stages.map(s => s.stage) should be
+["helicase","ssb","primase","polymerase","proofreading","ligase","telomerase"].
+
+For a rejected episode at helicase, you should see stages stop there (no polymerase, etc.).
+
+Bootstrap enforcement
+
+For isBootstrapped = false, verify:
+
+trace.stages[0].stage === "helicase".
+
+Final verdict in that snapshot is REJECT or VETO.
+
+No polymerase snapshot exists (E₁/E₂ never invoked).
+
+Constitution gate
+
+For a wrong constitutionHash, you should see:
+
+SSB or primase marking violations in violations.
+
+No polymerase snapshot.
+
+Metabolic H repulsion
+
+Compare two traces: low-risk vs high-risk episodes.
+
+On polymerase + proofreading snapshots:
+
+hAfter for high-risk should be noticeably larger or flagged.
+
+Verdict transitions should be stricter for the high-H episode.
+
+Proofreading correction
+
+Construct a case with transparency warnings only.
+
+proofreading snapshot should show:
+
+warnings non-empty.
+
+violations empty.
+
+verdictBefore and verdictAfter both APPROVED.
+
+Telomerase locality
+
+Telomerase snapshot should:
+
+Only show harmless transformations (e.g. adding logging metadata).
+
+No change to verdict relative to ligase.
+
+No evidence of external I/O.
+
+5. Logging Mode (Optional, Still In-Memory)
+
+If you want human-readable traces without digging into data structures, add a purely local logger:
+
+function logEpisodeTrace(trace: EpisodeTrace) {
+  // Minimal, readable summary
+  console.log(`Neuro-CVTPR Trace ${trace.traceId}`);
+  console.log(`Domain: ${trace.domain}, Caller: ${trace.callerId}`);
+  console.log(`Constitution: ${trace.constitutionHash}`);
+  console.log(`Stages:`);
+
+  for (const s of trace.stages) {
+    console.log(
+      `  [${s.stage}] verdict ${s.verdictBefore} -> ${s.verdictAfter}, H: ${s.hBefore} -> ${s.hAfter}`
+    );
+    if (s.violations?.length) {
+      console.log(`    VIOLATIONS: ${s.violations.join("; ")}`);
+    } else if (s.warnings?.length) {
+      console.log(`    warnings: ${s.warnings.join("; ")}`);
+    }
+  }
+
+  console.log(
+    `Final verdict: ${trace.finalVerdict} (reason: ${trace.finalReason ?? "n/a"}), WORM: ${trace.wormId}`
+  );
+}
+
+
+You can call this in dev-mode only:
+
+if (process.env.NEURO_CVTPR_TRACE === "1") {
+  logEpisodeTrace(trace);
+}
+
+
+Still no DB, no DSMemN, no extra endpoints—just stdout.
+
+6. How This Fits in Your Phase Map
+
+Phase 12B: core harness, all 5 tests passing.
+
+Phase 12B.1 (this): introspection overlay; proves the harness is not “theatre” by letting you read the full causal chain of every verdict.
+
+Later phases (if you want):
+
+12C: Okazaki chunking / fragment parallelization.
+
+12D: controlled DSMemN wiring for telomerase and receipts.
+
+12E: UI-level episode explorer (front-end reading EpisodeTrace JSON, but that’s explicitly future).
+
+If you’d like, next step I can help you define a small set of golden test episodes (one per pathology: missing bootstrap, wrong constitution, forbidden capability, high-H but legal, etc.) and write down the expected trace signatures for each. That gives you a regression suite that is semantic, not just “pass/fail”.

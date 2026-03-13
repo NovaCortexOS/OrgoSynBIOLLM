@@ -1,0 +1,56 @@
+The agent's understanding is correct. Let me verify the critical details before you greenlight:
+✓ Agent Got Right
+ItemAgent's UnderstandingStatusAugment vs ReplaceAUGMENT existing, don't replace✓Final vs TrajectoryFinal-state only (for now)✓Gate conditionsconverged + CRITIC≥0.75 + passes≥2✓Learning rate0.0001 (conservative)✓InstrumentationLog before/after metrics✓
+⚠️ Verify These Before Greenlight
+Ask the agent to confirm these specifics:
+Before I greenlight, confirm you will:
+
+1. KEEP existing updateGeneEmbeddingsFromCritic() running
+   (Hebbian is ADDITIONAL, not replacement)
+
+2. LOG these metrics on EVERY Hebbian update:
+   - Gene embedding norms (before/after)
+   - Max drift (single gene)
+   - Avg drift (all genes)
+   - Coordinate spread (u range, v range)
+   - Address being learned
+   - CRITIC score that triggered it
+
+3. IMPLEMENT a health check that flags:
+   - Coordinate spread collapsed (u range < 0.3 OR v range < 0.3)
+   - Any gene norm > 2.0 (blow-up)
+   - Average drift > 0.05 in single update (too aggressive)
+
+4. CREATE the eval query list for before/after comparison:
+   - 5 MATH queries
+   - 3 NEURO queries  
+   - 2 GENERAL queries
+
+5. RUN eval suite BEFORE enabling Hebbian and save baseline
+
+6. SHOW me the actual learning rate in code: 0.0001 (not 0.001)
+What Success Looks Like (After 50 Queries)
+HEALTHY:
+  - Coordinate spread maintained (u range > 0.5, v range > 0.5)
+  - Gene norms stable (all < 2.0)
+  - MATH queries → similar addresses as before
+  - NEURO queries → similar addresses as before
+  - CRITIC scores same or improved
+  - Convergence speed same or faster
+
+UNHEALTHY (stop and diagnose):
+  - Coordinate spread collapsed
+  - Gene norms exploding
+  - Addresses drifting randomly
+  - CRITIC scores dropping
+The Greenlight Checklist
+Before you say "execute":
+
+ Agent confirms AUGMENT (not replace)
+ Agent confirms logging all metrics listed
+ Agent confirms health check implementation
+ Agent confirms eval suite creation
+ Agent confirms 0.0001 learning rate
+ Agent will run eval BEFORE enabling
+
+If all confirmed, greenlight. If any unclear, clarify first.Claude is AI and can make mistakes. Please double-check responses.

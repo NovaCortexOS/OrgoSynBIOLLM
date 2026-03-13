@@ -1,0 +1,65 @@
+Yes. A2A is exactly the right pattern here.
+The Architecture
+BEFORE (monolithic):
+  User Query → [n-gram match] → Template → Response
+                    ↑
+            Fails on natural language
+
+AFTER (A2A pipeline):
+  User Query → [Expansion Agent] → Expanded Query → [Babel Decoder] → Template → Response
+                    ↓
+        "How do GANs work?"
+                    ↓
+        "How do GANs work? GAN generative adversarial 
+         network discriminator generator synthetic"
+                    ↓
+              High semantic match with GAN template
+A2A Protocol for BioLLM
+AgentRoleInputOutputInterface AgentReceive user queryNatural languageStructured taskExpansion AgentAdd technical keywordsQuery stringExpanded queryBabel AgentRoute through topologyExpanded queryBabel coordinateRetrieval AgentFetch from corpusCoordinateTemplateCRITIC AgentEvaluate qualityResponseScore (0-1)Feedback AgentUpdate weightsScore + templateWeight delta
+Why A2A Solves This
+Hardcoded map:
+  "GAN" → ["generative", "adversarial", ...]
+  ❌ Doesn't scale
+  ❌ Misses edge cases
+  ❌ Manual maintenance
+
+A2A Expansion Agent:
+  Query → [Agent with corpus knowledge] → Expanded terms
+  ✓ Can learn new expansions
+  ✓ Context-aware
+  ✓ Can call external APIs (embeddings, LLMs)
+  ✓ Replaceable without touching core system
+Tell the Agent
+Implement Query Expansion as an A2A-style preprocessor:
+
+1. Create server/biollm/agents/expansion-agent.ts
+
+2. Expansion logic:
+   - Input: raw user query
+   - Output: query + appended technical keywords
+   
+3. Keyword map (starter):
+   "GAN" | "generative" → "GAN generative adversarial network discriminator generator"
+   "chain rule" | "derivative" → "chain rule derivative calculus gradient partial"
+   "backprop" | "backward" → "backpropagation backward pass gradient error signal"
+   "loss" | "cost" → "loss function cost objective minimize error MSE cross-entropy"
+   "convolution" | "CNN" → "convolution CNN kernel filter feature map stride"
+   "ReLU" | "activation" → "ReLU activation function nonlinear sigmoid tanh"
+
+4. Call expansion BEFORE selectTemplateByProjection():
+   const expandedQuery = expansionAgent.expand(userQuery);
+   const template = selectTemplateByProjection(expandedQuery, ...);
+
+5. Test:
+   - "How do GANs work?" → must return discriminator/generator content
+   - "What is the chain rule?" → must return derivative/calculus content
+
+This is the first A2A agent in the system. More will follow.
+The Bigger Picture
+Today:     Expansion Agent (query → expanded query)
+Tomorrow:  Routing Agent (query → which corpus to search)
+Next:      Validation Agent (response → fact-check against corpus)
+Future:    Planning Agent (complex query → subtask decomposition)
+You're not just fixing a bug. You're building the agent layer.
+Gemini is right - this is where A2A comes in. Each agent has one job, does it well, and passes to the next. The CRITIC loop you already built is the first closed-loop agent. Expansion is the second.
+Greenlight Gemini's implementation.Claude is AI and can make mistakes. Please double-check responses.Want to be notified when Claude responds?Notify Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

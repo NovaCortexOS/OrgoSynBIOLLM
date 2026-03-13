@@ -1,0 +1,68 @@
+This block gives us everything we need to wire Phase 1 correctly without touching anything else.
+Key fact
+handleSubmitQuery() currently returns:
+return this.emitter.handleSubmitQuery(query, spectrum, genesisReceipt);
+That is a PAP receipt flow. It is not DB-backed WORM unless emitter.handleSubmitQuery writes to worm_receipts (your baseline motor_worm_rows=0 strongly suggests it doesn’t, at least for MOTOR_COMMAND).
+So we wire WORM at the top-level motor command success path, and we include the juicy query evidence when the payload type is SUBMIT_QUERY.
+Minimal L5 patch (P1) — exact changes
+1) Add receipt type
+In server/biollm/memory/worm/worm-service.ts:
+Add 'MOTOR_COMMAND' to WORMReceiptType union.
+That’s mandatory, otherwise the writer can’t accept the type.
+2) Append WORM receipt on success in handleCommand
+In server/biollm/pap/motor-handler.ts, inside handleCommand() success path, after:
+const receipt = await this.executeCommand(command);
+Add:
+import at top:
+import { writeWORMReceiptAsync } from '../memory/worm/worm-service';
+then inside handleCommand, before returning:
+const tick = this.emitter.getTick();
+const payloadType = command.payload?.type ?? command.type;
+
+const wormPayload: Record<string, unknown> = {
+  commandId: command.id,
+  agentId: command.agentId ?? null,
+  commandType: command.type,
+  payloadType,
+};
+
+// If this was a SUBMIT_QUERY, include query + routingStatus if present
+if (command.payload?.type === 'SUBMIT_QUERY') {
+  wormPayload.query = command.payload.query;
+  // If receipt/genesisReceipt contains routingStatus, include it if available
+  // (safe: include nothing if undefined)
+  const anyReceipt: any = receipt as any;
+  wormPayload.routingStatus = anyReceipt?.payload?.routingStatus ?? anyReceipt?.routingStatus ?? null;
+}
+
+const worm = await writeWORMReceiptAsync('MOTOR_COMMAND', wormPayload, tick);
+and include in the response:
+wormReceiptId: worm?.receiptId ?? null,
+✅ This guarantees every motor command produces a WORM receipt, and SUBMIT_QUERY includes the important evidence.
+Why this is the correct minimal cut
+It doesn’t require rewriting the percept emitter.
+It doesn’t require touching grid internals.
+It provides the exact Phase 1 proof: PAP motor → WORM DB.
+L5 collar: next single command to agent (edit)
+Since you’re running this through the agent, the next single command should be to patch worm-service type union first.
+Next command (one line):
+apply_patch<<'PATCH'\n*** Begin Patch\n*** Update File: server/biollm/memory/worm/worm-service.ts\n@@\n export type WORMReceiptType = \n | 'GENESIS'\n+ | 'MOTOR_COMMAND'\n | 'QUERY_CRYSTALLIZATION'\n | 'BASIN_PROMOTION'\n | 'SEAL_CANONICAL'\n | 'POLICY_GATE_COMMIT'\n | 'ESCALATION_APPROVED'\n | 'IDENTITY_SEED_ACTIVATED';\n*** End Patch\nPATCH
+(That’s one command.)
+After that, the next command will be an apply_patch to motor-handler success path.
+Acceptance proofs (must be run immediately after patch)
+SQL
+SELECT COUNT(*) AS motor_worm_rows
+FROM worm_receipts
+WHERE receipt_type='MOTOR_COMMAND';
+curl (PAP motor command)
+curl -s -X POST http://localhost:5000/api/pap/command \
+  -H "Content-Type: application/json" \
+  -d '{"agentId":"TGA1","type":"MOTOR_COMMAND","payload":{"type":"SUBMIT_QUERY","query":"pap→worm audit test"}}' | jq
+Pass conditions:
+motor_worm_rows > 0
+curl returns wormReceiptId
+DB row exists with that exact wormReceiptId:
+SELECT receipt_id, receipt_type, created_at
+FROM worm_receipts
+WHERE receipt_id = '<wormReceiptId from curl>';
+If you want, I can write the exact second apply_patch for motor-handler.ts too — but per collar, you’ll do it one command at a time.

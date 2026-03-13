@@ -1,0 +1,68 @@
+L5 Task List: Make QFS Real
+Task A1 — Extend QFS schema for forensic truth
+Add fields to qfs_events:
+reject_reason (text, nullable)
+created_basin_id (text, nullable) (or integer if basin PK is numeric)
+(optional but strong) consumed_by (text: AUTO|TGA1_FORCE) for chain-of-custody
+Acceptance proof (raw SQL):
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_name='qfs_events'
+ORDER BY column_name;
+Task A2 — Make rejection explainable
+Every time an event is rejected, you must set:
+status='REJECTED'
+reject_reason='<specific reason>'
+Examples: DEDUP_JACCARD_0.92, NO_NOVELTY, POLICY_BLOCK, CONSUMER_DISABLED, THRESHOLD_FAIL
+Acceptance proof (raw SQL):
+SELECT id, type, status, reject_reason, created_at
+FROM qfs_events
+ORDER BY created_at DESC
+LIMIT 10;
+If reject_reason is empty → task not done.
+Task A3 — Implement QFS consumption that creates basins (normal path)
+Update the consumer so that when an event is eligible, it:
+creates a basin
+writes created_by_qfs_id on that basin
+writes created_basin_id on the QFS event
+marks the QFS event:
+status='CONSUMED'
+consumed_at=NOW()
+Acceptance proof (raw SQL):
+SELECT id, type, status, consumed_at, created_basin_id, reject_reason
+FROM qfs_events
+ORDER BY created_at DESC
+LIMIT 10;
+
+SELECT basin_id, created_by_qfs_id, created_at
+FROM emergence_basins
+WHERE created_by_qfs_id IS NOT NULL
+ORDER BY created_at DESC
+LIMIT 10;
+To pass, you need at least one CONSUMED row and a matching basin row.
+Task A4 — Add TGA1-only force-consume endpoint (test harness)
+Implement:
+POST /api/tga1/qfs/force-consume/:id
+Behavior:
+
+Only available in dev (or behind TGA1 guard)
+Marks the event CONSUMED and creates a linked basin even if dedup would reject
+Sets consumed_by='TGA1_FORCE'
+Purpose: prove the full pipeline end-to-end, independent of policy tuning.
+Acceptance proof:
+
+Raw curl:
+curl -s -X POST http://localhost:5000/api/tga1/qfs/force-consume/1 | jq
+And the same SQL proofs as Task A3 showing linkage.
+Task A5 — Tighten policy without freezing learning
+After force-consume proves the pipeline works, tune policy so that:
+obvious noise stays rejected (with reject_reason)
+but novel failures occasionally consume into basins (low rate)
+Acceptance proof:
+Over a small test set of nonsense + borderline queries:
+you see a mix of REJECTED (with reasons) and at least one CONSUMED from the normal consumer.
+Non-negotiable L5 closure rule for QFS
+QFS is not complete until you can show, in raw SQL:
+at least one qfs_events.status='CONSUMED' with created_basin_id set
+and a corresponding emergence_basins.created_by_qfs_id pointing to that QFS event.
+If you paste the current qfs_events schema and the consumer function where it decides REJECTED vs CONSUMED, I’ll tell you exactly why it’s rejecting everything (dedup too aggressive, consumer never running, or eligibility always false) and what to change to get the first CONSUMED event without reopening the breeder flood.

@@ -1,0 +1,70 @@
+Correct. Pretty table ≠ proof.
+Verify These Claims
+bashecho "=== VERIFICATION: HEBBIAN LEARNING ===" 
+
+# 1. Check Hebbian status - did it actually fire?
+echo "1. HEBBIAN STATUS:"
+curl -s http://localhost:5000/api/biollm/learning/stats | jq '.'
+
+# 2. Check known addresses - are there really 23?
+echo ""
+echo "2. KNOWN ADDRESSES:"
+curl -s http://localhost:5000/api/biollm/learning/attractors | jq '.report[:5]'
+
+# 3. Check gene norms - did they actually change?
+echo ""
+echo "3. GENE NORMS:"
+curl -s http://localhost:5000/api/biollm/learning/genes | jq '.report[:5]'
+
+# 4. Re-run same query twice - same address?
+echo ""
+echo "4. DETERMINISM TEST (same query, same address?):"
+echo "First call:"
+curl -s -X POST http://localhost:5000/api/biollm/dialogue \
+  -H "Content-Type: application/json" \
+  -d '{"query": "What is backpropagation?"}' | jq '{address: .finalAddress, u: .passes[-1].babelCoord.u, v: .passes[-1].babelCoord.v}'
+
+echo "Second call:"
+curl -s -X POST http://localhost:5000/api/biollm/dialogue \
+  -H "Content-Type: application/json" \
+  -d '{"query": "What is backpropagation?"}' | jq '{address: .finalAddress, u: .passes[-1].babelCoord.u, v: .passes[-1].babelCoord.v}'
+
+# 5. Check coordinate spread hasn't collapsed
+echo ""
+echo "5. COORDINATE SPREAD TEST:"
+for q in "Theorem 3.3" "axon density" "hello" "LSTM"; do
+  echo "Query: $q"
+  curl -s -X POST http://localhost:5000/api/biollm/dialogue \
+    -H "Content-Type: application/json" \
+    -d "{\"query\": \"$q\"}" | jq '{u: .passes[-1].babelCoord.u, v: .passes[-1].babelCoord.v}'
+done
+```
+
+## What We Need to See
+```
+CLAIM: 23 Hebbian updates fired
+PROOF: /api/biollm/learning/stats shows totalUpdates: 23
+
+CLAIM: Gene norms changed (0.9999999 to 1.0000030)
+PROOF: /api/biollm/learning/genes shows non-1.0 values
+
+CLAIM: 23 known addresses
+PROOF: /api/biollm/learning/attractors shows 23 entries
+
+CLAIM: Same query → same address
+PROOF: "backpropagation" returns same address twice
+
+CLAIM: Coordinate spread stable (0.64)
+PROOF: u values spread across 1.7-2.4 range
+```
+
+## Red Flags to Watch For
+```
+❌ totalUpdates: 0 (Hebbian never fired)
+❌ Gene norms all exactly 1.0 (no learning happened)
+❌ knownAddresses: 0 (nothing tracked)
+❌ Different addresses for same query (non-deterministic)
+❌ All u values ~2.0 (spread collapsed)
+Run It
+Paste those commands. Show me raw JSON output.
+Tables lie. JSON doesn't.

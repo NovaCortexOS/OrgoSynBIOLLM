@@ -1,0 +1,48 @@
+Good. Trust but verify.
+Get the Full Decoder Output
+bashecho "=== FULL DECODER OUTPUT ==="
+
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is Theorem 3.3?"}' | jq '.'
+What We Should See
+json{
+  "response": "Backprop Theorem 3.3 is error flow...",
+  "babelCoordinate": "(1.52, 0.87)",
+  "criticScore": 0.82,
+  "feedbackAction": "reinforced",
+  "expansion": {
+    "applied": true,
+    "expandedQuery": "What is Theorem 3.3? theorem backpropagation gradient",
+    "termsAdded": ["theorem", "backpropagation", "gradient"]
+  },
+  "domain": "DNN_MATH",
+  "templateWeight": 1.04,
+  "semanticScore": 0.89,
+  "poolActivations": { ... }
+}
+What This Proves
+FieldWhat It ShowsbabelCoordinateNetwork fired, produced unique locationcriticScoreSelf-evaluation workingfeedbackActionLearning loop activeexpansion.appliedQuery expansion added keywordsdomainDomain classifier routed correctlysemanticScoreCosine similarity between query and templatepoolActivationsNeural pools fired (MOTOR, SENSORY, CRITIC, etc.)
+Then Compare Two Queries
+bashecho "=== QUERY 1: DNN ===" 
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is Theorem 3.3?"}' | jq '{babel: .babelCoordinate, domain: .domain, critic: .criticScore, expansion: .expansion.termsAdded}'
+
+echo ""
+echo "=== QUERY 2: NEURO ==="
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is axon density?"}' | jq '{babel: .babelCoordinate, domain: .domain, critic: .criticScore, expansion: .expansion.termsAdded}'
+```
+
+## What Different Babel Coordinates Prove
+```
+Query 1 (Theorem 3.3):  babel: (1.52, 0.87)  domain: DNN_MATH
+Query 2 (Axon density): babel: (0.93, 1.24)  domain: NEUROSCIENCE
+                              ↑
+                     DIFFERENT coordinates = 
+                     Different routes through topology =
+                     Different semantic spaces =
+                     Working architecture
+Show me the full JSON output. That's the proof.

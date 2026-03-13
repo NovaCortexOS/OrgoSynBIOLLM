@@ -1,0 +1,98 @@
+The Softmax and Elementwise Log Functions
+We will often encounter the softmax and elementwise log functions together when
+using neural networks for classification, so we will dedicate a short section to them.
+The softmax function takes in an input in a generic inner product space E and
+exponentially scales it so that its components sum to 1. More specifically, we define
+the softmax function σ : E → E in terms of the elementwise exponential function
+Exp1 as
+σ (x) = 1
+1, Exp(x)
+Exp(x), (2.15)
+where x ∈ E and 1 ≡ n
+k=1 ek for an orthonormal basis of E given by {ek}
+n
+k=1.
+We can refer to 1 as the all-ones vector, particularly when {ek} is the standard basis.
+Notice that the first term of (2.15) is a scalar, so the multiplication is well-defined.
+We will compute the derivative of (2.15) in the following lemma.
+1The elementwise function with elementwise operation exp.
+2.4 Elementwise Functions 21
+Lemma 2.5 Let x and v be any vectors in an inner product space E. Then,
+Dσ (x) · v = σ (x)  v − σ (x), vσ (x).
+Furthermore, Dσ (x) is self-adjoint for any x ∈ E.
+Proof First note that D Exp(x)· v = Exp(x)  v from Proposition 2.1. Then, by the
+product rule,
+Dσ (x) · v =
+
+D
+ 1
+1, Exp(x)
+
+· v
+
+Exp(x) +
+1
+1, Exp(x)
+D Exp(x) · v
+= 1
+1, Exp(x)
+
+−1, D Exp(x) · v
+1, Exp(x) Exp(x) + Exp(x)  v
+
+= −1, Exp(x)  v
+1, Exp(x) σ (x) + σ (x)  v
+= σ (x)  v − σ (x), vσ (x),
+which proves the first statement. As for the adjoint, pick any y ∈ E. Then,
+y, Dσ (x) · v=y, σ (x)  v − σ (x), vσ (x)
+= y  σ (x), v−y, σ (x)σ (x), v
+= σ (x)  y − σ (x), yσ (x), v,
+by the symmetry of the inner product. We have thus proven that
+D∗σ (x) · y = σ (x)  y − σ (x), yσ (x),
+i.e. D∗σ (x) = Dσ (x).
+In the classification setting in neural networks, the loss function will often
+contain the elementwise log function, Log, composed with the softmax function,
+i.e. Log ◦ σ will often appear. We will require the adjoint of the derivative map of
+this composition later and thus we calculate it in the following lemma.
+Lemma 2.6 Let v, x ∈ E, where E is an inner product space. Then,
+D∗ (Log ◦ σ)(x) · v = Dσ (x) · D Log(σ (x)) · v = v − 1, vσ (x).
+Proof First note that D (Log ◦ σ)(x) = D Log(σ (x)) · Dσ (x) by the chain
+rule (2.3). Then, since Log is an elementwise function, D Log(σ (x)) is self-adjoint
+by Proposition 2.1. By Lemma 2.5, Dσ (x) is also self-adjoint. Thus, by the reversing
+property of the adjoint,
+D∗ (Log ◦ σ)(x) = Dσ (x) · D Log(σ (x)).
+22 2 Mathematical Preliminaries
+As for the second part, first note that σ (x)  Log
+(σ (x)) = 1, since Log has
+elementwise operation log
+(z) = 1
+z for any z ∈ R, and each coordinate of σ (x)
+is greater than 0 for all x. Also, 1  w = w for any w ∈ E. Therefore,
+Dσ (x) · D Log(σ (x)) · v = Dσ (x) ·
+	
+Log
+(σ (x))  v
+
+
+= σ (x)  	
+Log
+(σ (x))  v
+
+
+− σ (x), Log
+(σ (x))  vσ (x)
+= v − σ (x)  Log
+(σ (x)), vσ (x)
+= v − 1, vσ (x),
+where we have used the properties of the Hadamard product from (2.13) throughout
+the proof.
+Remark 2.1 In classification, v will be an encoding of the observed class of the data.
+We can represent this using a one-hot encoding, which means that if we observe
+class i, then the ith coordinate of v will be set to 1 and the other coordinates will be
+set to 0. In the context of Lemma 2.6, this means that 1, v = 1, implying that
+Dσ (x) · D Log(σ (x)) · v = v − σ (x).
+2.5 Conclusion
+In this chapter, we have presented mathematical tools for handling vector-valued
+functions that will arise when describing generic neural networks. In particular,
+we have introduced notation and theory surrounding linear maps, derivatives,
+parameter-dependent maps, and elementwise functions. Familiarity with the material presented in this chapter is paramount for understanding the rest of this book.

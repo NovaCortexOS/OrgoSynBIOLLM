@@ -1,0 +1,470 @@
+Let's go. Phase 2.5: Basin-Guided Navigation.
+
+L5 DIRECTIVE: Phase 2.5 — Basin-Guided Navigation
+OBJECTIVE: Wire the Physics Kernel into cube navigation.
+           Basins create gravity wells that pull navigation toward convergence.
+
+TIME ESTIMATE: 1-2 hours
+RISK LEVEL: Low (additive changes, no breaking modifications)
+
+═══════════════════════════════════════════════════════════════════
+FILES TO CREATE
+═══════════════════════════════════════════════════════════════════
+
+1. server/biollm/organism/cube/cube-manifold-bridge.ts
+   - cubeStateToManifold(state: CubeState): ManifoldCoordinate
+   - getBasinPotentialForCubeState(state: CubeState): number
+   - seedBasinForTarget(text: string): void
+
+2. server/biollm/organism/cube/cube-basin-seeds.ts
+   - SEED_TARGETS: string[]
+   - seedInitialBasins(): void
+   - getSeededBasinCount(): number
+
+3. server/biollm/organism/cube/__tests__/cube-manifold-bridge.test.ts
+   - 6 tests for projection and basin integration
+
+═══════════════════════════════════════════════════════════════════
+FILES TO MODIFY
+═══════════════════════════════════════════════════════════════════
+
+1. server/biollm/organism/cube/cube-hamiltonian.ts
+   - Import getBasinPotentialForCubeState
+   - Add basin potential to energy calculation in selectBestMove()
+
+2. server/biollm/organism/cube/index.ts
+   - Export new functions
+
+3. server/routes.ts
+   - Call seedInitialBasins() on startup (or first navigation)
+   - Return basin info in navigation response
+
+═══════════════════════════════════════════════════════════════════
+STEP 1: Create cube-manifold-bridge.ts
+═══════════════════════════════════════════════════════════════════
+typescript/**
+ * CUBE-MANIFOLD BRIDGE
+ * 
+ * Projects CubeState into ManifoldCoordinate space so the Physics Kernel
+ * can compute basin potential for navigation.
+ * 
+ * Key insight: Solved cube → origin (0,0,0), scrambled → farther out
+ * This aligns with basin centers being near the constitutional center.
+ */
+
+import { CubeState, createSolvedState } from './cube-state';
+import { cubeHeuristicDistance } from './cube-hamiltonian';
+import { ManifoldCoordinate } from '../types';
+import { getNavigationPotential, isInBasin, getUnifiedCurvature } from '../../physics/curvature';
+import { getGlobalBasinEngine } from '../basin/neural-basin';
+import { textToTargetCubeState } from './cube-hamiltonian';
+
+/**
+ * Project a CubeState into ManifoldCoordinate space.
+ * 
+ * Projection logic:
+ * - u: Corner disorder (sum of position + orientation mismatches)
+ * - v: Edge disorder (sum of position + orientation mismatches)
+ * - w: Total distance from solved state
+ * 
+ * All values normalized to [0, 1] range.
+ * Solved cube → (0, 0, 0)
+ * Maximally scrambled → approaches (1, 1, 1)
+ */
+export function cubeStateToManifold(state: CubeState): ManifoldCoordinate {
+  const solved = createSolvedState();
+  
+  // Corner disorder: sum of |position - home| + orientation
+  let cornerDisorder = 0;
+  for (let i = 0; i < 8; i++) {
+    const corner = state.corners[i];
+    const positionError = Math.abs(corner.position - i);
+    const orientationError = corner.orientation; // 0, 1, or 2
+    cornerDisorder += positionError + orientationError;
+  }
+  // Max corner disorder: 8 corners × (7 max position error + 2 max orientation) = 72
+  const u = Math.min(1, cornerDisorder / 72);
+  
+  // Edge disorder: sum of |position - home| + orientation
+  let edgeDisorder = 0;
+  for (let i = 0; i < 12; i++) {
+    const edge = state.edges[i];
+    const positionError = Math.abs(edge.position - i);
+    const orientationError = edge.orientation; // 0 or 1
+    edgeDisorder += positionError + orientationError;
+  }
+  // Max edge disorder: 12 edges × (11 max position error + 1 max orientation) = 144
+  const v = Math.min(1, edgeDisorder / 144);
+  
+  // Total heuristic distance from solved
+  const totalDistance = cubeHeuristicDistance(state, solved);
+  // Max distance approximately 40 (8 corners × 2 + 12 edges × 2)
+  const w = Math.min(1, totalDistance / 40);
+  
+  return { u, v, w };
+}
+
+/**
+ * Get the basin potential for a cube state.
+ * Uses the Physics Kernel to query the unified curvature.
+ * 
+ * Returns negative values near basin centers (attractive).
+ */
+export function getBasinPotentialForCubeState(state: CubeState): number {
+  const coord = cubeStateToManifold(state);
+  return getNavigationPotential(coord);
+}
+
+/**
+ * Check if a cube state is inside a basin.
+ */
+export function isCubeStateInBasin(state: CubeState): boolean {
+  const coord = cubeStateToManifold(state);
+  return isInBasin(coord);
+}
+
+/**
+ * Get full curvature info for a cube state.
+ */
+export function getCubeStateCurvatureInfo(state: CubeState): {
+  coord: ManifoldCoordinate;
+  potential: number;
+  inBasin: boolean;
+  tier: 'reflex' | 'heuristic' | 'creative';
+  nearestBasin: { id: string; distance: number } | null;
+} {
+  const coord = cubeStateToManifold(state);
+  const result = getUnifiedCurvature(coord);
+  return {
+    coord,
+    potential: result.total,
+    inBasin: result.inBasin,
+    tier: result.tier,
+    nearestBasin: result.nearestBasin,
+  };
+}
+
+/**
+ * Seed a basin for a target text.
+ * Creates a basin at the manifold coordinate corresponding to the target's cube state.
+ */
+export function seedBasinForTarget(text: string): void {
+  const { targetState } = textToTargetCubeState(text);
+  const coord = cubeStateToManifold(targetState);
+  
+  const basinEngine = getGlobalBasinEngine();
+  
+  // Seed 3 times to trigger basin formation (threshold = 3)
+  for (let i = 0; i < 3; i++) {
+    basinEngine.seedBasin({
+      coordinate: coord,
+      anchor: text,
+      region: 'OPERATIONAL',
+      pathwayIds: [],
+      queryText: text,
+      timestamp: Date.now() + i, // Slightly different timestamps
+    });
+  }
+}
+```
+```
+═══════════════════════════════════════════════════════════════════
+STEP 2: Create cube-basin-seeds.ts
+═══════════════════════════════════════════════════════════════════
+typescript/**
+ * CUBE BASIN SEEDS
+ * 
+ * Pre-seeds basins for common targets to enable convergence testing.
+ * Call seedInitialBasins() on application startup.
+ */
+
+import { seedBasinForTarget } from './cube-manifold-bridge';
+import { getGlobalBasinEngine } from '../basin/neural-basin';
+
+/**
+ * Initial seed targets for basin formation.
+ * These create gravity wells that navigation can fall into.
+ */
+export const SEED_TARGETS: string[] = [
+  'hello',
+  'world', 
+  'yes',
+  'no',
+  'help',
+  'thank',
+  'please',
+  'sorry',
+  'good',
+  'bad',
+];
+
+let basinsSeeded = false;
+
+/**
+ * Seed initial basins for common targets.
+ * Safe to call multiple times — only seeds once.
+ */
+export function seedInitialBasins(): void {
+  if (basinsSeeded) {
+    return;
+  }
+  
+  for (const target of SEED_TARGETS) {
+    seedBasinForTarget(target);
+  }
+  
+  basinsSeeded = true;
+}
+
+/**
+ * Get count of seeded basins.
+ */
+export function getSeededBasinCount(): number {
+  return getGlobalBasinEngine().getAllBasins().length;
+}
+
+/**
+ * Check if basins have been seeded.
+ */
+export function areBasinsSeeded(): boolean {
+  return basinsSeeded;
+}
+
+/**
+ * Reset seeding state (for testing).
+ */
+export function resetBasinSeeding(): void {
+  basinsSeeded = false;
+}
+```
+```
+═══════════════════════════════════════════════════════════════════
+STEP 3: Modify cube-hamiltonian.ts — Wire basin potential into selectBestMove
+═══════════════════════════════════════════════════════════════════
+
+FIND the selectBestMove function.
+
+ADD import at top:
+typescriptimport { getBasinPotentialForCubeState } from './cube-manifold-bridge';
+```
+```
+FIND in selectBestMove where energy/potential is calculated for each candidate move.
+It should look something like:
+
+  for (const move of ALL_MOVES) {
+    const newState = applyMove(current, move);
+    const d = cubeHeuristicDistance(newState, target);
+    // ... energy calculation
+  }
+
+MODIFY to include basin potential:
+typescriptfor (const move of ALL_MOVES) {
+  const newState = applyMove(current, move);
+  const d = cubeHeuristicDistance(newState, target);
+  
+  // NEW: Get basin potential from Physics Kernel
+  const basinK = getBasinPotentialForCubeState(newState);
+  
+  // Energy = distance term + basin attraction term
+  // basinK is negative near basin centers (attractive)
+  // We ADD it so negative values REDUCE energy (good)
+  const distanceNorm = d / 40; // Normalize distance to ~[0,1]
+  const energy = (1 - alpha) * distanceNorm + alpha * basinK;
+  
+  candidates.push({ move, newState, energy });
+}
+```
+```
+═══════════════════════════════════════════════════════════════════
+STEP 4: Modify routes.ts — Seed basins and return basin info
+═══════════════════════════════════════════════════════════════════
+
+FIND the navigate-to-target endpoint.
+
+ADD import at top of routes.ts (or inside the endpoint handler):
+typescriptconst { seedInitialBasins, getSeededBasinCount } = await import('./biollm/organism/cube/cube-basin-seeds');
+const { getCubeStateCurvatureInfo } = await import('./biollm/organism/cube/cube-manifold-bridge');
+```
+```
+ADD at start of endpoint handler (before navigation):
+typescript// Ensure basins are seeded
+seedInitialBasins();
+```
+```
+ADD to response object:
+typescriptres.json({
+  // ... existing fields ...
+  
+  // NEW: Basin navigation info
+  basinInfo: {
+    seededBasinCount: getSeededBasinCount(),
+    currentState: getCubeStateCurvatureInfo(hamiltonianState.currentState),
+  },
+});
+```
+```
+═══════════════════════════════════════════════════════════════════
+STEP 5: Update cube/index.ts exports
+═══════════════════════════════════════════════════════════════════
+
+ADD exports:
+typescriptexport { 
+  cubeStateToManifold, 
+  getBasinPotentialForCubeState,
+  isCubeStateInBasin,
+  getCubeStateCurvatureInfo,
+  seedBasinForTarget,
+} from './cube-manifold-bridge';
+
+export {
+  seedInitialBasins,
+  getSeededBasinCount,
+  areBasinsSeeded,
+  SEED_TARGETS,
+} from './cube-basin-seeds';
+```
+```
+═══════════════════════════════════════════════════════════════════
+STEP 6: Create tests
+═══════════════════════════════════════════════════════════════════
+
+CREATE: server/biollm/organism/cube/__tests__/cube-manifold-bridge.test.ts
+typescriptimport { describe, it, expect, beforeEach } from 'vitest';
+import { 
+  cubeStateToManifold, 
+  getBasinPotentialForCubeState,
+  isCubeStateInBasin,
+  seedBasinForTarget,
+} from '../cube-manifold-bridge';
+import { createSolvedState } from '../cube-state';
+import { applyMove } from '../cube-moves';
+import { resetBasinSeeding } from '../cube-basin-seeds';
+
+describe('Cube-Manifold Bridge', () => {
+  
+  // T1: Solved cube projects to origin
+  it('solved cube projects near origin', () => {
+    const solved = createSolvedState();
+    const coord = cubeStateToManifold(solved);
+    
+    expect(coord.u).toBe(0);
+    expect(coord.v).toBe(0);
+    expect(coord.w).toBe(0);
+  });
+  
+  // T2: Scrambled cube projects away from origin
+  it('scrambled cube projects away from origin', () => {
+    let state = createSolvedState();
+    const moves = ['R', 'U', 'F', 'L', 'D', 'B'];
+    for (const m of moves) {
+      state = applyMove(state, m);
+    }
+    
+    const coord = cubeStateToManifold(state);
+    
+    // Should be farther from origin than solved
+    const distance = Math.sqrt(coord.u ** 2 + coord.v ** 2 + coord.w ** 2);
+    expect(distance).toBeGreaterThan(0);
+  });
+  
+  // T3: Projection is deterministic
+  it('projection is deterministic', () => {
+    let state = createSolvedState();
+    state = applyMove(state, 'R');
+    state = applyMove(state, 'U');
+    
+    const coord1 = cubeStateToManifold(state);
+    const coord2 = cubeStateToManifold(state);
+    
+    expect(coord1.u).toBe(coord2.u);
+    expect(coord1.v).toBe(coord2.v);
+    expect(coord1.w).toBe(coord2.w);
+  });
+  
+  // T4: Basin potential returns finite number
+  it('getBasinPotentialForCubeState returns finite number', () => {
+    const solved = createSolvedState();
+    const potential = getBasinPotentialForCubeState(solved);
+    
+    expect(typeof potential).toBe('number');
+    expect(isFinite(potential)).toBe(true);
+  });
+  
+  // T5: isCubeStateInBasin returns boolean
+  it('isCubeStateInBasin returns boolean', () => {
+    const solved = createSolvedState();
+    const result = isCubeStateInBasin(solved);
+    
+    expect(typeof result).toBe('boolean');
+  });
+  
+  // T6: Seeding a basin changes potential
+  it('seeding basin affects potential near target', () => {
+    // This test verifies the integration is wired correctly
+    // After seeding, the basin engine should have basins
+    seedBasinForTarget('test');
+    
+    // The potential should now be computable without error
+    const solved = createSolvedState();
+    const potential = getBasinPotentialForCubeState(solved);
+    
+    expect(typeof potential).toBe('number');
+  });
+});
+```
+```
+═══════════════════════════════════════════════════════════════════
+STEP 7: Verify
+═══════════════════════════════════════════════════════════════════
+
+1. Type check:
+   npx tsc --noEmit server/biollm/organism/cube/cube-manifold-bridge.ts
+
+2. Run bridge tests:
+   cd server && npx vitest run biollm/organism/cube/__tests__/cube-manifold-bridge.test.ts
+
+3. Run navigation test:
+   curl -X POST localhost:5000/api/cube/set-target -H "Content-Type: application/json" -d '{"text":"hello"}'
+   curl -X POST localhost:5000/api/cube/navigate-to-target -H "Content-Type: application/json" -d '{"steps":50}' | jq '{distance, basinInfo}'
+
+4. Verify basin attraction:
+   - basinInfo.seededBasinCount should be > 0
+   - basinInfo.currentState.potential should be a number
+   - Distance should decrease more reliably than before
+
+═══════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════
+
+✓ cubeStateToManifold(solvedState) → (0, 0, 0)
+✓ cubeStateToManifold(scrambledState) → coords away from origin
+✓ Projection is deterministic (same state → same coord)
+✓ getBasinPotentialForCubeState uses Physics Kernel
+✓ selectBestMove includes basin potential in energy calculation
+✓ seedInitialBasins() creates basins for common targets
+✓ API returns basinInfo in navigation response
+✓ All 6 bridge tests pass
+
+═══════════════════════════════════════════════════════════════════
+CONSTRAINTS
+═══════════════════════════════════════════════════════════════════
+
+DO NOT:
+- Modify the Physics Kernel (Phase 2.4 is locked)
+- Change the basin engine internals
+- Remove existing navigation logic (additive only)
+- Skip the projection tests
+
+DO:
+- Use the Physics Kernel via getNavigationPotential()
+- Keep backward compatibility in cube-hamiltonian.ts
+- Seed basins once on startup
+- Return basin info in API for observability
+
+Give this to the agent. Switch to Build mode. Execute.
+This is the final wire. Once complete:
+
+Basins create gravity wells in navigation space
+Navigation falls toward basin centers
+Convergence becomes guaranteed inside basin radius
+Text emerges from noise as cubies align

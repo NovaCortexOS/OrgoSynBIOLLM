@@ -1,0 +1,83 @@
+L5 TASKS — REMAINING GAPS (EXECUTE IN THIS ORDER)
+Task A — QFS Gate: Persist + Consume + Link (DB receipts required)
+Goal: QFS is not “a queue”; it’s a transactional trigger that produces a basin with provenance.
+Implementation requirements
+
+Create qfs_events table (or equivalent) with fields:
+id, type, query, normalized_query, top_alignment, suggested_topic, created_at, consumed_at, status
+On emitQFS(...):
+write a row to qfs_events (not just push into memory)
+Add a consumer:
+pulls unconsumed QFS events
+creates a basin only for allowed types (e.g., RELEVANCE_FAIL / ALIGNMENT_FAIL)
+writes linkage on basin row: created_by_qfs_id or created_by_query_trace_id
+marks QFS consumed_at and status='CONSUMED'
+Idle breeding remains OFF. Basin creation must happen only through consumed QFS events.
+Required proofs (paste raw outputs)
+SELECT id, type, status, created_at, consumed_at
+FROM qfs_events
+ORDER BY created_at DESC
+LIMIT 10;
+
+SELECT basin_id, created_by_qfs_id, created_by_query_trace_id, created_at
+FROM emergence_basins
+WHERE created_by_qfs_id IS NOT NULL OR created_by_query_trace_id IS NOT NULL
+ORDER BY created_at DESC
+LIMIT 10;
+Plus one log line showing:
+QFS_CONSUMED id=<id> → basinCreated basin_id=<id> linked_by=<created_by_qfs_id|trace_id>
+Verdict rule: If basin creation cannot be linked in DB to a QFS event, Task A is NOT DONE.
+
+Task B — WORM UI: Expose Receipts Visibly (UI screenshot required)
+Goal: WORM cannot be “backend only.” User must see receipts.
+Implementation requirements
+
+Add a WORM panel/tab in the UI (Introspection is fine) that calls:
+GET /api/introspection/worm
+Render:
+Genesis (receiptId + contentHash + timestamp)
+Chain length
+Chain integrity valid/invalid
+Recent canonical receipts list (receiptId, type, chainIndex, prevHash, contentHash, createdAt)
+Required proofs
+Screenshot of WORM tab showing:
+Genesis not “None”
+chain length matching DB count
+at least 3 receipt rows visible
+Verdict rule: If you need curl to see receipts, Task B is NOT DONE.
+Task C — Read-Only Lock: Actual Governance Enforcement (UI screenshot required)
+Goal: Read-only means no state mutation. No exceptions.
+Implementation requirements
+
+Define isReadOnly state (or use existing) as a single source of truth
+Hide or disable ALL mutating controls when read-only:
+Initialize basins
+Stop/Trigger session
+Any “Clear/Reset/Genesis/TGA1” mutation controls
+UI must show an explicit lock indicator: “Observer mode” / “TGA1 required”
+Required proofs
+Screenshot showing Read-Only mode ON and mutation controls disabled/hidden
+Screenshot showing Read-Only mode OFF and controls enabled
+Verdict rule: If controls remain interactive in read-only, Task C is NOT DONE.
+Task D — Confidence Fix for NO_MATCH (API output required)
+Goal: Stop emitting misleading “confidence 0.97” when the system is actually refusing entitlement.
+Implementation requirements
+When routingStatus == "NO_MATCH":
+
+either set confidence = 0 and add alignmentConfidence separately,
+or
+rename confidence field to alignmentConfidence and add entitlementConfidence
+Minimum acceptable:
+confidence must not be presented as “answer correctness” when no-match.
+Required proof
+Paste full curl output for a NO_MATCH query showing corrected fields:
+curl -s -X POST http://localhost:5000/api/grid/query \
+  -H "Content-Type: application/json" \
+  -d '{"query":"asdf1234 xyzzy gibberish"}' | jq
+Verdict rule: If NO_MATCH still returns a high “confidence” without clarification, Task D is NOT DONE.
+Close-out (after A–D): Required screenshot + receipts pack
+Once A–D are done, you must provide:
+4 screenshots: Cognition NO_MATCH, Cognition IDENTITY, WORM tab, Read-Only locked
+raw DB outputs for WORM, QueryTrace, Fitness, QFS
+raw API outputs for NO_MATCH and IDENTITY
+If you paste this to the agent, you’ll prevent the exact failure mode you’ve been fighting: “it’s wired” without a DB linkage and a UI surface.

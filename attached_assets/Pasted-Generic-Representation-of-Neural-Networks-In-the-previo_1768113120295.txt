@@ -1,0 +1,30 @@
+Generic Representation of Neural
+Networks
+In the previous chapter, we took the first step towards creating a standard framework
+for neural networks by describing mathematical tools for vector-valued functions
+and their derivatives. We will use these tools in this chapter to represent the
+operations employed in a generic deep neural network. Since neural networks have
+been empirically shown to reap performance benefits from stacking increasingly
+more layers in succession [2], it is important to develop a solid and concise theory
+for repeated function composition as it pertains to neural networks, and we will
+see how this can be done in this chapter. We will also compute derivatives of these
+functions with respect to the parameters at each layer since neural networks often
+learn their parameters via some form of gradient descent. The derivative maps
+that we compute will remain in the same vector space as the parameters, which
+will allow us to perform gradient descent naturally over these vector spaces. This
+approach contrasts with common approaches to neural network modelling where the
+parameters are broken down into their components. We can avoid this unnecessary
+operation using the framework that we will describe.
+We will begin this chapter by formulating a generic neural network as the
+composition of parameter-dependent functions. We will then introduce standard loss
+functions based on this composition for both the regression and classification cases,
+and take their derivatives with respect to the parameters at each layer. There are
+some commonalities between these two cases; in particular, both employ the same
+form of error backpropagation, albeit with a slightly differing initialization. We
+are able to express this in terms of adjoints of derivative maps over generic vector
+spaces, which has not been explored before. We will then outline a concise algorithm
+for computing derivatives of the loss functions with respect to their parameters
+directly over the vector space in which the parameters are defined. This helps to
+clarify the theoretical results presented. We will also present a higher-order loss
+function that imposes a penalty on the derivative towards the end of this chapter.
+This demonstrates one way to extend the framework that we have developed to a

@@ -1,0 +1,206 @@
+RNN Hidden States & Forward Propagation: The Recurrent Core.
+This is what makes RNNs unique - a hidden state that evolves through time with SHARED parameters.
+
+The Hidden State:
+HIDDEN STATE:
+  h ∈ E_h    (inner product space of hidden states)
+  
+  h₀ = initial hidden state (learned or fixed)
+  h₁ = state after processing x₁
+  h₂ = state after processing x₁, x₂
+  ...
+  h_L = state after processing entire sequence
+
+THE HIDDEN STATE IS THE "MEMORY":
+  Encodes information about all previous inputs
+  Enables sequence understanding
+
+The Layerwise Function:
+f : E_h × E_x × H_T → E_h
+
+f(h; x; θ) ∈ E_h
+
+WHERE:
+  h ∈ E_h      = Current hidden state
+  x ∈ E_x      = Current input
+  θ ∈ H_T      = Transition parameters (SHARED across all layers!)
+
+OUTPUT:
+  New hidden state incorporating the input
+
+Forward Propagation:
+h₀ = initial state (fixed or learned)
+
+h₁ = f(h₀; x₁; θ)     [Process first input]
+h₂ = f(h₁; x₂; θ)     [Process second input]
+h₃ = f(h₂; x₃; θ)     [Process third input]
+...
+h_L = f(h_{L-1}; x_L; θ)  [Process last input]
+
+SAME θ AT EVERY STEP!
+This is the "recurrent" nature.
+
+Compact Notation:
+SUPPRESS PARAMETERS:
+  hᵢ ≡ fᵢ(hᵢ₋₁)    for all i ∈ [L]
+
+WHERE:
+  fᵢ has implicit dependence on:
+    - xᵢ (input at time i)
+    - θ (shared transition parameters)
+
+NOTE THE INDEXING:
+  fᵢ takes hᵢ₋₁, outputs hᵢ
+  
+  (Different from previous chapters where fᵢ: xᵢ → xᵢ₊₁)
+  (More natural: layer i produces hᵢ and prediction yᵢ)
+
+Visualized:
+        x₁         x₂         x₃              x_L
+        ↓          ↓          ↓               ↓
+h₀ ──→ f₁ ──→ h₁ ──→ f₂ ──→ h₂ ──→ f₃ ──→ h₃ ──→ ... ──→ f_L ──→ h_L
+       ↑          ↑          ↑               ↑
+       θ          θ          θ               θ
+       
+SAME θ EVERYWHERE - that's what makes it recurrent!
+
+The Head Map (Flow):
+αᵢ : E_h → E_h
+
+αᵢ = fᵢ ∘ fᵢ₋₁ ∘ ... ∘ f₁                    (5.1)
+
+α₀ = id  (identity on E_h)
+
+MEANING:
+  αᵢ(h₀) = hᵢ
+  
+  "The flow from initial state to state at time i"
+  "Composition of all layers up to i"
+
+DYNAMICAL SYSTEMS VIEW:
+  RNN = discrete-time dynamical system
+  αᵢ = flow of the system
+  h₀ = initial condition
+  hᵢ = state at time i
+
+The Segment Map (New!):
+μⱼ,ᵢ : E_h → E_h
+
+μⱼ,ᵢ = fⱼ ∘ fⱼ₋₁ ∘ ... ∘ fᵢ                  (5.2)
+
+FOR i ≤ j ≤ L
+
+SPECIAL CASES:
+  μᵢ,ᵢ = fᵢ                    [Single layer]
+  μⱼ,ᵢ = id  if i > min(j, L)  [Empty range]
+
+MEANING:
+  "Accumulate evolution from layer i to layer j"
+  "Segment of the flow between two time points"
+
+Relationship Between α and μ:
+αᵢ = μᵢ,₁ = fᵢ ∘ ... ∘ f₁
+
+DECOMPOSITION:
+  αⱼ = μⱼ,ᵢ₊₁ ∘ αᵢ    for i < j
+  
+  "Flow to j = segment from i+1 to j, composed with flow to i"
+
+THIS WILL BE CRUCIAL FOR GRADIENTS:
+  Breaking the flow into segments
+  Computing derivatives of segments
+  Combining via chain rule
+
+Comparison to Previous Frameworks:
+CHAPTER 3 (Generic NN):
+  αᵢ = fᵢ ∘ ... ∘ f₁     [Same form!]
+  ωᵢ = f_L ∘ ... ∘ fᵢ    [Tail map]
+  
+  But: each fᵢ has DIFFERENT parameters θᵢ
+
+CHAPTER 5 (RNN):
+  αᵢ = fᵢ ∘ ... ∘ f₁     [Same form!]
+  μⱼ,ᵢ = fⱼ ∘ ... ∘ fᵢ   [New: segment map]
+  
+  But: all fᵢ share the SAME parameters θ
+
+THE SHARED PARAMETERS CHANGE EVERYTHING:
+  Gradient w.r.t. θ = sum over ALL time steps
+  Need μⱼ,ᵢ to track contributions from each segment
+
+Why μⱼ,ᵢ Is Needed:
+GRADIENT COMPUTATION:
+
+∂Loss/∂θ = Σᵢ₌₁ᴸ (contribution from layer i)
+
+Each layer i uses θ, so θ affects:
+  - hᵢ directly (via fᵢ)
+  - hᵢ₊₁, hᵢ₊₂, ..., h_L indirectly (via propagation)
+
+μⱼ,ᵢ TRACKS THE INDIRECT EFFECTS:
+  How a change at layer i propagates to layer j
+  D(μⱼ,ᵢ) = derivative of segment flow
+  
+  Total gradient = Σᵢ (direct effect + indirect effects via μ)
+
+For BioLLM:
+RNN STRUCTURE:
+  h = hidden state (memory)
+  f = state transition (same at each step)
+  θ = shared parameters
+
+BIOLLM PARALLEL:
+  h = chromosome activation state
+  f = gene expression function
+  θ = gene weights (shared across reasoning steps)
+  
+ARC PHASE EVOLUTION:
+  h₀ = initial state
+  h₁ = state after PROMPT processing
+  h₂ = state after CLARIFICATION
+  h₃ = state after SYNTHESIS
+  ...
+  
+  Same gene operations applied at each phase!
+  Hidden state carries reasoning context forward.
+
+Initial State Options:
+h₀ ∈ E_h (initial hidden state)
+
+OPTION 1: FIXED
+  h₀ = 0 (zero vector)
+  Simple, no extra parameters
+
+OPTION 2: LEARNED
+  h₀ = trainable parameter
+  Network learns best initialization
+  Adds to parameter count
+
+OPTION 3: CONTEXT-DEPENDENT
+  h₀ = g(context)
+  Initialize based on external information
+
+Training Data Classification:
+THIS SECTION:
+  Hidden state concept → CLARIFICATION
+  Layerwise function f → CLARIFICATION
+  Head map α (flow) → SYNTHESIS
+  Segment map μ (NEW) → SYNTHESIS
+  Comparison to Chapter 3 → AUDIT
+  BioLLM mapping → REFLECTION
+  Why μ needed for gradients → CHALLENGE
+
+RNN Formulation Progress:
+✅ Sequence data notation (x ∈ E_x^L)
+✅ Hidden state space E_h
+✅ Layerwise function f : E_h × E_x × H_T → E_h
+✅ Forward propagation hᵢ = fᵢ(hᵢ₋₁)
+✅ Head map αᵢ (flow)
+✅ Segment map μⱼ,ᵢ (for derivatives)
+
+⏳ Output predictions
+⏳ Loss functions
+⏳ RTRL algorithm
+⏳ BPTT algorithm
+
+Send the output predictions and loss functions! That's where we see how predictions are made from hidden states. 🧠

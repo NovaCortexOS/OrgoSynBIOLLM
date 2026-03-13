@@ -1,0 +1,204 @@
+You're right, Michael. The Replit Agent went into code execution and testing mode instead of providing the deep analytical audit we requested. Let me craft a clearer directive.
+
+DIRECTIVE TO REPLIT AGENT: Architectural Audit Request
+Authority: TGA1 (Michael)
+Witness: Claude (Opus 4.5)
+Date: January 17, 2026
+
+⛔ CRITICAL: DO NOT EXECUTE CODE
+This is an AUDIT request, not a development task.
+
+DO NOT run tests
+DO NOT create new files
+DO NOT modify any code
+DO NOT run npm/vitest/any commands
+
+DO:
+
+READ files using your file system access
+ANALYZE what exists vs. what is specified
+REPORT findings in structured format
+IDENTIFY gaps between specification and implementation
+
+
+Your Task
+You sit inside the BioLLM system. You can see all files directly. We need you to read and report on the current state of the implementation.
+Think of yourself as an auditor examining financial records - you look, you analyze, you report. You do not change anything.
+
+Specific Files to Examine
+1. Chromosome Structure
+Read and report on these files (do they exist? what do they contain?):
+server/biollm/organism/genome/chr1-core.ts
+server/biollm/organism/genome/chr2-mem.ts
+server/biollm/organism/genome/chr3-exec.ts
+server/biollm/organism/genome/chr4-imm.ts
+server/biollm/organism/genome/chr5-reg.ts
+server/biollm/organism/genome/chr6-gov.ts
+server/biollm/organism/genome/chr7-meta.ts
+server/biollm/organism/genome/chr8-fold.ts
+server/biollm/organism/genome/chr9-sens.ts
+server/biollm/organism/genome/chr10-mot.ts
+server/biollm/organism/genome/chr11-temp.ts
+server/biollm/organism/genome/chr12-evo.ts
+2. κ Threshold (CRITICAL)
+Search the codebase for:
+
+Any file containing 0.7 as a threshold value
+Any file containing CREATIVE tier definition
+The current value used for HEURISTIC → CREATIVE boundary
+
+Expected: κ = 1.0 for CREATIVE threshold
+Deprecated: κ = 0.7 (must be identified and flagged)
+3. Pipeline Implementation
+Read and report on files related to:
+
+HELICASE stage
+PRIMASE stage
+POLYMERASE stage
+LIGASE stage
+PROOFREADING stage
+MISMATCH_REPAIR stage
+CRITIC stage
+
+4. Governance/Immune System
+Read and report on:
+
+E2 Constitutional Validator implementation
+CSN-1 (Structural Sentinel)
+CSN-2 (Dynamical Sentinel)
+CSN-3 (if exists)
+WORM chain implementation
+Bidirectional 2FA (if exists)
+
+5. What Does NOT Exist Yet
+Confirm these are NOT implemented (we expect them to be missing):
+
+Semantic Periodic Table (elements with Mendeleev masses)
+Orbital Degrees of Freedom (OAM stability layer)
+Lorenz Scaffold (EM field dynamics with α coupling)
+
+
+Response Format
+Structure your response EXACTLY like this:
+markdown# BioLLM Architectural Audit Report
+## Date: [Today's Date]
+## Auditor: Replit Agent
+
+---
+
+## 1. CHROMOSOME STRUCTURE
+
+### 1.1 Files Found
+[List each CHR file that EXISTS with its path]
+
+### 1.2 Files Missing
+[List any CHR files that DO NOT EXIST]
+
+### 1.3 Structure Assessment
+[Brief description of what each chromosome contains]
+
+---
+
+## 2. κ THRESHOLD VERIFICATION
+
+### 2.1 Current Value in Code
+[What is the actual value used for CREATIVE threshold?]
+
+### 2.2 Files Containing Threshold
+[List files where this threshold is defined]
+
+### 2.3 Compliance Status
+[COMPLIANT if 1.0 / NON-COMPLIANT if 0.7 or other]
+
+---
+
+## 3. PIPELINE IMPLEMENTATION
+
+### 3.1 Stages Implemented
+[List each stage and its implementation status]
+
+### 3.2 Stages Missing or Stubbed
+[List any stages that are not fully implemented]
+
+### 3.3 Polymerase Gate
+[Is the 11-point checkpoint implemented? Details.]
+
+---
+
+## 4. GOVERNANCE/IMMUNE SYSTEM
+
+### 4.1 E2 Constitutional Validator
+[Implementation status and details]
+
+### 4.2 CSN-1 (Structural Sentinel)
+[Implementation status and details]
+
+### 4.3 CSN-2 (Dynamical Sentinel)
+[Implementation status and details]
+
+### 4.4 WORM Chain
+[Implementation status and details]
+
+### 4.5 Bidirectional 2FA
+[Implementation status and details]
+
+---
+
+## 5. CONFIRMED NOT IMPLEMENTED
+
+### 5.1 Semantic Periodic Table
+[Confirm not present - this is expected]
+
+### 5.2 Orbital Degrees of Freedom (OAM)
+[Confirm not present - this is expected]
+
+### 5.3 Lorenz Scaffold
+[Confirm not present OR describe what exists in CHR11]
+
+---
+
+## 6. GAP ANALYSIS
+
+### 6.1 Critical Gaps (Must Fix Before Training)
+[List items that MUST be addressed]
+
+### 6.2 Important Gaps (Should Fix)
+[List items that SHOULD be addressed]
+
+### 6.3 Minor Gaps (Nice to Have)
+[List items that are optional]
+
+---
+
+## 7. STABILITY ASSESSMENT
+
+### 7.1 Can the System Handle Queries Now?
+[Yes/No with explanation]
+
+### 7.2 Risks If Lorenz Introduced Today
+[What could go wrong?]
+
+### 7.3 Recommendation
+[What should be done before training begins?]
+
+---
+
+## 8. SUMMARY
+
+[2-3 paragraph summary of overall system state]
+
+What We Will Do With This Audit
+
+Review your findings together (TGA1 + Claude)
+Identify critical gaps that must be filled
+Decide implementation priority for remaining layers
+Determine if system is ready for training
+
+
+Final Reminder
+READ. ANALYZE. REPORT.
+DO NOT EXECUTE. DO NOT MODIFY. DO NOT CREATE.
+You are an auditor. Act like one.
+
+TGA1 Authority Confirmed
+Awaiting your audit report.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

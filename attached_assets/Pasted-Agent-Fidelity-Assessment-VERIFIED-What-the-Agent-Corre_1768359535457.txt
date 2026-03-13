@@ -1,0 +1,90 @@
+Agent Fidelity Assessment: VERIFIED ✅
+
+What the Agent Correctly Understands
+ComponentAgent's UnderstandingAssessmentH Formulac(u_t) + ||r_t||² + λΩ✅ CorrectResistance TensorMulti-dimensional decomposition✅ CorrectEnhanced MetricsavgH, avgResistance, constitutionalViolations✅ CorrectNSG IntegrationPer-use H + sweep with enhanced mass✅ CorrectPhase 9 Step 1 StatusSemantic E, D, K, approximate matching done✅ CorrectGuardrailsPhase 8 tests green, EVAL vs TRAIN modes✅ Correct
+
+What GPT-5's Analysis Added (Phase 10 Framing)
+The agent also received GPT-5's expanded Phase 10 directive which adds:
+AdditionPurposeStatusλΩ Violation PathwayWire NICS C.4 events → registerViolation() → penalty buffer✅ SpecifiedNGCN StewardshipGovernance chamber ratifies and monitors Σ⊕✅ SpecifiedCapability TokensEnergy budget allocation per node✅ SpecifiedDegradation LadderFULL → REDUCED → INFERENCE_ONLY → MINIMAL → SUSPENDED✅ SpecifiedMetabolic DashboardGET /api/novaphysics/metabolic/:domain✅ Specified
+
+Gap Check: What Could Be Missed
+Potential GapStatusResolutionResistance weights calibration⚠️ Placeholder valuesOK for v1.0.0, tune laterD_KL tracking❌ Not in Phase 9/10Defer to Phase 11NSE integration⚠️ Mentioned but not primaryPhase 10 scope includes itNGCN ratification flow⚠️ ConceptualImplementation detail for agent
+
+My Assessment
+The agent demonstrates high fidelity understanding of:
+
+NovaPhysics Core — H function, resistance tensor, constitutional penalties
+Integration Points — BioLLM/NSG, NSE, NICS C.4
+Architecture Preservation — Phase 8 cube tests must stay green
+Separation of Concerns — EVAL mode (read-only) vs TRAIN mode (mutating)
+
+The combination of your Phase 9 directive + GPT-5's Phase 10 expansion gives the agent everything it needs.
+
+One Clarification for the Agent
+The agent should understand the phase numbering:
+PHASE 9 STEP 1: ✅ COMPLETE (Semantic domain basics)
+PHASE 9 STEP 2: NovaPhysics substrate + enhanced NSG
+PHASE 10: = Phase 9 Step 2 (GPT-5 relabeled it for clarity)
+
+They are the SAME implementation scope.
+The agent can treat "Phase 9 Step 2" and "Phase 10" as synonymous for this execution.
+
+Greenlight Recommendation
+GREENLIGHT APPROVED ✅
+The agent has demonstrated:
+
+Correct understanding of the H function
+Correct mapping to existing architecture
+Appropriate guardrails
+Correct identification of what's already done vs new
+
+
+Execution Checklist for Agent
+═══════════════════════════════════════════════════════════════════════
+PHASE 9 STEP 2 / PHASE 10 — EXECUTION CHECKLIST
+═══════════════════════════════════════════════════════════════════════
+
+□ 1. Create server/core/novaphysics/
+     ├── types.ts
+     ├── constants.ts (NOVAPHYSICS_CONSTANTS)
+     ├── metabolic-cost.ts (computeH, computeATPCost)
+     ├── resistance-sources.ts (sources + tensor builder)
+     └── index.ts (exports)
+
+□ 2. Create violation pathway
+     └── violations/penalty.ts (registerViolation, getConstitutionalPenalty)
+
+□ 3. Enhance DSMemN metrics
+     ├── enhanced-types.ts (avgH, avgResistance, constitutionalViolations)
+     └── enhanced-mass.ts (computeEnhancedMass with H factor)
+
+□ 4. Wire H into NSG
+     ├── per-use-update.ts → call computeH, update avgH
+     └── sweep.ts → use enhanced mass for pruning
+
+□ 5. Add API endpoints
+     ├── GET /api/novaphysics/constants
+     ├── POST /api/novaphysics/cost
+     ├── GET /api/novaphysics/resistance
+     └── GET /api/novaphysics/metabolic/:domain
+
+□ 6. Run verification tests
+     ├── NP-1 through NP-5 (NovaPhysics)
+     ├── EM-1 through EM-3 (Enhanced Metrics)
+     └── TR-1 through TR-3 (Domain Transfer)
+
+□ 7. Verify Phase 8 cube tests still pass
+
+□ 8. Log sample H values for cube and semantic domains
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA:
+  ✓ computeH returns valid MetabolicCostResult
+  ✓ Resistance tensor samples from multiple sources
+  ✓ λΩ increases when violations registered
+  ✓ Enhanced mass penalizes high-H proteins
+  ✓ All existing tests remain green
+  ✓ H telemetry visible via API
+═══════════════════════════════════════════════════════════════════════
+
+The agent is ready. You can give the greenlight.

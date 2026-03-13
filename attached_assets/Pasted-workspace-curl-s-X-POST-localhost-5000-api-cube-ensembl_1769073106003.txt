@@ -1,0 +1,68 @@
+workspace$ curl -s -X POST localhost:5000/api/cube/ensemble-journey \
+  -H "Content-Type: application/json" \
+  -d '{"text":"hello"}' | jq 'keys'
+[
+  "finalDistance",
+  "finalOutput",
+  "journey",
+  "match",
+  "seed",
+  "solutionLength",
+  "success",
+  "summary",
+  "targetText"
+]
+~/workspace$ curl -s -X POST localhost:5000/api/cube/ensemble-journey \
+  -H "Content-Type: application/json" \
+  -d '{"text":"hello"}' | jq '.journey[0,4,24,25] | {i: .step // .i // .index, d: .distance // .d, vote: .voteRatio // .vote, out: .decodedOutput // .out}'
+jq: error: syntax error, unexpected //, expecting '}' (Unix shell quoting issues?) at <top-level>, line 1:
+.journey[0,4,24,25] | {i: .step // .i // .index, d: .distance // .d, vote: .voteRatio // .vote, out: .decodedOutput // .out}                                
+jq: error: syntax error, unexpected //, expecting '}' (Unix shell quoting issues?) at <top-level>, line 1:
+.journey[0,4,24,25] | {i: .step // .i // .index, d: .distance // .d, vote: .voteRatio // .vote, out: .decodedOutput // .out}                                                              
+jq: error: syntax error, unexpected //, expecting '}' (Unix shell quoting issues?) at <top-level>, line 1:
+.journey[0,4,24,25] | {i: .step // .i // .index, d: .distance // .d, vote: .voteRatio // .vote, out: .decodedOutput // .out}                                                                                      
+jq: error: syntax error, unexpected //, expecting '}' (Unix shell quoting issues?) at <top-level>, line 1:
+.journey[0,4,24,25] | {i: .step // .i // .index, d: .distance // .d, vote: .voteRatio // .vote, out: .decodedOutput // .out}                                                                                                                    
+jq: 4 compile errors
+~/workspace$ curl -s -X POST localhost:5000/api/cube/ensemble-journey \
+  -H "Content-Type: application/json" \
+  -d '{"text":"hello"}' | jq 'to_entries | map({k:.key, t:(.value|type)})'
+[
+  {
+    "k": "success",
+    "t": "boolean"
+  },
+  {
+    "k": "targetText",
+    "t": "string"
+  },
+  {
+    "k": "finalOutput",
+    "t": "string"
+  },
+  {
+    "k": "match",
+    "t": "boolean"
+  },
+  {
+    "k": "finalDistance",
+    "t": "number"
+  },
+  {
+    "k": "solutionLength",
+    "t": "number"
+  },
+  {
+    "k": "seed",
+    "t": "number"
+  },
+  {
+    "k": "journey",
+    "t": "array"
+  },
+  {
+    "k": "summary",
+    "t": "object"
+  }
+]
+~/workspace$ 

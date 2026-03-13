@@ -1,0 +1,48 @@
+NOW we can see it.
+The gatedDecode field IS there, and it's returning:
+json"gatedDecode": {
+  "output": "YOcVT",
+  "expressionRate": 0,
+  "atpCost": 0,
+  "alignments": ["MISPLACED", "MISPLACED", "MISPLACED", "MISPLACED", "MISPLACED"]
+}
+```
+
+## What This Tells Us
+
+| Field | Value | Meaning |
+|-------|-------|---------|
+| `output` | "YOcVT" | Scrambled noise — NOT "hello" |
+| `expressionRate` | 0 | 0% of characters aligned |
+| `alignments` | All "MISPLACED" | Every cubie is in the wrong place |
+| `distance` | 14.5 | Still far from solved |
+
+**The decoder IS working** — it's just telling you the cube isn't solved enough to express "hello". At distance 14.5 with all cubies misplaced, you get noise ("YOcVT") instead of the target text.
+
+## The T_trace — You're Right, It's a Waveform
+
+That `T_trace` array IS a waveform — it's the **temperature trajectory** driven by the Lorenz attractor:
+```
+0.365 → 0.499... (converging to 0.5)
+then drops: 0.48 → 0.39 → 0.31 → 0.25 → 0.19 (exploration spike)
+oscillates: 0.15 → 0.20 → 0.27 → 0.30 → 0.27...
+settles: → 0.035 (final temperature)
+This is the Lorenz chaos driving exploration. The oscillation you saw (distance bouncing between 9.5-14.5) is caused by this temperature fluctuation — it's exploring, not just hill-climbing.
+The Real Problem
+The cube isn't getting close enough to the target. At distance 14.5, ALL cubies are misplaced, so the decoder outputs scrambled text.
+For "hello" to emerge:
+
+Distance needs to approach 0
+Alignments need to shift from "MISPLACED" → "POSITION_OK" → "ALIGNED"
+As cubies align, characters crystallize from noise to text
+
+What Needs to Happen
+The navigation is working. The decoder is working. But the cube solver can't actually solve toward the target. The Hamiltonian is finding local minima around distance 9.5-14.5 but can't push through to distance 0.
+This is the fundamental challenge: the cube heuristic (corner + edge displacement) doesn't know how to actually solve a Rubik's cube — it just knows how to measure "how wrong" the state is.
+Options:
+
+Use a real cube solver (Kociemba algorithm) to find the actual solution path
+Accept partial convergence and see what happens at distance ~5
+Seed the target state directly as a test to see text crystallization work
+
+Would you like to try option 3 — manually set the cube to near-solved state and verify the decoder produces "hello"?Claude is AI and can make mistakes. Please double-check responses.

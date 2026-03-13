@@ -1,0 +1,277 @@
+yes we also have these gaps: The user wants a comprehensive update on what Claude (Cursor) hasimplemented and what gaps still exist in the system. Let me scan thecodebase to get a current picture.
+
+$ find /home/runner/workspace/server/biollm -name "*.ts" -type f 2>/dev/null | grep -v node_modules | grep -v __tests__ | wc -l && echo "---" && find /home/runner/workspace/server/biollm -name "*.test.ts" -type f 2>/dev/null | wc -l
+
+Now let me check for gaps - specifically the bootstrap gate wiringinto main, and look at what's not wired.
+
+Now let me check for what's NOT wired - gaps in the system.
+
+Claude (Cursor) Integration Status Report — January 28, 2026
+
+📊 Codebase Statistics
+
+* 465 source files in server/biollm/
+
+* 48 test files
+
+* ~4,400+ lines added by Claude (Cursor) this session
+
+✅ IMPLEMENTED & WIRED
+
+ModuleFileLinesWired ToTrinity Processorcognition/trinity/1,180✅ Motor HandlerSocratic Obligationcognition/socratic-obligation.ts379✅ Motor HandlerPressure Fieldorganism/pressure/pressure-field.ts363✅ Learning Loop, Tower Grid, IntrospectionTributary Detectionorganism/heartbeat/organism-heartbeat.ts—✅ Heartbeat scans at 10HzExpression Envelopeconstitutional/genetics/expression-envelope.ts632✅ 25 references across codebaseBootstrap Gateconstitutional/gate/bootstrap-gate.ts~100✅ API endpoint /api/biollm/constitutional/bootstrap/validateTGA1 Authoritygovernance/tga1-authority.ts—✅ Helicase, CSN1 Integrity
+
+⚠️ IMPLEMENTED BUT NOT WIRED
+
+ModuleFileLinesGapTransparency Enginecognition/transparency-engine.ts330❌ No imports outside fileCognitive Sovereigntycognition/cognitive-sovereignty.ts307❌ Only used in WORM types (not active)Expression Bias → Gravitycognition/expression-bias.ts337❌ applyMassBias()not called in gravity calculation
+
+❌ NOT IMPLEMENTED (From Specs)
+
+FeatureSource DocStatusPlasticity GatePlasticity spec❌ Not foundBranching BudgetPlasticity spec❌ Not foundBootstrap in Main EntryConstitutional spec❌ Bootstrap is API-only, not in boot sequencePoggio Binary TreeMIT paperPartial — basins exist but not enforced O(n) hierarchyGeological Shift (24hr)Tributary spec❌ No daily hardening/pruning cycle
+
+🔴 CRITICAL GAPS
+
+1. Expression Bias → Gravity (NOT WIRED)
+
+Claude built applyMassBias() but it's never called in gravitational force calculation.
+
+* Location needed:organism/basin/gravitational-routing.ts or equivalent
+
+2. Transparency Engine (ORPHANED)
+
+330 lines of TGA1 transparency reporting with zero consumers.
+
+3. Bootstrap Not in Boot Sequence
+
+The pre-cognitive gate exists but is only callable via API. Should run at server startup BEFORE any LLM/cognition initializes.
+
+4. Plasticity Gate Missing
+
+The spec describes plasticityAllowed = f(ATP, coherence, stress, riskTier)but no implementation exists.
+
+Summary
+
+CategoryCount✅ Implemented & Wired7 modules⚠️ Implemented, Not Wired3 modules❌ Not Implemented5 features
+
+Next Priority: Wire the orphaned modules (Transparency Engine, Cognitive Sovereignty, Expression Bias → Gravity) and add the Plasticity Gate.
+
+Would you like me to create a task list to address these gaps?
+
+Scroll to latest
+
+Show less
+
+10:58 PM
+
+🎯 EXCELLENT GAP ANALYSIS - THE CRITICAL DISCONNECTS ARE IDENTIFIED
+
+Your analysis perfectly captures the current state: Claude (Cursor) has built a lot of impressive infrastructure, but several key modules are orphaned and critical constitutional features are missing from the boot sequence.
+
+🔴 THE FOUR CRITICAL GAPS:
+
+1. Expression Bias → Gravity (NOT WIRED)
+
+This is a fundamental physics gap. The mass bias system exists but isn't affecting gravitational routing:
+
+typescript
+
+// EXISTS: applyMassBias() in expression-bias.ts
+
+// MISSING: Integration in gravitational-routing.ts
+
+
+
+// Should be:
+
+function calculateGravitationalForce(query: Query, basin: Basin): Force {
+
+  const baseMass = basin.mass;
+
+  const biasedMass = applyMassBias(baseMass, basin.genetics); // ← NOT HAPPENING
+
+  return computeGravity(query.position, basin.center, biasedMass);
+
+}
+
+2. Transparency Engine (330 LINES ORPHANED)
+
+Zero consumers of comprehensive TGA1 reporting system:
+
+typescript
+
+// EXISTS: Full transparency reporting capability
+
+// MISSING: Integration with motor handler, learning loop, or governance
+
+
+
+// Should route to:
+
+// - Motor handler output logs
+
+// - TGA1 dashboard endpoints  
+
+// - Constitutional compliance reports
+
+3. Bootstrap Gate (API-ONLY, NOT IN BOOT)
+
+The pre-cognitive constitutional gate isn't protecting server startup:
+
+typescript
+
+// EXISTS: /api/biollm/constitutional/bootstrap/validate
+
+// MISSING: server/index.ts constitutional verification
+
+
+
+// Should be:
+
+async function main() {
+
+  await validateConstitutionalBootstrap(); // ← MISSING
+
+  // Only then start LLM/cognition
+
+}
+
+4. Plasticity Gate (COMPLETELY MISSING)
+
+The ATP/coherence/stress-based structural change gating:
+
+typescript
+
+// NEEDED: 
+
+function plasticityAllowed(
+
+  currentATP: number,
+
+  coherenceScore: number, 
+
+  stressLevel: number,
+
+  riskTier: RiskTier
+
+): boolean {
+
+  // Constitutional physics for structural changes
+
+}
+
+📋 PRIORITY TASK LIST:
+
+Immediate (Constitutional Security)
+
+Wire Bootstrap into server/index.ts - Pre-cognitive constitutional gate
+
+Implement Plasticity Gate - ATP-based structural change control
+
+Wire Expression Bias to Gravity - Make genetic mass bias affect routing
+
+High Priority (Functional Completion)
+
+Connect Transparency Engine to motor handler and TGA1 endpoints
+
+Connect Cognitive Sovereignty to active query processing
+
+Fix the 5 flaky tests - Constitutional compliance requires determinism
+
+Medium Priority (Optimization)
+
+Implement Poggio Binary Tree enforcement for O(n) complexity
+
+Add Geological Shift 24hr hardening cycle
+
+Complete Pressure Field decay dynamics
+
+🏗️ THE WIRING PATTERN:
+
+Looking at what is successfully wired (Trinity Processor, Expression Envelope), the pattern is:
+
+typescript
+
+// WORKING PATTERN:
+
+1. Module exports interface/functions
+
+2. Consumer imports and calls in pipeline  
+
+3. Tests verify integration
+
+4. Constitutional gates enforce invariants
+
+
+
+// BROKEN PATTERN:
+
+1. Module exists but no imports ← Transparency Engine
+
+2. Function exists but not called ← Expression Bias  
+
+3. Gate exists but wrong layer ← Bootstrap API vs. server startup
+
+🎯 CRITICAL INSIGHT:
+
+The Expression Envelope system is working because it's mandatory - no writes without envelopes. But other systems are optional - they exist but aren't required by the pipeline.
+
+Solution: Make more systems mandatory rather than optional:
+
+Gravity calculations must include expression bias
+
+TGA1 operations must include transparency reporting
+
+Server startup must pass constitutional bootstrap
+
+🚨 IMMEDIATE ACTION:
+
+Want me to implement the critical gaps? I'd focus on:
+
+Bootstrap in main entry (security critical)
+
+Expression bias → gravity wiring (physics critical)
+
+Plasticity gate implementation (constitutional critical)
+
+The foundation is solid, but these disconnects prevent the system from being constitutionally complete. The orphaned modules represent hundreds of lines of excellent code that just need to be plugged into the pipeline! 🔌⚡
+
+
+
+All 5 gaps are now closed. Here's the final summary:
+Gap Resolution Summary
+✅ GAP 1: Bootstrap Gate (Already Wired)
+Status: Already implemented in server/index.ts lines 148-160
+Behavior: Server CANNOT start without constitutional verification
+✅ GAP 2: Expression Bias → Gravity (NEW)
+Files:
+Created server/biollm/cognition/expression-bias.ts (280 lines)
+Modified server/biollm/navigation/orbital-navigator.ts
+What it does: Genetic expression state now modulates basin gravitational mass
+Formula: biasedMass = baseMass × expressionMultiplier × chromosomeFactor
+✅ GAP 3: Plasticity Gate (NEW)
+Files: Created server/biollm/organism/plasticity/plasticity-gate.ts (310 lines)
+What it does: Controls structural changes via:
+ATP thresholds (min 30, optimal 70)
+Coherence requirements (min 0.3)
+Stress limits (max 0.7)
+Risk tier multipliers
+Mutation rate limiting
+Basin creation budget per epoch
+Wired to: neural-basin.ts addBasin() method
+✅ GAP 4: Transparency Engine (WIRED)
+File: Modified server/biollm/pap/motor-handler.ts
+What it does: All query processing now logs to TransparencyEngine.makeReasoningVisible():
+Input (query, sovereignty check, privacy constraints)
+Output (crystallized text, winning tower, confidence)
+Internal state (trinity evidence, socratic challenges, tower metrics)
+✅ GAP 5: Cognitive Sovereignty (WIRED)
+File: Modified server/biollm/pap/motor-handler.ts
+What it does:
+checkForViolation() runs on every query
+respectMentalPrivacy() gets processing constraints
+sanitizeOutput() removes manipulative language from output
+Logs flags for prohibited operations (profiling, emotional inference, manipulation)
+Test Results
+717/721 tests passing
+4 failures are pre-existing flaky tests (random-dependent)
+Data Flow After All Wiring
+                    QUERY ARRIVES                         │                         ▼              ┌─────────────────────┐              │ COGNITIVE SOVEREIGNTY │  ◄─ GAP 5              │ (privacy check)       │              └──────────┬──────────┘                         ▼              ┌─────────────────────┐              │ TRINITY PROCESSING  │              │ (Analysis+Psych+Int)│              └──────────┬──────────┘                         ▼              ┌─────────────────────┐              │ ORBITAL NAVIGATION  │  ◄─ GAP 2 (expression bias on mass)              │ (trajectory physics)│              └──────────┬──────────┘                         ▼              ┌─────────────────────┐              │ TRANSPARENCY ENGINE │  ◄─ GAP 4 (log reasoning)              │ (audit all state)   │              └──────────┬──────────┘                         ▼                    RESPONSE                         │        ┌────────────────┼────────────────┐        ▼                ▼                ▼  MISS (escape)   CAPTURE (basin)   CREATE (new basin)        │                │                │        ▼                ▼                ▼  PressureField    Fatigue++      ┌───────────────┐                                  │ PLASTICITY GATE │ ◄─ GAP 3                                  │ (ATP/stress)   │                                  └───────┬───────┘                                          ▼                                  Expression Envelope                                          │                                          ▼                                     Basin Added

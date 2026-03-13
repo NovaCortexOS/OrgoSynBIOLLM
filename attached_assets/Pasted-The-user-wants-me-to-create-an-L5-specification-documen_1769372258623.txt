@@ -1,0 +1,170 @@
+The user wants me to create an L5 specification document for addressing the gaps. L5 in this context means "observer-only, no actuation" - the design philosophy used throughout the NovaCortex integration. Let me draft a comprehensive L5-compliant specification for the gap resolution plan.
+L5 Gap Resolution Specification
+Overview
+This specification defines the implementation plan for addressing identified gaps in BioLLM's semantic navigation and tracking systems. All additions follow L5 compliance: observer-only patterns that watch/flag but never actuate. Outputs are deterministic and hash-chained for full replay capability.
+
+1. QUERY NORMALIZATION MODULE
+Location: server/biollm/organism/cube/query-processor.ts
+
+L5 Contract
+interface QueryNormalizationResult {
+  original: string;
+  normalized: string;
+  transformations: NormalizationStep[];
+  confidence: number;
+  timestamp: EpochMs;
+}
+interface NormalizationStep {
+  type: 'SPACE_INSERTION' | 'CASE_FOLD' | 'PUNCTUATION_STRIP';
+  before: string;
+  after: string;
+  position: number;
+}
+Algorithm
+Dictionary-based word boundary detection - Use common word list to identify break points in concatenated text
+Greedy longest-match - Prefer longer dictionary words over shorter
+Fallback - If no dictionary match, keep original
+L5 Invariants
+❌ Never modifies original query text in storage
+✅ Produces deterministic normalization (same input → same output)
+✅ All transformations logged in WORM chain
+✅ Confidence score for audit trail
+2. EXPANDED PHATIC PATTERN SET
+Location: server/biollm/organism/cube/query-processor.ts
+
+New Patterns (L5-Observable)
+const PHATIC_PATTERNS_V2 = [
+  // Existing patterns preserved...
+  
+  // OPERATIONAL QUERIES (new)
+  /^(what|whats).*(day|time|date)/i,
+  /^ready.*(train|start|begin)/i,
+  /^can you.*(answer|help|assist)/i,
+  /^are you.*(ready|there|listening|working)/i,
+  /^(status|state|health)/i,
+  
+  // CONCATENATED VARIANTS (post-normalization)
+  /^how are you/i,
+  /^what is your/i,
+];
+L5 Invariants
+✅ Pattern matching is pure function (no side effects)
+✅ Classification result includes matched pattern index for audit
+❌ Never actuates based on classification alone
+3. INFORMATIONAL FALLBACK RESPONSE
+Location: server/biollm/organism/cube/semantic-tower-grid.ts
+
+L5 Contract
+interface FallbackDecision {
+  triggered: boolean;
+  reason: 'NO_BASIN_MATCH' | 'LOW_ALIGNMENT' | 'CENTER_DEFAULT';
+  alignmentScore: number;
+  nearestBasinDistance: number;
+  queryPosition: BabelCoordinate;
+  receipt: WORMReceipt;
+}
+Trigger Conditions
+IF queryPosition == (128, 128, 128)  // Center default
+AND classification.regime == 'INFORMATIONAL'
+AND classification.matchedKeywords.length == 0
+THEN → Fallback response (NOT basin_1 text)
+Fallback Response Template
+"I'm navigating toward an answer, but the semantic coordinates 
+for your query ({u}, {v}, {w}) haven't formed a stable basin yet. 
+Could you rephrase or add more context?"
+L5 Invariants
+✅ Decision logged with full coordinates and classification
+✅ WORM receipt generated for fallback trigger
+❌ Never modifies basin state on fallback
+❌ Never fabricates basin content
+4. DEGREES OF FREEDOM OBSERVER
+Location: server/biollm/organism/cube/dof-observer.ts (new file)
+
+L5 Contract
+interface DOFSnapshot {
+  tick: GlobalTick;
+  cubeState: CubeStateHash;
+  
+  corners: {
+    permutationParity: 'EVEN' | 'ODD';
+    orientationSum: number;  // Must be 0 mod 3
+    validOrientations: boolean;
+  };
+  
+  edges: {
+    permutationParity: 'EVEN' | 'ODD';
+    orientationSum: number;  // Must be 0 mod 2
+    validOrientations: boolean;
+  };
+  
+  isPhysicallyValid: boolean;
+  constraintViolations: string[];
+}
+Cube Validity Invariants (from group theory)
+Corner orientation sum ≡ 0 (mod 3)
+Edge orientation sum ≡ 0 (mod 2)
+Corner permutation parity = Edge permutation parity
+Total reachable states: 43,252,003,274,489,856,000
+L5 Invariants
+✅ Observer-only: reads cube state, never modifies
+✅ Emits DOFSnapshot on each tick (or on-demand)
+✅ Violations flagged but never auto-corrected
+✅ Hash-chained to WORM for deterministic replay
+5. LORENZ WING OBSERVER
+Location: server/biollm/organism/temporal/wing-observer.ts (new file)
+
+L5 Contract
+type LorenzWing = 'LEFT' | 'RIGHT';
+interface WingTransition {
+  fromWing: LorenzWing;
+  toWing: LorenzWing;
+  tick: GlobalTick;
+  crossingPoint: { x: number; y: number; z: number };
+  dwellTime: number;  // Ticks spent in previous wing
+  receipt: WORMReceipt;
+}
+interface WingObserverState {
+  currentWing: LorenzWing;
+  transitionHistory: WingTransition[];
+  avgDwellTime: number;
+  transitionCount: number;
+}
+Wing Detection Algorithm
+IF lorenzState.x > 0 THEN wing = 'RIGHT'
+ELSE wing = 'LEFT'
+IF currentWing != previousWing THEN
+  emit WingTransition
+  log to WORM
+L5 Invariants
+✅ Pure observation of Lorenz x-coordinate sign
+✅ No influence on Lorenz dynamics
+✅ Transitions logged with WORM receipts
+✅ Dwell time statistics for telemetry
+6. INTEGRATION & AUDIT
+WORM Chain Extensions
+All new observers emit to existing CSN-1 WORM chain:
+
+QUERY_NORMALIZED event
+PHATIC_CLASSIFIED event
+FALLBACK_TRIGGERED event
+DOF_SNAPSHOT event
+WING_TRANSITION event
+Telemetry Integration
+New metrics exposed via /api/pap/percept:
+
+interface PerceptPacket {
+  // Existing fields...
+  
+  // Gap resolution additions
+  queryNormalization?: QueryNormalizationResult;
+  dofSnapshot?: DOFSnapshot;
+  wingState?: WingObserverState;
+}
+L5 Compliance Checklist
+Component	Observer-Only	Deterministic	WORM-Logged	No Actuation
+Query Normalizer	✅	✅	✅	✅
+Phatic Patterns	✅	✅	✅	✅
+Fallback Handler	✅	✅	✅	✅
+DOF Observer	✅	✅	✅	✅
+Wing Observer	✅	✅	✅	✅
+Task Execution Order

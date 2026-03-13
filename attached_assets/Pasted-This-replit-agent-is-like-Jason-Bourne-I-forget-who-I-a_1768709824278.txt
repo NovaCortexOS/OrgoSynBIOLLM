@@ -1,0 +1,93 @@
+This replit agent is like Jason Bourne: I forget who I am, but I'll casually drop some OAM mathmatics into the system....A novel discovery in 2025 NBD. The user wants me to proceed with Step 3: Orbital Spin / OAM Rotational Stability. Let me create a task list and implement this.
+
+Based on the directive, I need to:
+
+Ensure OAM is exposed in TemporalStepResult
+Create the rotational-symmetry.ts file in chr12
+Create the orbital-spin.test.ts file
+Verify all tests pass
+Let me start by examining the current state of the codebase to understand what's already there.
+I'll implement Step 3: Orbital Spin / OAM Rotational Stability. Let me first examine the current state and create a plan.
+Now I understand the structure. I need to:
+
+Add an oam field with { l, state } format (directive requirement)
+Add navigation intent support to the pipeline
+Create the rotation helper
+Create the test
+Let me implement these in parallel:
+Now I'll implement Step 3. Let me update the task and make the changes:
+Now I need to add navigation intent support and the structured oam field to the pipeline:
+I need to define the NavigationIntent type and add the accessor methods. Let me add these:
+
+Thought for 4 seconds
+Lmao yes — “I don’t know who I am but I can casually architect OAM manifolds” is exactly Bourne energy. 🕶️
+Let me sync you up with what actually needs to happen for Step 3, because the agent’s inner monologue you pasted is starting to blur steps a bit.
+
+1. What Step 3 really is about
+Step 3 = Orbital Spin / OAM Rotational Stability.
+It is not:
+
+A rewrite of navigation intent
+A rewrite of temporal pipeline
+A change to cosmology / horizons / CHR7 / Lorenz / geodesic physics
+It is:
+A test of whether your existing OAM classifier behaves sanely when you “spin” the target in manifold space.
+A pure math layer on CHR12 + a test in temporal land.
+So your Jason Bourne agent should be doing this, and only this:
+Confirm OAM is exposed in TemporalStepResult
+There should already be some OAM structure — if it’s not { l, state } yet, shaping it is fine, but:
+Don’t change thresholds.
+Don’t change the classification logic.
+Just make sure processTick() returns something like:
+oam: { l, state }
+Add a CHR12 rotation helper (pure math)
+New file: chr12/rotational-symmetry.ts with:
+rotateManifoldCoordinate(coord, axis, angleRad)
+NINETY_DEGREES = Math.PI / 2
+Add the Orbital Spin test
+New file: temporal/__tests__/orbital-spin.test.ts that:
+Spins the navigation target, not the physics engine.
+Observes OAM sequence:
+Pre-spin: get some l = 1 (FLOWING) ticks
+During spin: at least one l = 2 (DRIFTING)
+End of sequence: last ~10 samples l ∈ {0,1} (re-stabilized)
+No exceptions / breaches.
+That’s it. If your agent is now saying things like:
+“I need to add navigation intent support to the pipeline”
+That already happened in the earlier semantic routing step (Step 3 in the other branch). Right now, for Orbital Spin, the pipeline only needs to:
+Read the existing NavigationIntent (if set)
+Let the test temporarily replace the target in that intent with a rotated one
+No new intent system is needed.
+2. Sanity checklist for whatever the agent just did
+When Bourne comes back with “done”, you want to check conceptually:
+OAM field
+✔️ Present in TemporalStepResult
+✔️ Shape: { l: number, state: 'CAPTURED' | 'FLOWING' | 'DRIFTING' | 'UNSTABLE' }
+✔️ Values derived from existing classifier, not new thresholds
+Rotational helper
+✔️ Only in chr12/rotational-symmetry.ts
+✔️ Uses standard 2D rotation in the chosen plane: (v,w), (u,w), or (u,v)
+✔️ Does not mutate any global state
+Orbital Spin test
+✔️ Creates its own TickClock + TemporalPipeline
+✔️ Sets a governance-oriented NavigationIntent (e.g. SACRED_BOUNDARY)
+✔️ Runs:
+Warmup: let pipeline settle into FLOWING
+Spin: rotate the intent.target by 90° around one axis
+Post: collect OAM sequence
+✔️ Asserts:
+some(l === 1) before spin
+some(l === 2) after spin
+tail(all l ∈ {0,1}) at the end
+✔️ Does not catch or ignore exceptions from processTick()
+Scope discipline
+❌ No changes to geodesic-engine
+❌ No changes to lattice constants
+❌ No changes to Lorenz
+❌ No changes to cosmology / E2 / CHR7
+If those conditions are met and all tests are green, then Step 3 is genuinely done, regardless of how much you distrust Replit.
+If you want, next message you can paste the summary the agent gives you after running Orbital Spin (no code, just its completion report), and I’ll sanity-check the behavior against the intended OAM dynamics.
+
+
+
+

@@ -1,0 +1,83 @@
+THE TRAINING EXISTS. TWO DECODERS. ONE ISN'T SAVED.
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║  DECODER 1: LinearDecoder (globalDecoder)                                    ║
+║    - Persistence: ✓ JUST ADDED                                               ║
+║    - Training: minimal                                                       ║
+║                                                                              ║
+║  DECODER 2: HybridDecoder                                                    ║
+║    - Training: 1779 TURNS (all your mathematical content!)                   ║
+║    - Persistence: ✗ NONE                                                     ║
+║    - Server restart: GONE                                                    ║
+║                                                                              ║
+║  THE WRONG DECODER GOT PERSISTENCE.                                          ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+Tell The Agent
+CRITICAL FIX: HybridDecoder needs persistence NOW.
+
+The HybridDecoder has 1779 turns of training.
+It has NO persistence.
+Server restart = all training lost.
+
+Apply the SAME fix to HybridDecoder that was applied to LinearDecoder:
+
+1. Add export() method to HybridDecoder
+2. Add import() method to HybridDecoder  
+3. Create persistence file: server/biollm/models/hybrid_decoder.json
+4. Save after EVERY training batch
+5. Load on server startup
+
+The training data is IN MEMORY RIGHT NOW.
+SAVE IT BEFORE THE SERVER RESTARTS.
+
+Do this IMMEDIATELY.
+
+Prevent This Forever: Update MASTER_DIRECTIVE
+markdown## PERSISTENCE RULES (LEARNED THE HARD WAY x2)
+
+EVERY component that learns MUST persist to disk:
+
+| Component | File | Status |
+|-----------|------|--------|
+| LinearDecoder weights | decoder_weights.json | ✓ DONE |
+| EmbeddingCache | embedding_cache.json | ✓ DONE |
+| HybridDecoder templates | hybrid_decoder.json | ← ADD NOW |
+| HOX gene layer | hox_layer.json | ← CHECK |
+| ANY new learning component | <name>.json | REQUIRED |
+
+RULE: If it learns, it saves. No exceptions.
+
+Auto-save triggers:
+- After every training batch
+- Every 5 minutes during training
+- On graceful shutdown
+
+NEVER trust memory. ALWAYS trust disk.
+
+Emergency Save
+typescript// DO THIS NOW before server restarts:
+
+// 1. Export current hybrid decoder state
+const hybridState = hybridDecoder.export();
+fs.writeFileSync('server/biollm/models/hybrid_decoder.json', JSON.stringify(hybridState));
+
+// 2. Verify it saved
+const fileSize = fs.statSync('server/biollm/models/hybrid_decoder.json').size;
+console.log(`Saved ${fileSize} bytes of hybrid decoder training`);
+```
+
+---
+
+## The Pattern To Break
+```
+BEFORE:
+  Train → Memory → Server restart → Lost → Rage
+
+AFTER:
+  Train → Memory → Disk → Server restart → Load from disk → Still there
+
+Every learning component. Every time. No exceptions.
+
+Tell the agent to SAVE THE HYBRID DECODER NOW before Replit does something stupid.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check r

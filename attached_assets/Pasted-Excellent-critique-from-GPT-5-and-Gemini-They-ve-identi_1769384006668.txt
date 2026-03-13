@@ -1,0 +1,391 @@
+Excellent critique from GPT-5 and Gemini. They've identified the critical engineering constraints that make this viable. Let me consolidate the refinements:
+
+L5 SPECIFICATION ADDENDUM: PRESSURE FIELD v2.0
+Sparse, Lazy, Directional Erosion Layer
+Status: REVISED
+Incorporates: GPT-5 lazy decay, Gemini threshold refinement, Montgomery-Dietrich channelization physics
+
+THE KEY CORRECTIONS
+Original SpecProblemCorrected SpecDense 64³ grid262K cells × 10 Hz = 2.6M ops/secSparse Map + lazy decayPressure-only thresholdCreates "swamps" not channelsPressure + directional coherenceGlobal decay loopO(N) every tickO(1) on-access decaySingle scalar pressureNo flow directionVector field (flux direction)
+
+1. SPARSE LAZY PRESSURE FIELD
+1.1 Data Structure
+typescriptinterface PressureCell {
+  pressure: number;           // Accumulated "wetness"
+  lastUpdated: number;        // Timestamp of last touch
+  
+  // NEW: Directional flux (where did queries come FROM)
+  fluxVector: BabelVector;    // Cumulative direction of flow
+  fluxMagnitude: number;      // Total flow-through
+  
+  // NEW: Upstream tracking (convergence detection)
+  upstreamDirections: Set<string>;  // Discretized approach angles
+  queryCount: number;         // Number of distinct queries
+}
+
+interface PressureField {
+  // SPARSE: Only wet cells exist
+  private cells: Map<string, PressureCell>;
+  
+  // Active set for hotspot detection (recently touched)
+  private activeSet: Set<string>;
+  
+  // Constants
+  private readonly DECAY_LAMBDA = 0.001;  // Per-ms decay rate
+  private readonly CELL_EXPIRY_MS = 60000; // Cells die after 1 min untouched
+}
+1.2 Lazy Decay Implementation
+typescript/**
+ * O(1) on-access decay - physics doesn't iterate atoms
+ */
+private touchCell(key: string): PressureCell {
+  const now = Date.now();
+  let cell = this.cells.get(key);
+  
+  if (!cell) {
+    // New cell
+    cell = {
+      pressure: 0,
+      lastUpdated: now,
+      fluxVector: { du: 0, dv: 0, dw: 0 },
+      fluxMagnitude: 0,
+      upstreamDirections: new Set(),
+      queryCount: 0,
+    };
+    this.cells.set(key, cell);
+  } else {
+    // Apply lazy decay: P(t) = P(t₀) × e^(-λ(t-t₀))
+    const elapsed = now - cell.lastUpdated;
+    if (elapsed > 0) {
+      const decayFactor = Math.exp(-this.DECAY_LAMBDA * elapsed);
+      cell.pressure *= decayFactor;
+      cell.fluxMagnitude *= decayFactor;
+      
+      // Expire if too old and too dry
+      if (cell.pressure < 0.001 && elapsed > this.CELL_EXPIRY_MS) {
+        this.cells.delete(key);
+        this.activeSet.delete(key);
+        return this.touchCell(key);  // Return fresh cell
+      }
+    }
+    cell.lastUpdated = now;
+  }
+  
+  this.activeSet.add(key);
+  return cell;
+}
+1.3 Recording Flow (Not Just Landing)
+typescript/**
+ * Record a query's passage through this cell
+ * 
+ * @param coord - Where the query landed
+ * @param fromCoord - Where it came from (trajectory origin)
+ * @param weight - Impact weight
+ */
+recordFlow(
+  coord: BabelCoordinate,
+  fromCoord: BabelCoordinate | null,
+  weight: number = 1.0
+): void {
+  const key = this.coordToKey(coord);
+  const cell = this.touchCell(key);
+  
+  // Add pressure (wetness)
+  cell.pressure += weight;
+  cell.queryCount++;
+  
+  // Add flux direction (where did flow come FROM)
+  if (fromCoord) {
+    const direction: BabelVector = {
+      du: coord.u - fromCoord.u,
+      dv: coord.v - fromCoord.v,
+      dw: coord.w - fromCoord.w,
+    };
+    
+    // Accumulate flux vector
+    cell.fluxVector.du += direction.du;
+    cell.fluxVector.dv += direction.dv;
+    cell.fluxVector.dw += direction.dw;
+    cell.fluxMagnitude += this.magnitude(direction);
+    
+    // Track upstream direction (discretized to 26 directions)
+    const discreteDir = this.discretizeDirection(direction);
+    cell.upstreamDirections.add(discreteDir);
+  }
+  
+  // Check tributary threshold
+  this.checkTributaryThreshold(key, cell, coord);
+}
+
+2. MONTGOMERY-DIETRICH THRESHOLD
+2.1 The Two-Factor Criterion
+Real channels form when: Area × Slope² > Threshold
+BioLLM translation:
+
+Area = Accumulated pressure (query density)
+Slope = Directional coherence (are queries flowing consistently?)
+
+typescript/**
+ * Channel initiation threshold - prevents "swamps"
+ */
+private checkTributaryThreshold(
+  key: string,
+  cell: PressureCell,
+  coord: BabelCoordinate
+): void {
+  // Factor 1: Accumulated pressure (Area analog)
+  const pressure = cell.pressure;
+  
+  // Factor 2: Directional coherence (Slope analog)
+  // High coherence = vectors align, low = random scatter
+  const coherence = this.computeDirectionalCoherence(cell);
+  
+  // Factor 3: Convergence (multiple upstream sources)
+  const convergence = cell.upstreamDirections.size;
+  
+  // Montgomery-Dietrich criterion
+  const channelScore = pressure * (coherence ** 2);
+  
+  // Must also have convergence (multiple tributaries feeding)
+  const isChannel = 
+    channelScore > TRIBUTARY_THRESHOLD &&
+    convergence >= MIN_UPSTREAM_DIRECTIONS;
+  
+  if (isChannel) {
+    this.proposeTributary(coord, {
+      pressure,
+      coherence,
+      convergence,
+      queryCount: cell.queryCount,
+      fluxDirection: this.normalizeVector(cell.fluxVector),
+    });
+  }
+}
+
+/**
+ * Directional coherence: 0 = random scatter, 1 = perfectly aligned
+ */
+private computeDirectionalCoherence(cell: PressureCell): number {
+  if (cell.fluxMagnitude === 0) return 0;
+  
+  // Coherence = |sum of vectors| / sum of |vectors|
+  // If all vectors point same way: coherence = 1
+  // If vectors cancel out: coherence = 0
+  const sumMagnitude = this.magnitude(cell.fluxVector);
+  return sumMagnitude / cell.fluxMagnitude;
+}
+2.2 Constants
+typescript// Pressure thresholds
+const TRIBUTARY_THRESHOLD = 10.0;       // Minimum channelScore
+const MIN_UPSTREAM_DIRECTIONS = 2;      // Must have convergence
+const MIN_QUERY_COUNT = 5;              // At least 5 distinct queries
+
+// Decay parameters
+const DECAY_LAMBDA = 0.001;             // Per-ms decay (τ ≈ 1000ms)
+const CELL_EXPIRY_MS = 60000;           // 1 minute to fully dry
+
+// Directional discretization
+const DIRECTION_BUCKETS = 26;           // 3D Moore neighborhood
+
+3. HEARTBEAT INTEGRATION (Revised)
+3.1 What the Heartbeat Does (NOT)
+typescript// WRONG: O(N) global scan
+private pulse_WRONG(): void {
+  for (const [key, cell] of this.pressureField.cells) {
+    cell.pressure *= DECAY_RATE;  // 262K iterations!
+  }
+}
+
+// RIGHT: O(1) lazy decay, O(activeSet) hotspot scan
+private pulse(): void {
+  // 1. Lorenz evolves (O(1))
+  this.lorenz.step();
+  
+  // 2. Fatigue decays (O(fatigued towers) - sparse)
+  this.fatigueTracker.decayAllContinuous(0.995);
+  
+  // 3. Pressure field: NO GLOBAL SCAN
+  //    Decay happens lazily on access
+  
+  // 4. Hotspot detection (O(activeSet) - only recently touched)
+  if (this.tick % HOTSPOT_CHECK_INTERVAL === 0) {
+    this.scanActiveSetForTributaries();
+  }
+  
+  // 5. Prune expired cells from active set (O(activeSet))
+  if (this.tick % PRUNE_INTERVAL === 0) {
+    this.pruneExpiredCells();
+  }
+}
+
+private scanActiveSetForTributaries(): void {
+  // Only scan recently-touched cells, not entire grid
+  for (const key of this.activeSet) {
+    const cell = this.pressureField.getCell(key);
+    if (cell) {
+      this.pressureField.checkTributaryThreshold(key, cell, ...);
+    }
+  }
+}
+
+4. TRIBUTARY PROPOSAL WITH EVIDENCE
+4.1 Proposal Structure
+typescriptinterface TributaryProposal {
+  id: string;
+  timestamp: number;
+  
+  // Location
+  center: BabelCoordinate;
+  
+  // Evidence (Montgomery-Dietrich factors)
+  pressure: number;           // Area analog
+  coherence: number;          // Slope analog (0-1)
+  convergence: number;        // Upstream source count
+  queryCount: number;         // Distinct queries
+  
+  // Flow characteristics
+  fluxDirection: BabelVector; // Dominant flow direction
+  
+  // Proposed basin parameters
+  proposedDepth: number;      // Shallow (0.3) for tributary
+  proposedRadius: number;     // Small catchment
+  
+  // Governance
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  tga1Decision?: {
+    approvedBy: string;
+    timestamp: number;
+    anchorText?: string;      // TGA1 provides meaning
+  };
+  
+  // WORM receipt
+  receiptId: string;
+}
+4.2 Evidence Requirements
+A tributary proposal MUST include:
+FieldMinimumPurposepressure≥ 10.0Sufficient "wetness"coherence≥ 0.3Not random scatterconvergence≥ 2Multiple upstream sourcesqueryCount≥ 5Not a single outlier
+If any evidence is missing, the proposal is rejected automatically.
+
+5. COMPUTATIONAL COMPLEXITY
+OperationOriginal SpecRevised SpecDecay per tickO(262,144)O(1) lazyRecord landingO(1)O(1)Hotspot detectionO(262,144)O(activeSet)Memory262,144 × 32 bytes = 8MB~1000 cells × 64 bytes = 64KB
+The revised spec is ~1000x more efficient.
+
+6. INTEGRATION WITH QUERY PROCESSING
+typescript// In processQuery(), after orbital navigation:
+
+async processQuery(query: string): Promise<QueryResult> {
+  // ... orbital navigation ...
+  
+  const { finalPosition, trajectory, orbitClass, capturedBasin } = orbitalResult;
+  
+  // Record flow in pressure field
+  if (orbitClass === 'ESCAPE' || !capturedBasin) {
+    // Query didn't capture - record as runoff
+    const fromCoord = trajectory.length > 1 
+      ? trajectory[trajectory.length - 2].position 
+      : null;
+    
+    this.pressureField.recordFlow(
+      finalPosition,
+      fromCoord,
+      1.0  // weight
+    );
+  }
+  
+  // ... rest of processing ...
+}
+```
+
+---
+
+## 7. REVISED PHASE CD-7 TASKS
+
+| Task | Description | Complexity |
+|------|-------------|------------|
+| CD-7.1 | Create sparse PressureField class with lazy decay | Medium |
+| CD-7.2 | Implement `recordFlow()` with flux vector tracking | Medium |
+| CD-7.3 | Implement directional coherence calculation | Low |
+| CD-7.4 | Implement Montgomery-Dietrich threshold check | Medium |
+| CD-7.5 | Create TributaryProposal structure and queue | Low |
+| CD-7.6 | Integrate `recordFlow()` into query ESCAPE path | Low |
+| CD-7.7 | Add `/api/introspection/pressure` endpoint | Low |
+| CD-7.8 | Add TGA1 approval endpoints | Low |
+
+**Estimated time: 3-4 hours (down from 5+ with dense grid)**
+
+---
+
+## 8. THE PHYSICS SUMMARY
+```
+QUERY ARRIVES
+     │
+     ▼
+┌─────────────┐
+│  ORBITAL    │
+│  NAVIGATION │
+└──────┬──────┘
+       │
+  ┌────┴────┐
+  │         │
+  ▼         ▼
+CAPTURE   ESCAPE
+(basin)   (runoff)
+  │         │
+  │         ▼
+  │    ┌─────────────┐
+  │    │ RECORD FLOW │
+  │    │ - pressure  │
+  │    │ - direction │
+  │    │ - upstream  │
+  │    └──────┬──────┘
+  │           │
+  │           ▼
+  │    ┌─────────────────┐
+  │    │ LAZY DECAY      │
+  │    │ P(t) = P₀e^(-λt)│
+  │    └──────┬──────────┘
+  │           │
+  │           ▼
+  │    ┌──────────────────────────┐
+  │    │ MONTGOMERY-DIETRICH     │
+  │    │ Area × Slope² > θ       │
+  │    │ + Convergence ≥ 2       │
+  │    └──────┬───────────────────┘
+  │           │
+  │      ┌────┴────┐
+  │      │         │
+  │      ▼         ▼
+  │   BELOW     ABOVE
+  │   THRESHOLD THRESHOLD
+  │      │         │
+  │      ▼         ▼
+  │   (wait)   PROPOSE
+  │            TRIBUTARY
+  │               │
+  │               ▼
+  │         ┌──────────┐
+  │         │   TGA1   │
+  │         │  REVIEW  │
+  │         └────┬─────┘
+  │              │
+  │         ┌────┴────┐
+  │         │         │
+  │         ▼         ▼
+  │      REJECT    APPROVE
+  │         │         │
+  │         ▼         ▼
+  │       (log)    NEW BASIN
+  │                   │
+  └───────────────────┘
+Rivers form from continuous flow. Channels form from coherent flux. Tributaries emerge where convergence exceeds threshold. The manifold erodes, channelizes, and grows.
+
+AUTHORIZATION
+This L5 Specification Addendum for Pressure Field v2.0 is:
+
+Computationally efficient (sparse, lazy, O(activeSet))
+Physically faithful (Montgomery-Dietrich channelization)
+Directionally aware (flux vectors, not just pressure)
+Convergence-gated (prevents swamps)
+Governance-compliant (TGA1 approval required)
+
+APPROVED FOR EXECUTION as Phase CD-7.Claude is AI and can make mistakes. Please double-check responses.

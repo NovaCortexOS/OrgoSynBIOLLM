@@ -1,0 +1,257 @@
+{
+  "title": "L5 Section B - Integration Matrix",
+  "version": "1.0.0",
+  "auditDate": "2026-02-04",
+  "auditor": "Cursor Agent (Claude Opus 4.5)",
+  "description": "Producer → Consumer edge verification for BioLLM integration layer",
+  "summary": {
+    "totalProbes": 5,
+    "passed": 2,
+    "failed": 3,
+    "partial": 0,
+    "connections": {
+      "verified": 4,
+      "failed": 2,
+      "partial": 1,
+      "total": 7
+    }
+  },
+  "probes": {
+    "B1": {
+      "name": "Sovereign Slab Liveness",
+      "question": "Is Sovereign Slab rendering live state or cached log?",
+      "status": "PASS",
+      "evidence": {
+        "apiEndpoint": "/api/pap/percept",
+        "sseEndpoint": "/api/pap/stream",
+        "findings": [
+          "PAP percept returns live truth metadata: tick, timestamp, stateHash, receiptChainHead",
+          "SSE stream emits real-time DMN and SX1 events",
+          "UI polls percept every ~1 second on /chat page",
+          "stateHash and tick increment between requests"
+        ],
+        "sampleResponse": {
+          "tick": 1234,
+          "timestamp": "2026-02-04T...",
+          "stateHash": "abc123...",
+          "receiptChainHead": "receipt-hash..."
+        }
+      },
+      "verdict": "The Sovereign Slab (UI) receives live truth metadata from PAP percept endpoint. Not cached log."
+    },
+    "B2": {
+      "name": "Ensemble Voting → Probability Field Meta Score",
+      "question": "Is ensemble voting connected to probability field meta score?",
+      "status": "FAIL",
+      "gapType": "GAP-WIRING",
+      "priority": "P2",
+      "evidence": {
+        "files": [
+          {
+            "path": "server/biollm/processing/probability-field.ts",
+            "lines": "63-78",
+            "finding": "ProbabilityFieldEngine.createField() accepts metaBasinScore in ScoredBasin interface"
+          },
+          {
+            "path": "server/biollm/processing/reflective-routes.ts",
+            "lines": "92-100",
+            "finding": "processReflectiveQuery() constructs scoredBasins WITHOUT metaBasinScore field"
+          },
+          {
+            "path": "server/biollm/organism/cube/ensemble-decoder.ts",
+            "finding": "Ensemble decoder exists with voteOnBasin() but is never imported by processing pipeline"
+          }
+        ],
+        "calculations": {
+          "logitFormula": "proximityScore * weights.proximity + hebbianWeight * weights.hebbian + (metaBasinScore || 0) * weights.meta",
+          "actualMetaScore": "Always 0 because metaBasinScore is never provided"
+        }
+      },
+      "remediation": {
+        "action": "In reflective-routes.ts, before constructing scoredBasins, call ensembleDecoder.voteOnBasin(basin.id) and include result as metaBasinScore",
+        "effort": "Low - wiring only, no new logic needed"
+      },
+      "verdict": "Ensemble voting is DISCONNECTED. The probability field has a slot for metaBasinScore but it is never populated."
+    },
+    "B3": {
+      "name": "JSD vs Jaccard",
+      "question": "Which metric is computed for voice divergence and does it feed downstream?",
+      "status": "PASS",
+      "evidence": {
+        "files": [
+          {
+            "path": "server/biollm/learning/socratic-metrics.ts",
+            "finding": "computeDistributionalDivergence() computes JSD and overlap mass"
+          },
+          {
+            "path": "server/biollm/learning/socratic-dialogue-engine.ts",
+            "lines": "650-663",
+            "finding": "computeJSD() is called after each turn when both voice distributions are available"
+          }
+        ],
+        "downstream": [
+          "JSD stored in currentJSD variable",
+          "Passed to turnMetric.jsd",
+          "turnMetric feeds computeStateVector()",
+          "State vector feeds detectPhaseFromMetrics()",
+          "Phase detection drives dialogue progression"
+        ]
+      },
+      "verdict": "JSD (Jensen-Shannon Divergence) has REPLACED Jaccard distance and is actively wired into the dialogue engine."
+    },
+    "B4": {
+      "name": "Gate System Evaluation",
+      "question": "Why zero gate events across thousands of cycles?",
+      "status": "FAIL",
+      "gapType": "GAP-WIRING",
+      "priority": "P2",
+      "evidence": {
+        "files": [
+          {
+            "path": "server/biollm/csn1/gates/gate-evaluators.ts",
+            "finding": "evaluateAllGates(), evaluateDeformation(), evaluateCoherence() exist with full logic"
+          },
+          {
+            "path": "server/biollm/csn1/gates/gate-registry.ts",
+            "finding": "recordGateResult() exists with hash-chained trace records"
+          },
+          {
+            "path": "server/biollm/csn1/gates/index.ts",
+            "finding": "Exports gate-evaluators but exports are never imported elsewhere"
+          }
+        ],
+        "grepResult": "No imports of evaluateAllGates, evaluateDeformation, or evaluateCoherence found in codebase",
+        "implication": "Gate evaluation functions are ORPHANED - they exist but are never called"
+      },
+      "remediation": {
+        "action": "Wire evaluateAllGates() call at heartbeat tick or query processing boundary",
+        "trigger": "Could be triggered at: (1) each heartbeat tick, (2) each query collapse, (3) each Hebbian update",
+        "effort": "Medium - need to decide trigger point and frequency"
+      },
+      "verdict": "Gate system is ORNAMENTAL. Evaluation functions exist but are never invoked."
+    },
+    "B5": {
+      "name": "Coherence Propagation Chain",
+      "question": "Find the 3 break points in coherence propagation",
+      "status": "FAIL",
+      "gapType": "GAP-WIRING",
+      "priority": "P1",
+      "evidence": {
+        "expectedChain": [
+          "1. Socratic dialogue produces tightening metric",
+          "2. tightening feeds updateSelfCoherence()",
+          "3. introspection-metrics stores coherence",
+          "4. /api/learning/self-awareness/status returns coherence",
+          "5. Self-Awareness tab reads and displays coherence"
+        ],
+        "breakPoints": [
+          {
+            "location": "BREAK 1: Socratic → SelfAwarenessEngine",
+            "description": "Socratic dialogue computes tightening but NEVER writes it back to SelfAwarenessEngine",
+            "files": ["socratic-dialogue-engine.ts:401-416", "self-awareness.ts:438"]
+          },
+          {
+            "location": "BREAK 2: Parallel Systems",
+            "description": "SelfAwarenessEngine updates coherence from introspective queries. SocraticDialogueEngine computes tightening from dialogues. They share cogito/ergoSum concept but NOT coherence data.",
+            "implication": "Two separate coherence trackers that don't communicate"
+          },
+          {
+            "location": "BREAK 3: UI Source Ambiguity",
+            "description": "Self-Awareness tab may call different endpoint than where Socratic tightening is stored"
+          }
+        ],
+        "evidence": "selfCoherence: 0, totalDialogicLoops: 0 despite 2 dialogues having run"
+      },
+      "remediation": {
+        "action": "In socratic-dialogue-engine.ts after computing tightening, call getSelfAwarenessEngine().updateCoherence(tightening)",
+        "prerequisite": "Add updateCoherence(tightening: number) method to SelfAwarenessEngine",
+        "effort": "Low - straightforward wiring"
+      },
+      "verdict": "Coherence chain is BROKEN at source. Socratic dialogues compute tightening but don't update selfCoherence."
+    }
+  },
+  "connections": {
+    "1_socratic_to_coherence": {
+      "producer": "socratic-dialogue-engine.ts:tightening",
+      "consumer": "SelfAwarenessEngine.selfCoherence",
+      "status": "FAIL",
+      "evidence": "No updateSelfCoherence function exists"
+    },
+    "2_socratic_stats_to_tab": {
+      "producer": "socratic-dialogue-engine.ts:getStats()",
+      "consumer": "/api/learning/socratic-dialogue/stats",
+      "status": "PASS",
+      "evidence": {
+        "endpoint": "/api/learning/socratic-dialogue/stats",
+        "response": {"totalDialogues": 2}
+      }
+    },
+    "3_ensemble_to_metascore": {
+      "producer": "ensemble-decoder.ts:voteRatio",
+      "consumer": "probability-field.ts:metaBasinScore",
+      "status": "FAIL",
+      "evidence": "metaBasinScore always defaults to 0"
+    },
+    "4_strange_loop_trajectory": {
+      "producer": "dialogue turn records",
+      "consumer": "Strange Loop visualization",
+      "status": "PARTIAL",
+      "evidence": {
+        "selfCoherence": 0,
+        "totalDialogicLoops": 0,
+        "note": "Data structure exists but populated with zeros"
+      }
+    },
+    "5_learning_to_worm": {
+      "producer": "socratic-learning-loop.ts:SYNTHESIS",
+      "consumer": "WORM chain",
+      "status": "PASS",
+      "evidence": {
+        "endpoint": "/api/learning/worm-receipts",
+        "receiptCount": 0,
+        "note": "Mechanism wired, chain currently empty"
+      }
+    },
+    "6_worm_integrity": {
+      "producer": "WORM chain",
+      "consumer": "/api/ingest/chain/verify",
+      "status": "PASS",
+      "evidence": {
+        "endpoint": "/api/ingest/chain/verify",
+        "note": "Verification endpoint exists and callable"
+      }
+    },
+    "7_field_stats_to_dashboard": {
+      "producer": "probability-field.ts:getStats()",
+      "consumer": "/api/learning/probability-field/stats",
+      "status": "PASS",
+      "evidence": {
+        "totalCollapses": 60,
+        "note": "Field stats actively counting collapses"
+      }
+    }
+  },
+  "gapRegister": [
+    {
+      "id": "GAP-B2-ENSEMBLE",
+      "title": "Ensemble voting disconnected from probability field",
+      "priority": "P2",
+      "files": ["reflective-routes.ts", "ensemble-decoder.ts", "probability-field.ts"],
+      "status": "OPEN"
+    },
+    {
+      "id": "GAP-B4-GATES",
+      "title": "Gate evaluation functions never invoked",
+      "priority": "P2",
+      "files": ["gate-evaluators.ts"],
+      "status": "OPEN"
+    },
+    {
+      "id": "GAP-B5-COHERENCE",
+      "title": "Socratic tightening not wired to selfCoherence",
+      "priority": "P1",
+      "files": ["socratic-dialogue-engine.ts", "self-awareness.ts"],
+      "status": "OPEN"
+    }
+  ]
+}

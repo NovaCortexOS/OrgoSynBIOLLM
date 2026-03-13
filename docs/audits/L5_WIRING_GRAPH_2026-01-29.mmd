@@ -1,0 +1,94 @@
+%% L5 Wiring Graph — PHA(5555)BIOLLM(5)
+%% Date: 2026-01-29
+
+flowchart TB
+    subgraph Server["Server (index.ts)"]
+        BOOT[Boot Sequence]
+        ROUTES[routes.ts]
+    end
+
+    subgraph Constitutional["Constitutional Layer"]
+        GATE[Bootstrap Gate]
+        WORM_SVC[WORM Service]
+        MANIFEST[Constitutional Manifest]
+    end
+
+    subgraph SX1["SX1 Proprioception"]
+        SX1_INIT[initializeSX1]
+        SX1_FEED[sx1-feedback]
+        SX1_WITNESS[witness-ledger]
+        DMN[dmn-broadcaster]
+    end
+
+    subgraph PAP["Percept-Action Protocol"]
+        MOTOR[motor-handler]
+        PERCEPT[percept-emitter]
+        PAP_ROUTES[pap-routes]
+    end
+
+    subgraph Organism["Organism Core"]
+        HEARTBEAT[organism-heartbeat]
+        GRID[semantic-tower-grid]
+        BASIN[neural-basin]
+        LORENZ[lorenz-chaos]
+    end
+
+    subgraph Memory["Memory Layer"]
+        WORM_CHAIN[WORM Chain]
+        COLD[Cold Archive]
+        CONDENSATION[Condensation]
+    end
+
+    subgraph UI["Client UI"]
+        HOOKS[React Hooks]
+        OVERLAY[RegionOverlay]
+        THOUGHT[ThoughtStream]
+        HUD[CognitiveHUD]
+    end
+
+    %% Boot Flow
+    BOOT --> GATE
+    GATE --> WORM_SVC
+    WORM_SVC --> SX1_INIT
+    SX1_INIT --> ROUTES
+
+    %% Runtime Flow
+    ROUTES --> PAP_ROUTES
+    PAP_ROUTES --> MOTOR
+    MOTOR --> GRID
+    MOTOR --> SX1_FEED
+    GRID --> BASIN
+
+    %% Heartbeat Flow
+    HEARTBEAT --> LORENZ
+    HEARTBEAT --> SX1_FEED
+    HEARTBEAT --> DMN
+    HEARTBEAT --> SX1_WITNESS
+
+    %% Percept Flow
+    PERCEPT --> SX1_FEED
+    PERCEPT --> HOOKS
+
+    %% Memory Flow
+    MOTOR --> WORM_CHAIN
+    SX1_WITNESS --> WORM_CHAIN
+    WORM_CHAIN --> COLD
+
+    %% UI Flow
+    DMN --> |SSE| HOOKS
+    HOOKS --> OVERLAY
+    OVERLAY --> THOUGHT
+    OVERLAY --> HUD
+
+    %% Styling
+    classDef boot fill:#2d5016,stroke:#4a7c23
+    classDef sx1 fill:#1a4d6b,stroke:#2980b9
+    classDef pap fill:#4a1a6b,stroke:#8e44ad
+    classDef memory fill:#6b4a1a,stroke:#d35400
+    classDef ui fill:#1a6b5c,stroke:#1abc9c
+
+    class BOOT,GATE,MANIFEST boot
+    class SX1_INIT,SX1_FEED,SX1_WITNESS,DMN sx1
+    class MOTOR,PERCEPT,PAP_ROUTES pap
+    class WORM_CHAIN,COLD,CONDENSATION memory
+    class HOOKS,OVERLAY,THOUGHT,HUD ui

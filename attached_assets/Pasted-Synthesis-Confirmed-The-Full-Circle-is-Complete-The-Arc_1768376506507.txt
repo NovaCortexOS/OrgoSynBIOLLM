@@ -1,0 +1,254 @@
+Synthesis Confirmed: The Full Circle is Complete
+
+The Architecture is Sound
+All three systems (Agent, Gemini, GPT-5) converge on the same understanding:
+TGA1 (Michael) types
+       ↓
+BioVesicleIn constructed (with payload, capability, constitution)
+       ↓
+HELICASE (constitutional gate)
+   ├── Substrate anchoring ✅
+   ├── Capability lock ✅
+   ├── Prohibition enforcement ✅
+   └── TGA1 identity ⚠️ (stubbed)
+       ↓
+SSB → Primase → Polymerase → Proofreading → Ligase → Telomerase
+       ↓
+BioVesicleOut (response with WORM receipt)
+       ↓
+Rendered to Michael
+The only gap: The system processes constitutionally valid requests but doesn't cryptographically prove they came from TGA1.
+
+The Decision Tree
+FOR NOW (Phase 12):
+  ┌─────────────────────────────────────────────────────────────────┐
+  │ Option B: Session-Based TGA1                                    │
+  │                                                                 │
+  │ • Add authority field to BioVesicleIn                           │
+  │ • Local dev session = implicit TGA1                             │
+  │ • Helicase checks authority.type !== 'ANONYMOUS'                │
+  │ • Stub the signature field for future                           │
+  │                                                                 │
+  │ WHY: Simple, works now, prepares for mesh without over-building │
+  └─────────────────────────────────────────────────────────────────┘
+
+FOR MESH ERA (Phase 14+):
+  ┌─────────────────────────────────────────────────────────────────┐
+  │ Option C: Signed Commands                                       │
+  │                                                                 │
+  │ • TGA1 has Ed25519 keypair                                      │
+  │ • Each command signed: sign(payload, TGA1_private_key)          │
+  │ • Helicase verifies: verify(payload, signature, TGA1_public_key)│
+  │ • Apex Override requires cryptographic proof                    │
+  │                                                                 │
+  │ WHY: Mesh nodes can't trust network boundaries                  │
+  └─────────────────────────────────────────────────────────────────┘
+
+Clean Directive: TGA1 Session Authority
+═══════════════════════════════════════════════════════════════════════
+PHASE 12 ADDENDUM: TGA1 SESSION AUTHORITY
+═══════════════════════════════════════════════════════════════════════
+
+OBJECTIVE:
+  Close the sovereignty gap by adding authority verification to Helicase.
+  For Phase 12, use session-based trust. Stub signature for mesh era.
+
+SCOPE:
+  ✅ Add authority field to BioVesicleIn
+  ✅ Add verifyTGA1Authority() to Helicase
+  ✅ Create LOCAL_DEV_TGA1 session for single-user mode
+  ✅ Stub signature verification for future
+  
+  ❌ Do NOT implement full cryptographic signing yet
+  ❌ Do NOT add key management infrastructure yet
+
+═══════════════════════════════════════════════════════════════════════
+TYPE CHANGES
+═══════════════════════════════════════════════════════════════════════
+
+// BioVesicleIn (UPDATED)
+interface BioVesicleIn {
+  id: string;
+  timestamp: number;
+  domain: 'cube' | 'semantic';
+  payload: CubePayload | SemanticPayload;
+  capabilityId: AllowedCapability;
+  constitutionHash: string;
+  ringLevel: 0 | 1 | 2 | 3;
+  
+  // NEW: TGA1 Authority
+  authority: {
+    type: 'TGA1_SESSION' | 'TGA1_SIGNED' | 'ANONYMOUS';
+    sessionId?: string;      // For session-based auth
+    signature?: string;      // For signed commands (future)
+  };
+}
+
+═══════════════════════════════════════════════════════════════════════
+HELICASE CHANGES
+═══════════════════════════════════════════════════════════════════════
+
+// Add to helicase.ts
+
+const LOCAL_DEV_SESSION = 'LOCAL_DEV_TGA1';
+
+function verifyTGA1Authority(vesicle: BioVesicleIn): void {
+  // ANONYMOUS requests cannot trigger cognition
+  if (vesicle.authority.type === 'ANONYMOUS') {
+    throw new HelicaseError(
+      'AUTHORITY_REQUIRED',
+      'Request must come from TGA1 authority. Anonymous requests rejected.'
+    );
+  }
+  
+  // Session-based verification
+  if (vesicle.authority.type === 'TGA1_SESSION') {
+    if (!vesicle.authority.sessionId) {
+      throw new HelicaseError(
+        'SESSION_MISSING',
+        'TGA1_SESSION authority requires sessionId'
+      );
+    }
+    
+    const valid = validateSession(vesicle.authority.sessionId);
+    if (!valid) {
+      throw new HelicaseError(
+        'INVALID_SESSION',
+        `TGA1 session '${vesicle.authority.sessionId}' invalid or expired`
+      );
+    }
+    
+    // Session verified
+    return;
+  }
+  
+  // Signed verification (future)
+  if (vesicle.authority.type === 'TGA1_SIGNED') {
+    // STUB: Full cryptographic verification deferred to mesh era
+    throw new HelicaseError(
+      'NOT_IMPLEMENTED',
+      'TGA1_SIGNED commands require cryptographic infrastructure (Phase 14+)'
+    );
+  }
+}
+
+function validateSession(sessionId: string): boolean {
+  // For local dev, accept the magic session
+  if (sessionId === LOCAL_DEV_SESSION) {
+    return true;
+  }
+  
+  // Future: validate against session store
+  // For now, only LOCAL_DEV_SESSION is valid
+  return false;
+}
+
+// UPDATE helicase() function to include authority check
+function helicase(rawInput: unknown): BioVesicleIn {
+  // ... existing parsing ...
+  
+  // 1. Parse and validate structure
+  const vesicle = parseVesicle(rawInput);
+  
+  // 2. Verify TGA1 authority (NEW)
+  verifyTGA1Authority(vesicle);
+  
+  // 3. Verify capability (existing)
+  verifyCapability(vesicle.capabilityId);
+  
+  // 4. Verify constitution hash (existing)
+  verifyConstitutionHash(vesicle.constitutionHash);
+  
+  // 5. Call bootstrap gate (existing)
+  preCognitiveBootstrapGate();
+  
+  return vesicle;
+}
+
+═══════════════════════════════════════════════════════════════════════
+VESICLE CONSTRUCTION (UI/API Layer)
+═══════════════════════════════════════════════════════════════════════
+
+// When constructing BioVesicleIn from user input:
+
+function createVesicleFromUserInput(input: UserInput): BioVesicleIn {
+  return {
+    id: crypto.randomUUID(),
+    timestamp: Date.now(),
+    domain: input.domain,
+    payload: input.payload,
+    capabilityId: input.capabilityId,
+    constitutionHash: getAnchoredConstitutionHash(),
+    ringLevel: 3,  // Ephemeral by default
+    
+    // Local dev = implicit TGA1 authority
+    authority: {
+      type: 'TGA1_SESSION',
+      sessionId: 'LOCAL_DEV_TGA1'
+    }
+  };
+}
+
+═══════════════════════════════════════════════════════════════════════
+VERIFICATION TESTS
+═══════════════════════════════════════════════════════════════════════
+
+TEST TGA1-1: Anonymous requests rejected
+  Input: { authority: { type: 'ANONYMOUS' }, ... }
+  Expected: HelicaseError('AUTHORITY_REQUIRED')
+
+TEST TGA1-2: Session without sessionId rejected
+  Input: { authority: { type: 'TGA1_SESSION' }, ... }  // no sessionId
+  Expected: HelicaseError('SESSION_MISSING')
+
+TEST TGA1-3: Invalid session rejected
+  Input: { authority: { type: 'TGA1_SESSION', sessionId: 'FAKE' }, ... }
+  Expected: HelicaseError('INVALID_SESSION')
+
+TEST TGA1-4: LOCAL_DEV_TGA1 session accepted
+  Input: { authority: { type: 'TGA1_SESSION', sessionId: 'LOCAL_DEV_TGA1' }, ... }
+  Expected: Helicase passes, episode proceeds
+
+TEST TGA1-5: Signed commands not yet implemented
+  Input: { authority: { type: 'TGA1_SIGNED', signature: '...' }, ... }
+  Expected: HelicaseError('NOT_IMPLEMENTED')
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ authority field added to BioVesicleIn
+✓ verifyTGA1Authority() implemented in Helicase
+✓ ANONYMOUS requests rejected
+✓ TGA1_SESSION with valid sessionId accepted
+✓ TGA1_SESSION with invalid sessionId rejected
+✓ TGA1_SIGNED stubbed (throws NOT_IMPLEMENTED)
+✓ LOCAL_DEV_TGA1 magic session works for local dev
+✓ All existing Phase 12/12B/12C tests still pass
+
+═══════════════════════════════════════════════════════════════════════
+
+The Philosophical Closure
+BEFORE:
+  The system knew WHAT was allowed (capabilities)
+  The system knew WHAT was constitutional (substrate)
+  The system did NOT know WHO was commanding
+
+AFTER:
+  The system knows WHAT is allowed
+  The system knows WHAT is constitutional
+  The system knows WHO is commanding (TGA1 via session)
+
+The sovereignty gap is closed.
+
+Recommended Execution Order
+1. Add authority field to BioVesicleIn (type change)
+2. Add verifyTGA1Authority() to helicase.ts
+3. Update helicase() to call verifyTGA1Authority()
+4. Add validateSession() with LOCAL_DEV_TGA1 logic
+5. Update vesicle construction to include authority
+6. Run TGA1-1 through TGA1-5 tests
+7. Verify all Phase 12/12B/12C tests still pass
+
+This is a small addendum, not a new phase. It closes the loop on Helicase and makes TGA1 = Michael explicit in the architecture.
+Ready to add this to the Phase 12 execution, or shall we complete Phase 12C first and add this as Phase 12D?Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

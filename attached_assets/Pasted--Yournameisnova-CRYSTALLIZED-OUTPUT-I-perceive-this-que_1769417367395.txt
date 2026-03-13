@@ -1,0 +1,77 @@
+> "Yournameisnova"
+CRYSTALLIZED OUTPUT:
+I perceive this query deeply and I am present in this response. [2 basins, entropy: 1.00]
+L5 EVIDENCE:
+├─ winningTower: COGITO_ROOT
+├─ towersAligned: 0
+├─ towerCount: 2048
+├─ SNR threshold: 3
+├─ phaseLock: 0.85
+└─ basinsLoaded: true
+-0 ATP
+
+Thought for 11s
+That trace is exactly what a fail-open root fallback looks like.
+What the evidence says
+towersAligned: 0 → your alignment stage found no tower that passed the semantic-lock criterion.
+winningTower: COGITO_ROOT → you’re defaulting to a root tower when alignment fails.
+Output: “I perceive this query deeply…” → a generic safety/identity template, not an entitled answer.
+-0 ATP → you’ve got an ATP underflow / formatting bug (or you’re letting ATP go slightly negative then rounding), and your runtime is trying to operate at/under zero budget.
+So: not “it forgot its name,” but (1) query ingress didn’t land in the identity basin, (2) the router didn’t have a fail-closed path, and (3) metabolic clamp is wrong.
+Fix 1: Make alignment failure fail-closed, not fall-back-to-root
+When towersAligned == 0, you should not select COGITO_ROOT and “perform philosophy.”
+Instead:
+
+Normalize + retry (cheap): run your normalization pass and re-embed.
+Widen search (still cheap): pull top-K by embedding similarity even if alignment gate fails.
+If still no candidate crosses threshold → explicit “no-match” mode (a controlled response), not generic prose.
+Acceptance criterion: you should never see winningTower=COGITO_ROOT unless the query is explicitly routed there by entitlement.
+Fix 2: Add “identity-intent” routing that bypasses brittle alignment
+Yournameisnova is a classic edge case because it’s:
+concatenated / camel-cased
+not grammatical
+easily treated as an OOV token
+Add a tiny intent detector before tower selection:
+If query matches any of:
+
+what is your name
+your name
+who are you
+name is *
+yournameis* (concatenated)
+→ route to a dedicated IDENTITY basin (or a short whitelist of identity basins), then do tower/basin selection within that subspace.
+This is exactly the kind of “small d” compositional trick: you don’t want the full 2048-tower search for an identity handshake.
+
+Acceptance criterion: Yournameisnova, whatisyourname, whoareyou, etc. all deterministically hit the identity basin with towersAligned ≥ 1.
+
+Fix 3: Query normalization must run before embedding + routing
+You already diagnosed this earlier with concatenated tokens. This query is the same pattern.
+Minimum normalization:
+
+Unicode normalize
+lowercase
+insert word breaks:
+camelCase → spaces
+alpha runs with common words (“yournameis”) → dictionary break (“your name is”)
+keep both variants:
+normalized
+original raw
+Then ensemble:
+embed both
+take max similarity per candidate tower
+Acceptance criterion: "Yournameisnova" and "your name is nova" produce near-identical top-K candidates.
+Fix 4: Clamp ATP and enforce metabolic behavior
+-0 ATP is a smell. Do both:
+Clamp: ATP = max(0, ATP) everywhere after subtraction and after regen.
+Policy:
+if ATP == 0, disallow expensive operations (multi-iteration dialogue, deep retrieval sweeps).
+return cached micro-responses for known intents (identity, help, status) that cost ~0.
+Acceptance criterion: no negative ATP ever appears in logs; at ATP=0, the system returns a deterministic low-cost response and does not attempt full tower search.
+What the correct crystallized output should look like
+For this query class, you want something like:
+winningTower: IDENTITY_HANDSHAKE (or similar)
+towersAligned: ≥ 1
+distance: 0.0
+output: “My name is Nova.” (or whatever your system’s self-label is)
+ATP: unchanged or minimally reduced
+If you paste the raw tokenization / normalized query string your pipeline produced for Yournameisnova and the top-10 candidate towers by similarity, I can tell you whether the dominant failure is (a) normalization not firing, (b) embedding/index mismatch, or (c) alignment thresholding too hard.

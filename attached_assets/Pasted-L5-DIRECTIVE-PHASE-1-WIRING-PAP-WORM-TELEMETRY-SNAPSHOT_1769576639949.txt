@@ -1,0 +1,77 @@
+L5 DIRECTIVE — PHASE 1 WIRING (PAP→WORM + TELEMETRY SNAPSHOTS) — RECEIPTS ONLY
+Authority: TGA1 (Michael)
+Mode: LOW AUTONOMY
+Scope: Only Phase 1. Do not touch unrelated systems.
+Non-negotiable truth rule
+No task may be marked DONE unless you paste:
+raw SQL output
+raw curl output
+UI screenshot path
+the WORM receipt_id created by the action (if applicable)
+No prose beyond those artifacts.
+Task P1 — PAP Motor Commands must append to WORM DB
+P1.1 Implementation requirements
+When POST /api/pap/command executes a MOTOR_COMMAND, you must:
+create a WORM receipt with:
+receipt_type = 'MOTOR_COMMAND'
+payload includes: commandId, agentId, command type, query (if present), routingStatus (if available)
+persist to worm_receipts with correct prev_hash linkage
+return the wormReceiptId in the PAP response
+P1.2 Acceptance proofs (paste verbatim)
+SQL
+SELECT receipt_id, receipt_type, chain_index, prev_hash, content_hash, created_at
+FROM worm_receipts
+WHERE receipt_type='MOTOR_COMMAND'
+ORDER BY created_at DESC
+LIMIT 10;
+curl
+curl -s -X POST http://localhost:5000/api/pap/command \
+  -H "Content-Type: application/json" \
+  -d '{"agentId":"TGA1","type":"MOTOR_COMMAND","payload":{"type":"SUBMIT_QUERY","query":"pap→worm audit test"}}' | jq
+UI
+Screenshot path showing WORM panel lists a MOTOR_COMMAND receipt (receipt_id visible).
+DONE criteria
+at least one MOTOR_COMMAND row exists in worm_receipts
+PAP response includes wormReceiptId
+WORM UI shows it
+Task P2 — Telemetry snapshots must persist (minimal viable)
+P2.1 Minimal telemetry schema/artifact
+You may use existing telemetry_snapshots if present; otherwise create it.
+Each snapshot must include at minimum:
+
+tick, created_at
+atp, entropy, pressure, coherence (or nearest equivalents)
+lorenz_x, lorenz_y, lorenz_z (if Lorenz exists in percept)
+optional: last_query_trace_id or last_worm_receipt_id
+P2.2 Trigger conditions
+Persist a telemetry snapshot on one of:
+every query completion, OR
+every N ticks (e.g., 10), OR
+on WORM receipt append
+Pick one and state which in the artifact (not prose).
+P2.3 Acceptance proofs (paste verbatim)
+SQL
+SELECT COUNT(*) AS telemetry_rows FROM telemetry_snapshots;
+SELECT *
+FROM telemetry_snapshots
+ORDER BY created_at DESC
+LIMIT 3;
+curl (must cause new telemetry row)
+Run a query, then re-run the SQL count:
+curl -s -X POST http://localhost:5000/api/grid/query \
+  -H "Content-Type: application/json" \
+  -d '{"query":"telemetry snapshot test"}' | jq '{routingStatus, winningTower}'
+UI
+Screenshot path showing a telemetry widget reflects the newly persisted snapshot count or latest snapshot timestamp.
+DONE criteria
+telemetry_rows > 0
+latest rows show populated fields (not null across the board)
+at least one curl-triggered action increases telemetry count by ≥1
+Phase 1 close-out pack (must include)
+Paste only these artifacts:
+SQL outputs for P1.2 and P2.3
+curl outputs for P1.2 and P2.3
+two screenshot paths:
+WORM panel showing MOTOR_COMMAND receipt
+telemetry view showing persisted evidence (timestamp/count)
+No other text.

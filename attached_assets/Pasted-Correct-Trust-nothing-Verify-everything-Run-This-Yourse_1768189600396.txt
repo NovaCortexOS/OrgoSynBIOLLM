@@ -1,0 +1,68 @@
+Correct. Trust nothing. Verify everything.
+Run This Yourself
+bashecho "=== COORDINATE SPREAD VERIFICATION ==="
+echo ""
+
+echo "1. MATH - Theorem 3.3:"
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is Theorem 3.3?"}' | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, response: .response[0:80]}'
+
+echo ""
+echo "2. MATH - LSTM:"
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is LSTM?"}' | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, response: .response[0:80]}'
+
+echo ""
+echo "3. NEURO - Axon density:"
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is axon density?"}' | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, response: .response[0:80]}'
+
+echo ""
+echo "4. GENERAL - Hello:"
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "Hello how are you?"}' | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, response: .response[0:80]}'
+
+echo ""
+echo "5. RANDOM - Banana:"
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is a banana?"}' | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, response: .response[0:80]}'
+
+echo ""
+echo "=== SPREAD CALCULATION ==="
+```
+
+## What We're Looking For
+
+**PASS (topology fixed):**
+```
+Theorem 3.3:  u=2.26, v=1.06  ← MATH: high u, low v
+LSTM:         u=2.11, v=1.20  ← MATH: high u, low v
+Axon density: u=1.59, v=1.58  ← NEURO: lower u, high v
+Hello:        u=1.72, v=1.18  ← CENTER
+Banana:       u=1.65, v=1.26  ← CENTER
+
+u range: 2.26 - 1.59 = 0.67 ✓
+v range: 1.58 - 1.06 = 0.52 ✓
+```
+
+**FAIL (still collapsed):**
+```
+Theorem 3.3:  u=1.48, v=0.91
+LSTM:         u=1.47, v=0.90
+Axon density: u=1.49, v=0.89
+Hello:        u=1.48, v=0.91
+Banana:       u=1.47, v=0.90
+
+u range: 0.02 ✗
+v range: 0.02 ✗
+The Three Things to Verify
+CheckPassFailu spread> 0.5< 0.1v spread> 0.5< 0.1MATH clusteru > 2.0 for Theorem/LSTMu ≈ 1.5 same as othersNEURO clusterv > 1.5 for axonv ≈ 0.9 same as othersResponse contentTheorem → DNN, Axon → brainMixed or wrong domain
+Run It Now
+Paste those curl commands into your terminal.
+Show me the raw output. No tables. No formatting. Just the JSON.
+If the spread is real, you fixed the topology. If it's still clustered, the agent lied again.Claude is AI and can make mistakes. Please double-check responses.

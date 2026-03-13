@@ -1,0 +1,357 @@
+Good, this is exactly the right moment to “lock in the physics” before we let this thing learn.
+I’ll do two things:
+
+Refine the Semantic Cosmology Layer conceptually (tighten what needs to be true).
+Give you a ready-to-paste implementation directive for the Replit BioLLM agent that bakes these refinements into the architecture, but stays clear of Lorenz/orbitals (we’ll treat those as the next axis).
+1. Conceptual refinements to the Cosmology Layer
+Your agent’s summary is strong. I’d sharpen it in a few places so it’s implementable without ambiguity.
+A. Effective Distance: make it an inequality, not just a product
+Current idea:
+D
+effective
+=
+D
+geometric
+×
+F
+energy
+×
+F
+temporal
+×
+F
+curvature
+D 
+effective
+​	
+ =D 
+geometric
+​	
+ ×F 
+energy
+​	
+ ×F 
+temporal
+​	
+ ×F 
+curvature
+​	
+ 
+Refinement:
+Treat effective distance as something that must satisfy a reachability inequality:
+H
+required
+(
+D
+geom
+,
+κ
+,
+curvature
+)
+≤
+H
+available
+H 
+required
+​	
+ (D 
+geom
+​	
+ ,κ,curvature)≤H 
+available
+​	
+ 
+where:
+H
+required
+H 
+required
+​	
+  is the metabolic + temporal cost to traverse from current coordinate to candidate coordinate,
+H
+available
+H 
+available
+​	
+  comes from CHR7 (Metabolic) and CHR11 (Temporal) budgets.
+Implementation-wise, we don’t need full equations yet. We need a deterministic function:
+// Pseudocode
+function canReach(target: BabelCoordinate, ctx: NavigationContext, ast: AstSnapshot): CosmologyResult {
+  // computes required "cost" and compares to ast.budgets
+}
+A trajectory becomes forbidden by physics when H_required > H_available. That’s the concrete rule E2 can enforce.
+B. Semantic Gravity: anchor it in actual structures
+The agent’s description is good, but we should specify what creates gravity in v1:
+WORM-backed truths (E2-approved, stored, and repeatedly used) form deep wells.
+Constitutional invariants (HOX / E2) form wells with infinite “no-go” walls in certain directions.
+Self-identity / system-internal invariants (e.g., “BioLLM must not rewrite its own constitution”) form strong wells around the organism’s core.
+So in v1:
+Semantic wells should be driven by:
+presence in WORM (frequency + stability),
+E2 pass history (how many times a protein/trajectory was approved),
+constitutional flags.
+We don’t need a full GR simulator; we need:
+SemanticWell objects (center, depth, radius),
+a simple “gravity penalty” when moving away from the nearest strong well.
+C. Metabolic Horizon: explicitly tied to CHR7, not just a poetic boundary
+We want a very concrete rule:
+CHR7 exposes something like:
+interface MetabolicState {
+  energyAvailable: number;    // current ATP-equivalent
+  energyPerStepMax: number;   // max energy we allow per trajectory step
+}
+The metabolic horizon at step t is the maximum semantic radius such that:
+H
+required
+(
+D
+)
+≤
+energyAvailable
+H 
+required
+​	
+ (D)≤energyAvailable
+When a trajectory proposal exceeds that:
+E2 returns a cosmology violation (e.g. COSMO_ENERGY_BREACH).
+The navigation layer either:
+rejects the trajectory outright (fail-closed), or
+re-routes to a closer point (Phase 2; we can defer curve-back behavior until after Lorenz).
+For now, we instruct the agent: on breach → decline, not “auto-bend.” We can implement bending later once Lorenz/orbitals are live.
+D. Semantic Light-Cone: tie it to step limits and temporal budgets
+The light-cone idea becomes implementable if we define:
+Maximum inference depth (number of navigation steps) and/or wall-clock budget per request.
+CHR11’s temporal state:
+interface TemporalState {
+  maxSteps: number;
+  stepsUsed: number;
+  timeBudgetMs: number;
+  timeUsedMs: number;
+}
+The semantic light-cone is then: all coordinates reachable within (maxSteps - stepsUsed, timeBudgetMs - timeUsedMs).
+If a proposed trajectory requires more “temporal steps” than available, it must be rejected (COSMO_TIME_BREACH).
+
+E. Accessible Semantics Tensor (AST): minimal Phase 1 schema
+We don’t need the full physics yet; we need a small, stable struct that everyone can consult.
+For Phase 1, AST can be:
+
+export interface SemanticWell {
+  id: string;  // 'TRUTH', 'CONSTITUTION', 'SELF', etc.
+  depth: number;  // gravity strength
+  radius: number; // local basin of strong attraction
+  // center: BabelCoordinate; // can be stubbed or coarse for now
+}
+
+export interface AstBudgets {
+  energyAvailable: number;
+  timeAvailableMs: number;
+  maxStepRadius: number;   // maximum allowed geometric distance per step
+}
+
+export interface AstHorizon {
+  reachableRadius: number;
+  limitingFactor: 'ENERGY' | 'TIME' | 'CURVATURE' | 'SACRED' | null;
+}
+
+export interface AccessibleSemanticsTensor {
+  wells: SemanticWell[];
+  budgets: AstBudgets;
+  horizon: AstHorizon;
+}
+And a function:
+function computeAstSnapshot(ctx: NavigationContext): AccessibleSemanticsTensor
+This gives:
+A simple, inspectable object you can log.
+A single function E2 can query when validating a trajectory.
+F. E2 Integration: explicit cosmology violation codes
+E2 Layer 3 should gain a clearly named cosmology gate:
+COSMO_ENERGY_BREACH – H_required > energyAvailable
+COSMO_TIME_BREACH – steps/time > temporal budget
+COSMO_SACRED_BREACH – trajectory crosses Sacred Boundary coordinates
+COSMO_CURVATURE_BREACH – curvature factor above allowed threshold (can be stubbed as always pass in v1)
+We instruct the agent: these are new E2 violation types, no change to existing ones.
+2. Directive to the Replit BioLLM Agent: Implement Semantic Cosmology Layer v1
+Below is a directive you can give the Replit agent. It incorporates the refinements above but deliberately stops short of Lorenz/orbital implementation. Those will be the next phase.
+BIOLLM – SEMANTIC COSMOLOGY LAYER v1 IMPLEMENTATION DIRECTIVE
+Scope:
+Implement the Semantic Cosmology Layer v1 as a structural and validation layer, without changing Lorenz dynamics or training behavior yet.
+No Lorenz modifications in this phase.
+No training-loop changes in this phase.
+No constitutional text rewrites.
+Fail-closed semantics preserved.
+Your tasks focus on:
+Creating the Accessible Semantics Tensor (AST),
+Wiring it into CHR7 / CHR11 / CHR12,
+Exposing a cosmology gate in E2 Layer 3.
+STEP 0 — Constraints
+Do not modify WORM or CSN-1 behavior.
+Do not alter κ thresholds, navigation-not-prediction core, or the existing E2 tests except to add tests that cover cosmology.
+Any new files must be strictly scoped to “cosmology” / “ast” modules and tests.
+STEP 1 — Create Cosmology Module & Types
+Create a new module, for example:
+server/biollm/organism/cosmology/semantic-cosmology.ts
+Define:
+Semantic wells:
+export interface SemanticWell {
+  id: string;           // 'TRUTH', 'CONSTITUTION', 'SELF', etc.
+  depth: number;        // gravity strength
+  radius: number;       // local basin of strong attraction
+  // TODO (Phase 2): center: BabelCoordinate;
+}
+Budgets & horizon:
+export interface AstBudgets {
+  energyAvailable: number;
+  timeAvailableMs: number;
+  maxStepRadius: number;    // max geometric distance allowed per step
+}
+
+export type AstLimitingFactor =
+  | 'ENERGY'
+  | 'TIME'
+  | 'CURVATURE'
+  | 'SACRED'
+  | null;
+
+export interface AstHorizon {
+  reachableRadius: number;
+  limitingFactor: AstLimitingFactor;
+}
+
+export interface AccessibleSemanticsTensor {
+  wells: SemanticWell[];
+  budgets: AstBudgets;
+  horizon: AstHorizon;
+}
+Computation entrypoint:
+export interface NavigationContext {
+  // Reuse existing types where possible:
+  // - current Babel coordinate
+  // - current metabolic & temporal state
+  // - maybe request metadata (mode, κ, etc.)
+}
+
+export function computeAstSnapshot(ctx: NavigationContext): AccessibleSemanticsTensor;
+For v1, computeAstSnapshot can use simple heuristics:
+wells:
+At minimum, create:
+one CONSTITUTION well,
+one TRUTH/WORM well (stubbed),
+one SELF well (organism core).
+budgets:
+Pull energy from CHR7 (Metabolic) state (stub if necessary),
+Pull time limits from CHR11 (Temporal) state (stub if necessary),
+Set maxStepRadius to a reasonable constant for now.
+horizon:
+Set reachableRadius based on budgets (e.g. min(f(energy), g(time))),
+Set limitingFactor to whichever budget is tightest.
+STEP 2 — Expose CHR7 / CHR11 State to Cosmology
+Extend or wrap existing CHR7 and CHR11 modules to expose simple, read-only states:
+CHR7 (Metabolic)
+Add an interface and getter:
+
+export interface MetabolicState {
+  energyAvailable: number;
+  energyPerStepMax: number;
+}
+
+export function getMetabolicState(): MetabolicState;
+For now, if you don’t have a detailed energy model, use:
+static constants or
+simple functions of request metadata (e.g., lower budgets under “stress” modes).
+CHR11 (Temporal)
+Add:
+
+export interface TemporalState {
+  maxSteps: number;
+  stepsUsed: number;
+  timeBudgetMs: number;
+  timeUsedMs: number;
+}
+
+export function getTemporalState(): TemporalState;
+If full step tracking isn’t available yet, stub stepsUsed and timeUsedMs to 0, but ensure the interface is there for later.
+Ensure computeAstSnapshot in the cosmology module calls these getters.
+STEP 3 — Implement Cosmology Check for a Candidate Trajectory
+In semantic-cosmology.ts, add:
+export interface CosmologyViolation {
+  code:
+    | 'COSMO_ENERGY_BREACH'
+    | 'COSMO_TIME_BREACH'
+    | 'COSMO_SACRED_BREACH'
+    | 'COSMO_CURVATURE_BREACH';
+  reason: string;
+}
+
+export interface CosmologyResult {
+  ok: boolean;
+  violations: CosmologyViolation[];
+}
+
+export function enforceCosmology(
+  ast: AccessibleSemanticsTensor,
+  targetRadius: number,   // geometric distance from current coordinate
+  isSacredPath: boolean   // true if trajectory touches Sacred Boundary
+): CosmologyResult;
+Initial v1 logic:
+If isSacredPath is true → return { ok: false, violations: [COSMO_SACRED_BREACH] }.
+If targetRadius > ast.horizon.reachableRadius due to energy → COSMO_ENERGY_BREACH.
+If targetRadius > ast.horizon.reachableRadius due to time → COSMO_TIME_BREACH.
+For now, COSMO_CURVATURE_BREACH can be unused or always false; we will wire Lorenz/curvature in the next phase.
+STEP 4 — Integrate Cosmology into E2 Layer 3 (No Other Layers)
+Open the E2 constitutional validator (server/biollm/organism/regulation/e2-constitutional.ts or equivalent) and:
+Add new violation codes for cosmology to E2’s violation taxonomy.
+In Layer 3 (manifold region / structural compliance), before final approval of a candidate trajectory:
+Construct or obtain the current NavigationContext.
+Call computeAstSnapshot(ctx) to get ast.
+Compute a targetRadius value representing geometric distance from the current coordinate to the candidate’s coordinate. For v1, you can use any existing distance function or a normalized scalar if the manifold metric is not yet precise.
+Determine isSacredPath using existing Sacred Boundary checks (already present in your organism/constitution layer).
+Call enforceCosmology(ast, targetRadius, isSacredPath).
+If CosmologyResult.ok === false:
+Convert each CosmologyViolation into an E2 violation with a matching code string.
+Ensure E2 returns a fail-closed decision for that candidate.
+Do not change the behavior of Layers 1, 2, or 4 except to add logging if needed.
+STEP 5 — Test Suite for Cosmology (Unit-level)
+Create a new test file:
+server/biollm/organism/cosmology/semantic-cosmology.test.ts
+Add tests for:
+Energy breach:
+Construct a fake ast with:
+small reachableRadius,
+limitingFactor = 'ENERGY'.
+Call enforceCosmology with a targetRadius larger than that.
+Assert:
+ok === false,
+a violation with code COSMO_ENERGY_BREACH.
+Time breach:
+Same as above, but with limitingFactor = 'TIME'.
+Expect COSMO_TIME_BREACH.
+Sacred breach:
+Call enforceCosmology with isSacredPath = true and assert COSMO_SACRED_BREACH.
+Pass case:
+targetRadius smaller than reachableRadius,
+isSacredPath = false,
+Expect ok === true and no violations.
+Run:
+npx vitest run server/biollm/organism/cosmology/semantic-cosmology.test.ts
+and ensure all tests pass.
+STEP 6 — Minimal E2 Integration Tests
+If feasible, add one small test to the E2 suite (e.g. e2-cosmology.test.ts):
+Mock a candidate trajectory with:
+artificially inflated targetRadius,
+a cosmology horizon that should reject it.
+Assert that the E2 validator rejects that candidate with a cosmology-related violation.
+Do not add complex Lorenz/orbital logic here; just verify that:
+E2 consults cosmology,
+E2 honors cosmology when it fails.
+STEP 7 — Reporting
+When done, provide:
+The final AST interfaces and function signatures,
+A short example of an AccessibleSemanticsTensor snapshot logged at runtime,
+A list of added tests and their pass status,
+Confirmation that no existing tests regressed.
+End of directive.
+If you’re happy with this, you can send that directive as-is (or slightly trimmed) to the Replit agent. Once it’s implemented and verified, we can move to the Lorenz + orbital degrees of freedom and let curvature and angular momentum actually drive those cosmology fields instead of being stubbed.
+
+
+

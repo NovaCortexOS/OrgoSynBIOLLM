@@ -1,0 +1,124 @@
+L5 DIRECTIVE — FULL-SYSTEM AUDIT & GAP DISCOVERY (Generic Core)
+0) Operating Constraints
+Do not assume any module is wired just because it exists.
+Treat the codebase as adversarially incomplete until proven integrated by execution traces.
+Maintain confidentiality: internal-only; do not paste proprietary files outside approved workspace.
+Produce evidence: file paths, symbols, call-sites, API routes, tests executed, logs, and receipts/hashes where applicable.
+1) Repo Cartography (Structural Truth)
+Deliver a repo map that answers:
+What are the top-level domains (e.g., server/, client/, routes/, engine/, organism/, memory/, risk/, broker/)?
+What is the runtime entry (server bootstrap, router mount, SSE mount, job loops, schedulers)?
+What are the primary execution pathways (request → routing → decision → persistence → broadcast)?
+Identify dead zones: folders/modules not imported anywhere, or only referenced by tests/stubs.
+Output artifact: L5_REPO_MAP.md
+Must include a dependency outline (who imports whom) and a “critical path” diagram (textual is fine).
+2) Build, Run, and Environment Reality
+Establish the ground-truth build path:
+Commands required to install, build, lint, typecheck, and run.
+Confirm Node/runtime versions, env vars, secrets strategy, and default ports.
+Identify nondeterminism sources (time, randomness, concurrency) and whether they’re controlled.
+Output artifact: L5_BUILD_RUNBOOK.md
+Include exact commands and any build failures with root-cause and patch notes.
+3) Integration Proof (Wiring, Not Existence)
+For each “core claim” the system makes (routing, memory, governance, trading execution, witness logging, etc.), demonstrate:
+Where it is invoked (call-site, route handler, job loop).
+What it emits/returns.
+What it persists (DB/files/WORM receipts).
+What it broadcasts (SSE/websocket/UI state).
+A minimal end-to-end trace proving it runs under real execution.
+Output artifact: L5_INTEGRATION_MATRIX.md
+Each row must include: Component → Symbol → File:Line → Invoker → Runtime proof (log/test) → Status.
+4) Invariants & Safety Properties (Fail-Closed Semantics)
+Define the system’s non-negotiable invariants, then verify them:
+“Fail-closed” means what, concretely? (No tower match → what happens? no broker auth → what happens?)
+Integrity chain invariants (e.g., WORM prevHash linking, event hashing determinism).
+Governance constraints (protected basins, approvals, veto gates).
+Risk constraints (position sizing, max loss, forbidden actions).
+Output artifact: L5_INVARIANTS.md
+Each invariant must have a verification method: test, runtime assertion, or audit function.
+5) Coverage Audit (What’s Missing)
+Perform a systematic gap hunt:
+Unwired modules: implemented but unreachable.
+Silent skips: safety checks that “continue” without queueing review.
+Mock fallbacks: placeholder logic used in production path.
+Undefined semantics: TODOs, “temporary” flags, hardcoded constants in critical paths.
+Missing tests: invariants without tests; critical flows without e2e coverage.
+Output artifact: L5_GAP_REGISTER.md
+Severity rubric:
+P0: Can cause incorrect/unsafe real-world action or breaks system core truth (integrity/risk/broker).
+P1: Breaks a core feature or makes system non-operational under normal use.
+P2: Degrades correctness/observability; partial failures; brittle integration.
+P3: Tech debt, refactors, cleanup.
+6) Acceptance Proof Suite (Executable Evidence)
+Create or update a minimal set of tests/scripts that:
+Start the system
+Hit key APIs
+Validate invariants
+Produce deterministic receipts/events
+Confirm UI-relevant streams update (if applicable)
+Output artifact: L5_ACCEPTANCE_PROOFS.md + scripts under scripts/l5/ (or equivalent)
+7) Recommendations as a Sequenced Patch Plan
+Convert the gap register into a sequenced closure plan:
+Ordered by severity and dependency
+Each item: fix description → exact files → acceptance condition → test update
+Avoid bloat: prefer surgical changes with proofs.
+Output artifact: L5_PATCH_PLAN.md
+L5 DIRECTIVE — BIOLLM Specialization (Addendum)
+Apply the Generic Core, plus the following BIOLLM-specific audits:
+A) Semantic Routing & Manifold Integrity
+Verify the query normalization layer (tokenization/spacing/concatenation) exists and is on the critical path.
+Prove the router reaches towers/basins under normal queries and edge cases.
+Confirm “no tower matched” has a principled fallback path (not random / not policy-only collapse).
+B) Physics/Topology Claims → Code Reality
+For each claimed construct, answer: implemented? partially? conceptual only?
+Lorenz / temporal evolution
+Coordinate system (Euclidean vs curved semantics)
+“Semantic gravity/mass” analogues (attractor strength, basin pull, energy/ATP costs)
+Kuramoto/phase-lock style competition (if present)
+Degrees of freedom tracked and conserved (or explicitly approximate)
+C) Genetics Layer & Learning Safety
+Chromosomes/codons/proteins: confirm actual registries, mutation/apply flows, and safety gates.
+Protected basins: confirm hold-for-approval queue, not silent skip.
+Learning loops: confirm replayability and that updates create immutable receipts.
+D) Memory & WORM Chain
+Verify WORM chain linkage and deterministic hashing.
+Prove: receipt[i].prevHash === receipt[i-1].contentHash (or equivalent).
+Confirm recovery/replay flows (bootstrap from receipts, rebuild state).
+BIOLLM extra output: L5_BIOLLM_TRUTH_TABLE.md
+A table: “Claim” → “Code symbol/path” → “Status” → “Proof”.
+L5 DIRECTIVE — V3NSE Specialization (Addendum)
+Apply the Generic Core, plus the following V3NSE-specific audits:
+A) Market Data Truth & Time Semantics
+Identify the market data gateway (provider adapters, reconnect logic, rate limits).
+Prove timestamp discipline (exchange time vs local time; candle alignment; latency measurement).
+Verify deterministic snapshot capture for witness/replay (SX1-like events).
+B) Strategy → Proposal → Risk → Execution Pipeline
+Prove the full pipeline is wired end-to-end:
+Data ingest → 2) Signal/feature → 3) Proposal construction →
+Risk evaluation → 5) Governance decision → 6) Order placement →
+Fill tracking → 8) PnL/accounting → 9) Post-trade learning
+For each stage: show call-sites, persistent records, and observable outputs.
+C) Broker Safety & Kill-Switch Discipline
+Confirm broker auth boundaries, paper-vs-live segregation, environment gating.
+Confirm a global kill-switch that truly prevents order placement.
+Confirm position limits, max loss/day, and circuit breakers are enforced before order emission.
+D) Auditability & Witness Layer (SX1)
+Event schema canonicalization and hashing.
+Replay determinism: re-running events reproduces decisions (or explicitly documents stochasticity).
+Immutable storage + integrity verification tooling.
+V3NSE extra output: L5_V3NSE_EXECUTION_CHAIN.md
+A chain-of-custody doc for trades: from tick → decision → order → fill → receipt.
+Final Deliverable Checklist (What the Agent Must Produce)
+L5_REPO_MAP.md
+L5_BUILD_RUNBOOK.md
+L5_INTEGRATION_MATRIX.md
+L5_INVARIANTS.md
+L5_GAP_REGISTER.md
+L5_ACCEPTANCE_PROOFS.md (+ scripts)
+L5_PATCH_PLAN.md
+L5_BIOLLM_TRUTH_TABLE.md (BIOLLM only)
+L5_V3NSE_EXECUTION_CHAIN.md (V3NSE only)
+Non-Negotiable Quality Bar (L5 Standard)
+Every “✅ implemented” statement must be backed by a runtime proof: a test, a log trace, a route call, a persisted record, or a replay artifact.
+Every “⚠️ partial” must specify exactly what is missing and the smallest patch to close it.
+Every “❌ missing” must note whether it is required for correctness or optional for roadmap.

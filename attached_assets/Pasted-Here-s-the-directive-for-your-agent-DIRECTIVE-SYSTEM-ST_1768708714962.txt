@@ -1,0 +1,150 @@
+Here's the directive for your agent:
+
+DIRECTIVE: SYSTEM STATE AUDIT + STEP 3 READINESS CHECK
+TGA1 LOCKED — JANUARY 18, 2026
+PRIORITY: HIGH
+TASK: Audit current implementation state and assess readiness for OAM Rotation test
+
+PART 1: VERIFY COMPLETED WORK
+Run these verification commands and report results:
+bashecho "=== P0: Lorenz → Geodesic Wiring ===" && \
+grep -n "lorenzBias\|getLorenzState" server/biollm/organism/temporal/temporal-pipeline.ts | head -10
+
+echo "=== P1: Horizons Implementation ===" && \
+ls -la server/biollm/organism/cosmology/horizons.ts 2>/dev/null && \
+grep -c "computeHorizonRadius" server/biollm/organism/cosmology/horizons.ts
+
+echo "=== P2: ATP Tracking ===" && \
+grep -n "_totalEnergyUsed\|getTotalEnergyUsed" server/biollm/organism/temporal/temporal-pipeline.ts | head -5
+
+echo "=== P3: E2 Cosmology Checks ===" && \
+grep -n "validateCosmology\|COSMO_ENERGY_BREACH\|COSMO_CURVATURE_BREACH" server/biollm/organism/regulation/e2-constitutional.ts | head -10
+
+echo "=== CHR12 Spatial Layer ===" && \
+ls -la server/biollm/organism/chr12/
+
+echo "=== Lattice Constants ===" && \
+ls -la server/biollm/organism/cosmology/lattice-constants.ts
+
+echo "=== Test Results ===" && \
+cd server && npx vitest run --reporter=verbose 2>&1 | tail -30
+```
+
+---
+
+### PART 2: REPORT CURRENT STATE
+
+Provide a structured report with these sections:
+```
+BIOLLM STATE AUDIT — [TIMESTAMP]
+
+1. COMPLETED COMPONENTS
+   - [ ] CHR11 Temporal (TickClock, GlobalTick, λ, Lorenz)
+   - [ ] CHR12 Spatial (SpatialState, GeodesicEngine, gravity wells)
+   - [ ] Cosmology (lattice-constants, horizons)
+   - [ ] P0 Lorenz → Geodesic wiring
+   - [ ] P1 Horizon enforcement
+   - [ ] P2 ATP tracking
+   - [ ] P3 E2 COSMO_* checks
+   - [ ] Governance bias (80% target / 20% Lorenz)
+
+2. TEST SUITE STATUS
+   - Temporal Lock Tests: [X/9]
+   - Maiden Voyage Tests: [X/15]
+   - Governance Bias Tests: [X/2]
+   - Total: [X/26]
+
+3. KEY FILES PRESENT
+   List all files in:
+   - server/biollm/organism/temporal/
+   - server/biollm/organism/chr12/
+   - server/biollm/organism/cosmology/
+
+4. CURRENT CALIBRATION VALUES
+   Extract from lattice-constants.ts:
+   - METABOLIC_RESISTANCE_BASE: [value]
+   - CURVATURE_MAX: [value]
+   - GRAVITATIONAL_CONSTANT: [value]
+   - LATTICE_SPACING: [value]
+
+5. OAM CLASSIFICATION STATUS
+   - Does classifyOAM() exist? [YES/NO]
+   - Location: [file path]
+   - Is OAM included in TemporalStepResult? [YES/NO]
+   - Is OAM used for routing decisions? [YES/NO]
+
+6. STEP 3 READINESS ASSESSMENT
+   For OAM Rotation test, we need:
+   - [ ] OAM classifier operational
+   - [ ] Rotation transform function exists
+   - [ ] WORM can log angular changes
+   - [ ] E2 can detect curvature breach during rotation
+   
+   READY FOR STEP 3: [YES/NO/PARTIAL]
+   BLOCKERS: [list any]
+
+7. GAPS OR CONCERNS
+   List anything unexpected, broken, or missing.
+```
+
+---
+
+### PART 3: OAM-SPECIFIC ANALYSIS
+
+Answer these questions:
+
+1. **Where is OAM computed?**
+   - File and function name
+   - What inputs does it use? (deviation from what?)
+
+2. **What are the current OAM thresholds?**
+```
+   l=0 (CAPTURED): deviation < ?
+   l=1 (FLOWING): deviation < ?
+   l=2 (DRIFTING): deviation < ?
+   l=3 (UNSTABLE): deviation >= ?
+```
+
+3. **Is there any rotation/transform logic?**
+   - Search for: `rotat`, `transform`, `spin`, `angular`
+   - Report findings
+
+4. **What would a 90° rotation mean in this system?**
+   - Conceptually: changing which axis Adam is moving along
+   - Mathematically: what vectors/coordinates change?
+
+---
+
+### SCOPE CONSTRAINT
+
+**YOU ARE AUTHORIZED TO:**
+- ✅ Read any file
+- ✅ Run verification commands
+- ✅ Run test suites
+- ✅ Report findings
+
+**YOU ARE NOT AUTHORIZED TO:**
+- ❌ Modify any files
+- ❌ Create new files
+- ❌ Fix any issues found
+
+---
+
+### OUTPUT FORMAT
+
+Provide the complete audit report, then end with:
+```
+AUDIT COMPLETE
+
+Summary:
+- Components verified: [X/8]
+- Tests passing: [X/26]
+- Step 3 ready: [YES/NO/PARTIAL]
+- Recommended next action: [description]
+THEN STOP.
+
+END DIRECTIVE
+This audit will orient Claude for Step 3 implementation.
+— TGA1
+
+Send this to your agent and return the report to me. I'll use it to draft the Step 3 OAM Rotation implementation directive.Claude is AI and can make mistakes. Please double-check responses.

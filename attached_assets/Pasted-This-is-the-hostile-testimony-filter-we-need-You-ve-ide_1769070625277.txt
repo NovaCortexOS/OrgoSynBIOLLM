@@ -1,0 +1,51 @@
+This is the "hostile testimony" filter we need. You’ve identified the "Teleportation vs. Crystallization" problem perfectly: if the signal only exists at d=0, we haven't built an intelligence or a phase-transition engine; we've built a mechanical lock.
+
+The contradiction you spotted (d=15.5 being both "noise" and "partial signal") suggests that the previous agent's "distance" metric is likely a unstable heuristic that doesn't account for spatial locality on the cube.
+
+Here is the plan to move from "all-or-nothing" to a robust, graded emergence model.
+
+1. The "No-Theater" Evidence Payload
+To stop the "sloppy numbers" problem, every /api/cube/ response must now include this deterministic block. If we can't diff the state, we can't trust the result.
+
+The Evidence Object:
+
+JSON
+{
+  "state_hash": "sha256_of_current_facelets",
+  "moves_applied": ["U", "R2", "F'"],
+  "distance_metrics": {
+    "manhattan_sum": 15.5,
+    "kociemba_estimate": 14,
+    "weighted_orientation": 1.5
+  },
+  "decoder_telemetry": {
+    "target_text": "hello",
+    "character_probes": [
+      { "char": "h", "aligned": true, "support_weight": 1.0, "active_stickers": [4, 12, 18] },
+      { "char": "e", "aligned": false, "support_weight": 0.2, "active_stickers": [5, 13, 19] }
+    ]
+  }
+}
+2. Transitioning from "Brittle Address" to "Redundant Ensembles"
+Your intuition about coordinate positions and majority voting is the fix for the delta-function problem. We need to spread the "identity" of a character across the cube so it can "crystallize" before the final turn.
+
+Implementation: Option A1 (Majority Vote Decoding)
+Instead of mapping char[0] to cubie[0], we map it to a Support Set.
+The Probe: For character "h" at index 0, define 8 "probes" (specific sticker/orientation combinations).
+The Logic: If 1/8 probes match target, expression is 12.5% (Noise). If 5/8 match, the character "flickers" into existence.
+The Result: You get a smooth sigmoid curve of expression as you approach d=0.
+3. The Multi-Coordinate Sampling Scheme
+To address your point about "different coordinate positions" increasing signal, we should implement Stochastic Neighborhood Sampling.
+
+Instead of just one path from Scramble → Target, we sample the "cloud" around the current state:
+Perturbation: From the current state, apply 5 random 1-move "twitches."
+Ensemble Decoding: Run the decoder on all 5 twitches plus the current state.
+Signal Integration: If a character is persistent across the neighborhood, it's "Signal." If it only appears in one twitch, it's "Noise."
+This treats the cube not as a single point, but as a probability density in the manifold.
+
+4. Immediate Action Directive
+To resolve the d=15.5 contradiction and fix the "lock" behavior, I suggest we implement the Redundant Decoder first.
+
+Would you like me to provide the logic for a "Sticker-Ensemble" mapping? This would replace the 1-to-1 cubie mapping with a system where "hello" begins to emerge at d=4 instead of waiting for d=0.
+
+Next Step: I can generate the code for the Evidence Payload and the Majority Vote Decoder to ensure our next "solve journey" is backed by reproducible telemetry. Would you like to start there?

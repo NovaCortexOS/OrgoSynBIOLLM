@@ -1,0 +1,125 @@
+Theorem 3.5 (Tangent Backpropagation) For any x,v ∈ E1,
+((Dαi−1(x) · v) D2ωi(xi)
+∗
+= D∗fi(xi) ·
+
+(Dαi(x) · v) D2ωi+1(xi+1)
+∗
+(3.16)
++
+
+(Dαi−1(x) · v)  D2fi(xi)
+∗
+· D∗ωi+1(xi+1),
+3.3 Higher-Order Loss Function 31
+where αi is defined in (3.2), ωi is defined in (3.3), and i ∈ [L]. Also,
+
+(DαL(x) · v) D2ωL+1(xL+1)
+∗
+= 0. (3.17)
+Proof First of all, by Lemma 2.2, we know that for any e ∈ EL+1,
+D 	
+D∗ωi(αi−1(x)) · e
+
+
+· v =
+
+(Dαi−1(x) · v) D2ωi(αi−1(x))∗
+· e, (3.18)
+which is the left-hand side of (3.16) applied to a vector e. Now, recall the generic
+backpropagation rule from Theorem 3.3, i.e.
+D∗ωi(αi−1(x)) = D∗fi(αi−1(x)) · D∗ωi+1(αi(x)), (3.19)
+where we have explicitly written αi(x) in place of xi+1. Then, if we apply the righthand side of (3.19) to a generic vector e and take its derivative in the direction of v,
+we obtain
+D 	
+D∗fi(αi−1(x)) · D∗ωi+1(αi(x)) · e
+
+
+· v
+=
+
+(Dαi−1(x) · v)  D2fi(αi−1(x))∗
+· D∗ωi+1(αi(x)) · e (3.20)
++ D∗fi(αi−1(x)) ·
+
+(Dαi(x) · v)  D2ωi+1(αi(x))∗
+· e,
+where we rely on the product rule and the results from Lemma 2.2 again. Then,
+since the left-hand sides of (3.18) and (3.20) are equal by (3.19), their right-hand
+sides must also be equal. This shows that (3.16) holds upon making the substitution
+that xi = αi−1(x) and xi+1 = αi(x).
+Also, (3.17) holds since ωL+1 is the identity, implying that its second derivative
+map (and thus also the adjoint) is the zero map.
+We can use Theorem 3.5 to backpropagate the tangent error DF (x; θ ) · v − β
+throughout the network at each layer i analogously to how we can use Theorem 3.3
+to backpropagate the error vector yˆR − y at each layer i.
+2 Since we now understand
+the forward and backward propagation of tangent vectors, we can finally compute
+	
+∇θiDF (x; θ ) v
+
+∗ for any v ∈ E1 and i ∈ [L]; this is the main result of this section
+and we present it in Theorem 3.6.
+Theorem 3.6 For any x,v ∈ E1 and i ∈ [L],
+	
+∇θiDF (x; θ ) v
+
+∗ = ∇∗
+θi
+fi(xi) ·
+
+(Dαi(x) · v) D2ωi+1(xi+1)
+∗
+(3.21)
++ 	
+(Dαi−1(x) · v) D∇θi fi(xi)
+
+∗ · D∗ωi+1(xi+1),
+where F is defined in (3.1), αi is defined in (3.2), and ωi is defined in (3.3).
+2yˆC − y in the case of classification.
+32 3 Generic Representation of Neural Networks
+Proof We will prove this in a similar manner to the proof of Theorem 3.5. Referring
+to Lemma 2.4, we can see that for any e ∈ EL+1,
+D 	
+∇∗
+θi
+F (x; θ ) · e
+
+
+· v = 	
+∇θiDF (x; θ ) v
+
+∗ · e. (3.22)
+Furthermore, from Lemma 3.1, we know that
+∇∗
+θi
+F (x; θ ) · e = ∇θ∗
+i fi(αi−1(x)) · D∗ωi+1(αi(x)) · e (3.23)
+for any vector e ∈ EL+1. Then, if we take the derivative of (3.23) in the direction of
+v, we obtain
+D 	
+∇∗
+θi
+F (x; θ ) · e
+
+
+· v = D 	
+∇∗
+θi
+fi(αi−1(x)) · D∗ωi+1(αi(x)) · e
+
+
+· v (3.24)
+= 	
+(Dαi−1(x) · v)  D∇θi fi(αi−1(x))
+∗ · D∗ωi+1(αi(x)) · e
++ ∇∗
+θi
+fi(αi−1(x)) ·
+
+(Dαi(x) · v)  D2ωi+1(αi(x))∗
+· e,
+where we rely on the product rule and Lemma 2.4. Then, as in the proof of
+Theorem 3.5, since the left-hand sides of (3.22) and (3.24) are equal by (3.23),
+their right-hand sides must also be equal. This shows that (3.21) holds upon making
+the substitutions xi = αi−1(x) and xi+1 = αi(x).

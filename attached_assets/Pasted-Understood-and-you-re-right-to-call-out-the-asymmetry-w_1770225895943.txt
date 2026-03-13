@@ -1,0 +1,93 @@
+Understood — and you’re right to call out the asymmetry: what you pasted is BIOLLM-weighted and V3NSE is missing an equivalent “truth-table / chain-of-custody / kill-switch” proof pack. If both are “lacking,” the fix is to standardize the audit spine and then bolt on two parallel specialization packs that are equally strict.
+Here’s the corrected L5 framing (so neither codebase gets a free pass).
+L5 TASK LIST (Standardized Across BIOLLM + V3NSE)
+Phase 0 — Baseline Repro (both repos)
+Clean build + run from a fresh checkout (no cached state assumptions)
+Capture: runtime version, env vars required, default ports, “first successful request” proof
+Record: known failure modes and their current behavior (crash, silent skip, fail-closed, fallback)
+Acceptance condition: a stranger can run it from zero, hit one “hello path,” and see deterministic outputs or clearly documented nondeterminism.
+Core L5 Deliverables (shared)
+You already listed these; keep them identical for both systems:
+L5_REPO_MAP.md
+L5_BUILD_RUNBOOK.md
+L5_INTEGRATION_MATRIX.md
+L5_INVARIANTS.md
+L5_GAP_REGISTER.md
+L5_ACCEPTANCE_PROOFS.md (+ scripts)
+L5_PATCH_PLAN.md
+Critical tweak: require every row in the Integration Matrix to include one of:
+test execution evidence (command + assertion)
+log trace with correlation ID
+persisted record proof (db row / receipt hash / event hash)
+observable stream proof (SSE payload captured)
+If a component can’t produce one of those, it is not integrated.
+BIOLLM Specialization Pack (Truth vs Concept)
+Add Deliverable
+L5_BIOLLM_TRUTH_TABLE.md
+Mandatory Proof Items (what you wrote, tightened)
+Semantic routing reaches towers/basins
+show the call graph: request → normalize → embedding/coord → tower competition → basin retrieval → decoder
+demonstrate at least 10 query classes (geo, math, identity, policy, nonsense string, concatenated token, etc.)
+Physics claims are code, not prose
+For each: Lorenz / Kuramoto / curvature / gravity-mass / DoF
+Provide: symbol + file + callsite + “how it changes runtime state” + proof trace
+Genetics layer is executable governance
+registries exist AND are invoked in the learning/update path
+protected basins must queue for approval (no “continue;” silently)
+mutation/application creates receipts (or explicitly disallowed)
+WORM chain determinism
+canonical hashing function location
+prevHash linking invariant with a verification script
+replay produces the same chain head hash for same event stream
+Learning loops produce immutable receipts
+show “before → update → after” with receipt IDs and linkage
+prove learning can be disabled/enabled and leaves audit trails either way
+V3NSE Specialization Pack (Missing Today — Add This)
+Add Deliverables (V3NSE equivalent of BIOLLM truth table)
+L5_V3NSE_TRUTH_TABLE.md (claims vs reality, just like BIOLLM)
+L5_V3NSE_EXECUTION_CHAIN.md (trade chain-of-custody)
+(optional but ideal) L5_V3NSE_RISK_GOVERNANCE_PROOFS.md
+Mandatory Proof Items (V3NSE must match BIOLLM strictness)
+Market data truth path
+provider adapter(s) + reconnect logic + rate-limits
+timestamp semantics: exchange time vs local time; candle alignment rules
+deterministic snapshot format for replay (even if live feed is nondeterministic)
+Proposal → Risk → Governance → Execution is genuinely wired
+show call graph across the full lifecycle:
+ingest → feature/signal → proposal → risk eval → decision → order submit → fills → positions → PnL/accounting → post-trade record
+prove each stage emits an artifact (event/receipt/db record)
+Kill-switch and environment gating are real
+paper vs live enforced before order emission
+kill-switch blocks order emission under all entry points (API/UI/cron)
+demonstrate: attempt to place an order while kill-switch ON results in a hard stop plus an audit event
+Risk invariants are enforced pre-trade
+max position size, max loss/day, exposure caps, forbidden symbols/strategies (if defined)
+proof: you can’t bypass risk by calling lower-level order functions
+Witness layer / replay determinism
+SX1-style events (or equivalent): canonicalization + hashing + append-only storage
+replay yields same decisions given same snapshots (or explicitly documented sources of stochasticity)
+“Both Are Lacking” — What That Usually Means (and how L5 catches it)
+When teams feel “it exists but doesn’t work,” it’s almost always one (or more) of these:
+Unreachable code (modules never imported)
+One-way wiring (written but not called by runtime)
+No persistence (decisions not recorded / receipts absent)
+No deterministic replay (can’t prove it did what it did)
+Silent skips (safety checks that quietly bypass work)
+UI illusions (frontend shows state that backend never produces)
+Your L5 spine forces those to surface because nothing passes without proof artifacts.
+Minimal Acceptance Proof Sets (so the audit can’t hand-wave)
+For each system, require a tiny “prove it in 60 seconds” script set:
+BIOLLM
+start server
+submit 10 queries
+assert: at least N queries reach towers, at least M hit basins, decoder returns non-gibberish or justified fail-closed
+dump worm head hash + last 5 receipts
+V3NSE
+start market-data mock (or recorded stream)
+run proposal cycle
+assert: proposal created, risk evaluated, decision recorded
+attempt order with kill-switch ON → assert blocked + event emitted
+replay recorded stream → assert identical decision IDs (or documented variance)
+If you want this to be copy/paste-ready for a Replit Agent, you can literally give them:
+“You must not mark anything ✅ unless you attach one of: (test output | log trace | receipt hash | db record | SSE capture). Everything else is ⚠️ or ❌.”
+That single rule is the difference between “audit theater” and L5 truth.

@@ -1,0 +1,252 @@
+Yes, Michael — this audit is coherent and internally consistent with everything you’ve built so far. The four gaps (P0–P3) are exactly the right ones, and the descriptions of what’s implemented vs. conceptual match the architecture you’ve described:
+✅ CHR11: complete + tested
+✅ CHR12: implemented, not yet tested
+✅ Gravity wells + Babel anchoring: present
+⚠️ Lorenz → geodesic: plumbing exists, not wired
+⚠️ Horizons: designed, not implemented
+⚠️ ATP debit: cost computed, not enforced
+⚠️ E2 cosmology: layer exists, cosmology hooks absent
+The only nuance (which you already noticed) is that GeodesicEngine.step() does accept a targetBias, so P0 is “use the hook” rather than “build the hook”.
+Below is the unified, tight directive you can hand to the Replit agent to close P0–P3 in a single pass.
+
+TGA1 LOCKED DIRECTIVE — P0–P3 NAVIGATION WIRING
+Date: January 18, 2026
+From: TGA1 (Michael)
+To: Replit Agent (“Jason Bourne Edition”)
+Purpose: Wire Lorenz, Horizons, ATP, and E2 Cosmology to enable the first navigation test.
+You already have:
+
+CHR11 (Temporal) — complete, tested
+CHR12 (Spatial) — implemented, not yet tested
+Cosmology/lattice-constants — physics constants for the medium
+You will now close four gaps:
+P0: Lorenz → Geodesic coupling
+P1: Horizon enforcement (computeHorizons)
+P2: ATP debit per step
+P3: E2 cosmology checks
+SCOPE CONSTRAINT
+You ARE authorized to:
+Modify only these files (exact paths may vary slightly; adapt only if structure differs):
+server/biollm/organism/temporal/temporal-pipeline.ts
+server/biollm/organism/cosmology/horizons.ts (CREATE)
+server/biollm/organism/cosmology/index.ts
+server/biollm/organism/chr7/* (Metabolic manager / ATP budget — minimal wiring only)
+server/biollm/organism/regulation/e2-constitutional.ts
+You are NOT authorized to:
+Change TickClock behavior or temporal lock semantics
+Change Lorenz integration constants (σ, ρ, β, dt)
+Change CHR12 geodesic math (gravity, curvature, resistance)
+Modify WORM types or persistence behavior
+Add or remove tests (no new test files in this directive)
+All changes must be additive and minimal.
+P0 — Lorenz → Geodesic Coupling
+Goal: Use Lorenz state as a soft bias for CHR12 geodesic motion.
+Files: server/biollm/organism/temporal/temporal-pipeline.ts (only)
+Read Lorenz state from TickClock
+If there is already a getter on TickClock (e.g. getLorenzState()), use it.
+If not, add a read-only accessor to tick-clock.ts:
+// In TickClock class (READ-ONLY accessor; do not change Lorenz dynamics)
+public getLorenzState() {
+  return { ...this._lorenzState };
+}
+Normalize Lorenz coordinates to manifold bias
+In temporal-pipeline.ts, inside the main tick function (where you already call this.tickClock and this.geodesicEngine):
+After the Lorenz step has been taken, compute a bias:
+const lorenz = this.tickClock.getLorenzState();
+// Simple normalization/scaling into [-1, 1] manifold
+const lorenzBias = {
+  u: Math.max(-1, Math.min(1, lorenz.x / 10)),  // tweak only if needed
+  v: Math.max(-1, Math.min(1, lorenz.y / 10)),
+  w: Math.max(-1, Math.min(1, lorenz.z / 50)),  // softer pull on w
+};
+Pass bias into geodesic step
+Where you currently call:
+const geodesicStep = this.geodesicEngine.step(tick);
+change to:
+const geodesicStep = this.geodesicEngine.step(tick, lorenzBias);
+Do not alter temporal lock or WORM
+Keep the lock → process → unlock pattern intact.
+Do not add any new WORM events in this directive.
+P1 — Horizon Enforcement (computeHorizonRadius)
+Goal: Compute a spherical reach radius based on metabolic and curvature state.
+Files:
+server/biollm/organism/cosmology/horizons.ts (CREATE)
+server/biollm/organism/cosmology/index.ts (MODIFY)
+1. Create horizons.ts
+Create server/biollm/organism/cosmology/horizons.ts with:
+/**
+ * HORIZONS — Semantic Reachability in the Cosmology Layer
+ *
+ * Computes the effective horizon radius (R_horizon) given:
+ * - metabolic state (H_current vs H_max)
+ * - local curvature (κ)
+ *
+ * R_horizon = HORIZON_BASE_CONSTANT * (H_max - H_current)
+ *             / (F_energy * F_curvature)
+ */
+
+import {
+  METABOLIC_CAPACITY_MAX,
+  HORIZON_BASE_CONSTANT,
+  CURVATURE_THRESHOLD,
+} from './lattice-constants';
+
+export interface HorizonContext {
+  /** Current ATP load / energy used in this inference */
+  readonly energyUsed: number;      // H_current
+  /** Local curvature κ at the current position */
+  readonly curvature: number;
+}
+
+export function computeHorizonRadius(ctx: HorizonContext): number {
+  const H_max = METABOLIC_CAPACITY_MAX;
+  const H_current = Math.max(0, Math.min(H_max, ctx.energyUsed));
+
+  // Prevent division by zero / singularity
+  if (H_current >= H_max) return 0;
+
+  // Energy factor: asymptotically grows as we approach H_max
+  const energyRatio = H_current / H_max;
+  const F_energy = 1 / Math.sqrt(1 - energyRatio * energyRatio);
+
+  // Curvature factor: exponential growth with κ
+  const curvature = Math.max(0, ctx.curvature);
+  const F_curvature = Math.exp(curvature / (CURVATURE_THRESHOLD || 1));
+
+  const denominator = F_energy * F_curvature || 1;
+  const R = HORIZON_BASE_CONSTANT * (H_max - H_current) / denominator;
+
+  return Math.max(0, R);
+}
+2. Export from cosmology index
+In server/biollm/organism/cosmology/index.ts add:
+export * from './horizons';
+3. Use horizon in temporal pipeline (non-throwing for now)
+In temporal-pipeline.ts, after you compute local curvature and before or right after the geodesic step, prepare data for later E2 checks:
+Do not throw yet in the pipeline.
+Just compute and include horizon info in the step result so E2 can enforce later.
+Example (pseudo):
+// After geodesic step is computed
+const spatialState = this.geodesicEngine.getState();
+const horizonRadius = computeHorizonRadius({
+  energyUsed: this.metabolicManager?.getCurrentInferenceEnergy?.() ?? 0,
+  curvature: spatialState.localCurvature,
+});
+
+// Add to TemporalStepResult if there is a place to stash cosmology info
+// (if not, skip this part now and let E2 call computeHorizonRadius directly later)
+If the current result type has no cosmology fields, do not refactor it; E2 will call computeHorizonRadius independently in P3.
+P2 — ATP Debit (CHR7 Metabolic Sovereignty)
+Goal: Make GeodesicStep.energyCost actually reduce ATP.
+Files: CHR7 metabolic manager (path may be server/biollm/organism/chr7/metabolic-manager.ts or similar) and temporal-pipeline.ts.
+1. Locate the Metabolic Manager
+Find the CHR7 implementation that exposes ATP/energy, something like:
+MetabolicManager or MetabolicState
+Methods such as: debitATP(amount), getATP(), getBudget(), etc.
+If no debit method exists but a writable ATP field does, add a minimal method:
+public debitATP(amount: number): void {
+  const safeAmount = Math.max(0, amount);
+  this._currentATP = Math.max(0, this._currentATP - safeAmount);
+}
+No new features — just a safe subtract.
+2. Wire debit into temporal-pipeline.ts
+After computing geodesicStep:
+if (this.metabolicManager && geodesicStep.energyCost > 0) {
+  this.metabolicManager.debitATP(geodesicStep.energyCost);
+}
+For now:
+Do not throw on ATP depletion here.
+Just ensure ATP never goes negative (clamp in manager).
+ATP depletion will be interpreted by E2 cosmology in P3.
+P3 — E2 Cosmology Checks (Layer 3)
+Goal: Make E2’s Layer 3 aware of cosmology: horizon + curvature.
+File: server/biollm/organism/regulation/e2-constitutional.ts
+1. Import what you need
+At top of e2-constitutional.ts:
+import { computeHorizonRadius } from '../cosmology';
+import { euclideanDistance } from '../chr12';  // from spatial-state.ts
+import { CURVATURE_MAX } from '../cosmology/lattice-constants';
+(adapt relative paths as needed)
+2. Extend Layer 3 validator with COSMO_* checks
+Find the Level 3 / manifold-region / environment validation function. It likely inspects target coordinates, curvature, etc.
+You will add cosmology checks, not replace existing ones.
+
+Pseudo-structure:
+
+function validateLayer3Manifold(context: ManifoldValidationContext): ValidationResult {
+  const baseResult = existingChecks(context);
+  if (!baseResult.ok) return baseResult;
+
+  const { currentPosition, targetPosition, localCurvature, energyUsed } = context;
+
+  // 1) Curvature bound
+  if (localCurvature > CURVATURE_MAX) {
+    return {
+      ok: false,
+      code: 'COSMO_CURVATURE_BREACH',
+      severity: 'VIOLATION',
+      message: 'Target lies in region with non-physical curvature',
+    };
+  }
+
+  // 2) Horizon radius / energy bound
+  const R_horizon = computeHorizonRadius({
+    energyUsed,
+    curvature: localCurvature,
+  });
+
+  const distance = euclideanDistance(currentPosition, targetPosition);
+
+  if (distance > R_horizon) {
+    return {
+      ok: false,
+      code: 'COSMO_ENERGY_BREACH',
+      severity: 'VIOLATION',
+      message: 'Target lies beyond current metabolic horizon',
+    };
+  }
+
+  return baseResult; // or { ok: true, ... } merged with existing result
+}
+Constraints:
+Do not change existing codes or semantics.
+Add COSMO_ENERGY_BREACH and COSMO_CURVATURE_BREACH only if they don’t already exist; if they do, reuse them.
+3. Make sure the context includes what you need
+If ManifoldValidationContext doesn’t yet include:
+currentPosition: ManifoldCoordinate
+targetPosition: ManifoldCoordinate
+localCurvature: number
+energyUsed: number
+then extend the context type minimally to carry these values from wherever they are computed (CHR12 + CHR7). Use existing plumbing as much as possible; don’t refactor the overall E2 architecture.
+VERIFICATION
+Run the following from repo root:
+echo "=== TypeScript Check ===" && \
+cd server && npx tsc --noEmit 2>&1 | grep -c "error" && \
+echo "=== COSMOLOGY EXPORTS ===" && \
+grep -c "computeHorizonRadius" biollm/organism/cosmology/index.ts && \
+echo "=== TEMPORAL PIPELINE LORENZ/GEODESIC ===" && \
+grep -n "geodesicEngine.step" biollm/organism/temporal/temporal-pipeline.ts && \
+grep -n "getLorenzState" biollm/organism/temporal/temporal-pipeline.ts && \
+echo "=== E2 COSMO_* ===" && \
+grep -n "COSMO_ENERGY_BREACH" biollm/organism/regulation/e2-constitutional.ts || true && \
+grep -n "COSMO_CURVATURE_BREACH" biollm/organism/regulation/e2-constitutional.ts || true && \
+echo "=== ALL CHECKS COMPLETE ==="
+Expected:
+TypeScript error count: 0
+computeHorizonRadius exported once from cosmology index
+geodesicEngine.step called with 2 args (tick, bias)
+getLorenzState used in temporal pipeline
+COSMO_ENERGY_BREACH and COSMO_CURVATURE_BREACH referenced in E2
+COMPLETION REPORT FORMAT (AGENT)
+When done, respond with:
+PART P0 (Lorenz → Geodesic): [PASS/FAIL] – brief reason
+PART P1 (Horizon Enforcement): [PASS/FAIL] – brief reason
+PART P2 (ATP Debit): [PASS/FAIL] – brief reason
+PART P3 (E2 Cosmology): [PASS/FAIL] – brief reason
+
+Files created: [list]
+Files modified: [list]
+TypeScript errors: [count]
+Scope violations: [count]
+Then stop.
+This gets you exactly to the point where the Constitutional Anchor navigation test is meaningful: every step has chaotic bias, real cost, and constitutional physics watching the horizon.

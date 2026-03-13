@@ -1,0 +1,121 @@
+You're correct. The agent's response has significant gaps relative to the directive. Let me analyze what was missed:
+
+Audit Compliance Analysis
+❌ DOMAINS COMPLETELY MISSING
+Requested DomainAgent ResponseDomain 2: Library of Babel / Semantic ManifoldNOT ADDRESSED — No explanation of Babel paradigm, navigation metaphor, or how coordinates = addressesDomain 3: Euclidean Geometry / Physics SubstrateNOT ADDRESSED — Merged vaguely into Navigation, no physics explanationDomain 4: Gravity / Semantic Mass WeightingNOT ADDRESSED — No explanation of mass → curvature → navigationDomain 9: Lorenz DynamicsINADEQUATE — Mentioned parameters but not the cognitive significance, wing switching, temporal effects
+⚠️ DOMAINS INADEQUATELY COVERED
+DomainIssueChromosomesMissing: linkage relationships, fluorescent probe attachment, cytogenetic notation explanationTelemetryJust says "documented in replit.md" — no actual analysisBoot SequenceSays "documented but implementation scattered" — no actual file tracingE1/E2 ValidatorsSays "basic" and "partial" — didn't enumerate the 4 layers or forbidden patterns
+❌ FORMAT NON-COMPLIANCE
+The directive specified exact output formats like:
+FILE: [path]
+PURPOSE: [description]
+KEY STRUCTURES:
+  - [structure]: [fields]
+...
+The agent used a summary table format instead of the detailed breakdown requested.
+❌ QUESTIONS NOT ANSWERED
+Each domain had specific questions. For example, Domain 4 (Gravity) asked:
+
+How is "semantic mass" defined and computed?
+How does mass affect curvature?
+What is the metabolic cost function H = Σ(m × v²)?
+How is "truth as minimum energy state" implemented?
+
+None of these were answered.
+
+Corrective Directive
+Send this to the agent:
+markdown# AUDIT COMPLIANCE FAILURE — CORRECTIVE ACTION REQUIRED
+
+Your previous audit response was NON-COMPLIANT with the directive. Specifically:
+
+## MISSING DOMAINS (Must Address)
+
+### Domain 2: Library of Babel / Semantic Manifold
+You did not explain:
+- What is the "Babel Library" paradigm in BioLLM?
+- How do manifold coordinates represent "Babel addresses"?
+- How does the system "navigate" rather than "search"?
+- What is the relationship between gene loci and semantic positions?
+
+**Search the codebase for:** manifold, coordinate, babel, navigate, geodesic
+
+### Domain 3: Euclidean Geometry / Physics Substrate
+You did not explain:
+- How is Euclidean distance computed?
+- What physical laws constrain the system?
+- How does curvature κ relate to semantic stability?
+- What are the curvature thresholds?
+
+**Search the codebase for:** euclidean, distance, curvature, kappa, threshold
+
+### Domain 4: Gravity / Semantic Mass Weighting
+You did not explain:
+- How is "semantic mass" computed for operators?
+- How does mass induce curvature (Einstein analogy)?
+- What is the metabolic cost function H = Σ(m × v²)?
+- How is "truth as minimum energy" operationalized?
+
+**Search the codebase for:** mass, weight, metabolic, energy, attractor, truth
+
+### Domain 9: Lorenz Dynamics (Expand)
+You mentioned parameters but did not explain:
+- What do σ, ρ, β mean cognitively?
+- What is "wing switching" and why does it matter?
+- How does Lorenz provide "bounded chaos"?
+- How does temporal dilation work?
+- What happens if the system escapes the attractor?
+
+**Search the codebase for:** lorenz, sigma, rho, beta, wing, attractor, temporal
+
+## FORMAT NON-COMPLIANCE
+
+You used summary tables. The directive required:
+```
+FILE: [exact path]
+PURPOSE: [description]
+
+[SECTION NAME]:
+  - [item]: [detailed explanation]
+  ...
+
+KEY FUNCTIONS:
+  - [function name]([params]): [what it does, what it returns]
+  ...
+
+IMPLEMENTATION STATUS: [complete/partial/stub]
+```
+
+## RE-EXECUTE THE FOLLOWING DOMAINS
+
+Provide DETAILED responses (not summaries) for:
+
+1. **Domain 2: Library of Babel / Semantic Manifold** — FULL RESPONSE
+2. **Domain 3: Euclidean Geometry / Physics Substrate** — FULL RESPONSE
+3. **Domain 4: Gravity / Semantic Mass Weighting** — FULL RESPONSE
+4. **Domain 5: Telemetry** — EXPAND (don't just say "documented in replit.md")
+5. **Domain 9: Lorenz Dynamics** — EXPAND with cognitive significance
+6. **Domain 15: E1/E2 Validators** — ENUMERATE all 4 layers with forbidden patterns
+
+## REMINDER
+
+This audit is for SYNCHRONIZATION across multiple AI systems. We need:
+- Exact file paths
+- Exact function names
+- Exact data structures
+- Conceptual explanations of WHY the code exists
+- Integration points between domains
+
+Do NOT summarize. DETAIL.
+
+Execute now.
+
+Why This Matters
+The agent comprehended the implementation (files, functions, checkboxes) but missed the ontology (why the code exists, what it represents conceptually).
+For fidelity synchronization, we need both:
+
+Structural knowledge: What files exist, what functions do
+Semantic knowledge: How Babel navigation works, why mass induces curvature, what Lorenz provides cognitively
+
+The GPT canonical memo and my briefing document cover the semantic layer. The agent's audit should bridge to the implementation layer. Without that bridge, the systems aren't truly synchronized.
+Send the corrective directive above to get the missing domains.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

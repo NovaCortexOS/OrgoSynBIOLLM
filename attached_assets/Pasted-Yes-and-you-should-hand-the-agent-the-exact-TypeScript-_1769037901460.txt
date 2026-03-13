@@ -1,0 +1,260 @@
+Yes — and you should hand the agent the exact TypeScript logic, because “Manhattan cubie distance” is the kind of phrase that sounds concrete but gets implemented wrong 9 different ways if you don’t pin it down.
+Two key points before code:
+
+Seeded scramble = legitimate text→CubeState.
+It’s deterministic, produces a reachable state, and doesn’t rely on fake 1D subtraction.
+“Manhattan cubie distance” is only legitimate if you define a real embedding of cubies into 
+(
+x
+,
+y
+,
+z
+)
+(x,y,z) or you use an equivalent proxy that’s strictly computed from cube state and target state.
+The simplest correct version that avoids sticker-coordinate headaches is:
+piece mismatch count (position mismatch)
+orientation mismatch count (twist/flip mismatch)
+Optionally weighted.
+That is still a real cube-state metric proxy (a heuristic), and it’s far harder to botch than sticker-Manhattan.
+If you insist on true 
+(
+x
+,
+y
+,
+z
+)
+(x,y,z) Manhattan, you must define a fixed coordinate for each slot (corner/edge positions). That’s doable, but you’ll spend time.
+
+Below are both: the robust minimal heuristic (recommended now) and the stricter coordinate Manhattan variant (upgrade later).
+
+A) Recommended now: Slot+Orientation mismatch heuristic (real, easy, stable)
+Why it’s “real”
+It uses only:
+current cube permutation and orientations
+target cube permutation and orientations
+No 1D address arithmetic. No simulated progress.
+Distance definition
+Let:
+cornerPos[i] = which corner cubie is in corner slot i (0–7)
+cornerOri[i] = orientation of that corner cubie in that slot (0–2)
+similarly for edges with 12 slots, edge orientation 0–1
+Then:
+d
+=
+w
+p
+⋅
+(
+#
+pieces in wrong slot
+)
++
+w
+o
+⋅
+(
+#
+pieces with wrong orientation
+)
+d=w 
+p
+​	
+ ⋅(#pieces in wrong slot)+w 
+o
+​	
+ ⋅(#pieces with wrong orientation)
+This correlates well with “closeness” and is sufficient to drive greedy descent + annealing.
+TypeScript (drop-in structure)
+// Types should match your existing cube-state.ts
+type CornerOri = 0 | 1 | 2;
+type EdgeOri = 0 | 1;
+
+interface CubeState {
+  corners: { piece: number; ori: CornerOri }[]; // length 8; slot index = array index
+  edges: { piece: number; ori: EdgeOri }[];     // length 12
+}
+
+interface DistanceWeights {
+  pos: number;     // w_p
+  ori: number;     // w_o
+  slotBonus?: number; // optional: reward exact match (rarely needed)
+}
+
+export function cubeHeuristicDistance(
+  current: CubeState,
+  target: CubeState,
+  w: DistanceWeights = { pos: 1, ori: 0.5 }
+): number {
+  let posWrong = 0;
+  let oriWrong = 0;
+
+  for (let slot = 0; slot < 8; slot++) {
+    const c = current.corners[slot];
+    const t = target.corners[slot];
+    if (c.piece !== t.piece) posWrong++;
+    else if (c.ori !== t.ori) oriWrong++;
+  }
+
+  for (let slot = 0; slot < 12; slot++) {
+    const e = current.edges[slot];
+    const t = target.edges[slot];
+    if (e.piece !== t.piece) posWrong++;
+    else if (e.ori !== t.ori) oriWrong++;
+  }
+
+  return w.pos * posWrong + w.ori * oriWrong;
+}
+Normalization bound
+Max posWrong is 20 (all pieces in wrong slot), max oriWrong is 20 (if all pieces right but twisted/flipped, though not all combos are reachable). So upper bound ~40-ish depending on weights.
+So normalization is easy:
+
+const dNorm = d / 40; // conservative
+B) Strict upgrade: True Manhattan distance in 
+(
+x
+,
+y
+,
+z
+)
+(x,y,z) slot coordinates
+If you want the exact “Δ=|x-x’|+|y-y’|+|z-z’|” story, you need a coordinate for each slot:
+Slot coordinates (standard cube embedding)
+Corners (8): coordinates are (±1, ±1, ±1)
+Edges (12): coordinates are permutations of (±1, ±1, 0)
+Define arrays:
+
+const CORNER_SLOT_XYZ: [number, number, number][] = [
+  [ 1,  1,  1],  // 0
+  [ 1,  1, -1],  // 1
+  [ 1, -1,  1],  // 2
+  [ 1, -1, -1],  // 3
+  [-1,  1,  1],  // 4
+  [-1,  1, -1],  // 5
+  [-1, -1,  1],  // 6
+  [-1, -1, -1],  // 7
+];
+
+const EDGE_SLOT_XYZ: [number, number, number][] = [
+  [ 1,  1,  0], [ 1, -1,  0], [-1,  1,  0], [-1, -1,  0],
+  [ 1,  0,  1], [ 1,  0, -1], [-1,  0,  1], [-1,  0, -1],
+  [ 0,  1,  1], [ 0,  1, -1], [ 0, -1,  1], [ 0, -1, -1],
+];
+But: you must map “piece ID” to its slot in the target state
+So you need reverse lookup maps:
+function invertSlots(state: CubeState) {
+  const cornerPieceToSlot = new Map<number, number>();
+  const edgePieceToSlot = new Map<number, number>();
+  for (let slot = 0; slot < 8; slot++) cornerPieceToSlot.set(state.corners[slot].piece, slot);
+  for (let slot = 0; slot < 12; slot++) edgePieceToSlot.set(state.edges[slot].piece, slot);
+  return { cornerPieceToSlot, edgePieceToSlot };
+}
+Manhattan distance computed in slot space
+function manhattan(a: [number, number, number], b: [number, number, number]) {
+  return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+}
+
+export function manhattanCubieDistance(current: CubeState, target: CubeState): number {
+  const { cornerPieceToSlot, edgePieceToSlot } = invertSlots(target);
+
+  let d = 0;
+
+  for (let curSlot = 0; curSlot < 8; curSlot++) {
+    const piece = current.corners[curSlot].piece;
+    const tgtSlot = cornerPieceToSlot.get(piece);
+    if (tgtSlot === undefined) continue; // should never happen
+    d += manhattan(CORNER_SLOT_XYZ[curSlot], CORNER_SLOT_XYZ[tgtSlot]);
+    // orientation penalty if the piece is in the right slot but wrong twist
+    if (curSlot === tgtSlot && current.corners[curSlot].ori !== target.corners[curSlot].ori) d += 1;
+  }
+
+  for (let curSlot = 0; curSlot < 12; curSlot++) {
+    const piece = current.edges[curSlot].piece;
+    const tgtSlot = edgePieceToSlot.get(piece);
+    if (tgtSlot === undefined) continue;
+    d += manhattan(EDGE_SLOT_XYZ[curSlot], EDGE_SLOT_XYZ[tgtSlot]);
+    if (curSlot === tgtSlot && current.edges[curSlot].ori !== target.edges[curSlot].ori) d += 1;
+  }
+
+  return d;
+}
+This is a genuine 3D “proprioceptive” heuristic.
+C) Deterministic text → CubeState (seeded scramble)
+This needs to be precise too: no “random moves,” no state carryover.
+Requirements
+Hash text to seed
+PRNG from seed
+Generate L moves from 18-move set
+Apply moves to a solved cube to obtain target state
+Pseudo-structure:
+export function textToTargetCubeState(text: string, L = 25): CubeState {
+  const seed = sha256ToUint32(text); // stable
+  const rng = mulberry32(seed);
+  const moves = generateScrambleMoves(rng, L);
+  return applyMoves(makeSolvedCube(), moves);
+}
+Important constraints:
+avoid immediate inverses (R then R’) because it wastes entropy
+avoid repeating same face too much (optional)
+D) How move desirability + energy should be defined (real)
+Given distance 
+d
+d from cube state space, you can define:
+U
+=
+(
+1
+−
+α
+)
+⋅
+d
+d
+max
+⁡
++
+α
+⋅
+K
+U=(1−α)⋅ 
+d 
+max
+​	
+ 
+d
+​	
+ +α⋅K
+Where:
+K
+K is curvature penalty (if available)
+d
+max
+⁡
+d 
+max
+​	
+  is a fixed bound (e.g. 150 for Manhattan variant, ~40 for mismatch variant)
+Then each tick:
+compute U for each candidate move
+select argmin(U) (or Boltzmann with Lorenz temperature)
+This is “real” and cannot be mistaken for 1D address subtraction.
+E) What to tell the agent so it doesn’t drift into hacks again
+Use this exact instruction:
+Implement textToTargetCubeState() via seeded scramble from solved cube.
+Implement cubeHeuristicDistance(current,target) using slot+orientation mismatch first. (Optional upgrade later: manhattanCubieDistance with fixed slot coordinates.)
+Define U = (1-α)*(d/dMax) + α*K.
+For each step evaluate all 18 moves, pick move minimizing U (Boltzmann optional).
+Do not use BigInt offsets, do not scale numbers to force progress, do not “simulate” convergence.
+Add tests: from current state, chosen move must not increase d for ≥70% of random trials at low temperature.
+My recommendation
+Start with A (slot+orientation mismatch) for correctness and speed.
+Once that’s stable, upgrade to B (true Manhattan) if you still want the physical narrative.
+If you want, I’ll tailor the code to your repo’s actual CubeState structure (piece IDs, orientation encoding, move application signatures) — but the logic above is the core that prevents “demo hacks” while staying implementable in TypeScript.
+
+
+
+
+
+ChatGPT can make mistakes. Check

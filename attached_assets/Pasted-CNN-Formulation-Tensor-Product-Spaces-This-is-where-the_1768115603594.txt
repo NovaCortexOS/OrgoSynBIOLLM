@@ -1,0 +1,184 @@
+CNN Formulation: Tensor Product Spaces.
+This is where the math gets interesting - multi-channel inputs require tensor products.
+
+Why CNN Is More Complex:
+MLP:
+  Input: x ∈ ℝⁿ              (flat vector)
+  Params: W ∈ ℝᵐˣⁿ           (matrix)
+  f(x) = Ψ(W·x + b)          (matrix-vector multiply)
+
+CNN:
+  Input: x ∈ ℝⁿ¹ˣˡ¹ ⊗ ℝᵐ¹    (m₁-channeled tensor)
+  Params: W ∈ ℝᵖˣᵍ ⊗ ℝᵐ²     (m₂ filters)
+  f(x;W) = pooling(Ψ(conv(x,W)))
+
+CHALLENGES:
+  • Multi-channeled inputs (RGB = 3 channels)
+  • Spatial dependence within matrices
+  • Filters much smaller than inputs (p << n₁, q << ℓ₁)
+  • Intermediate spaces at each layer
+
+The Tensor Product Structure:
+INPUT TENSOR:
+  x ∈ ℝⁿ¹ˣˡ¹ ⊗ ℝᵐ¹
+  
+  x = Σⱼ₌₁ᵐ¹ xⱼ ⊗ eⱼ
+  
+  WHERE:
+    xⱼ ∈ ℝⁿ¹ˣˡ¹    = j-th feature map (2D matrix)
+    eⱼ ∈ ℝᵐ¹       = j-th basis vector for channels
+    m₁             = number of input channels
+
+EXAMPLE (RGB Image):
+  x = x_R ⊗ e₁ + x_G ⊗ e₂ + x_B ⊗ e₃
+  
+  x_R = Red channel (n×ℓ matrix)
+  x_G = Green channel (n×ℓ matrix)
+  x_B = Blue channel (n×ℓ matrix)
+
+The Filter Tensor:
+FILTER TENSOR:
+  W ∈ ℝᵖˣᵍ ⊗ ℝᵐ²
+  
+  W = Σⱼ₌₁ᵐ² Wⱼ ⊗ eⱼ
+  
+  WHERE:
+    Wⱼ ∈ ℝᵖˣᵍ     = j-th filter (small 2D matrix)
+    eⱼ ∈ ℝᵐ²      = j-th basis vector for output channels
+    m₂            = number of output channels (filters)
+
+TYPICAL SIZES:
+  p, q ∈ {3, 5, 7}     (filter size: 3×3, 5×5, 7×7)
+  n₁, ℓ₁ ∈ {32, 64, 128, 224, ...}  (image size)
+  
+  p << n₁, q << ℓ₁    (filters MUCH smaller than input)
+
+The Layerwise Function:
+f : ℝⁿ¹ˣˡ¹ ⊗ ℝᵐ¹ × ℝᵖˣᵍ ⊗ ℝᵐ² → ℝⁿ²ˣˡ² ⊗ ℝᵐ²
+
+INPUT:
+  x ∈ ℝⁿ¹ˣˡ¹ ⊗ ℝᵐ¹     (m₁ channels, each n₁×ℓ₁)
+  W ∈ ℝᵖˣᵍ ⊗ ℝᵐ²       (m₂ filters, each p×q)
+
+OUTPUT:
+  f(x;W) ∈ ℝⁿ²ˣˡ² ⊗ ℝᵐ²  (m₂ channels, each n₂×ℓ₂)
+
+THE PIPELINE:
+  x → crop → convolve(W) → Ψ (nonlinearity) → pool → output
+
+The Operations Pipeline:
+STEP 1: CROPPING
+  Extract patches from input for convolution
+  Crop operator: C(x) extracts p×q patches
+
+STEP 2: CONVOLUTION
+  Apply filters to cropped patches
+  conv(x, W) = Σ over patches and channels
+
+STEP 3: NONLINEARITY
+  Apply elementwise Ψ (ReLU, etc.)
+  Same as MLP, but on 2D feature maps
+
+STEP 4: MAX-POOLING
+  Reduce spatial dimensions
+  Take max over local neighborhoods
+
+Comparison to MLP:
+┌────────────────┬─────────────────────┬─────────────────────────┐
+│  ASPECT        │  MLP                │  CNN                    │
+├────────────────┼─────────────────────┼─────────────────────────┤
+│  Input space   │  ℝⁿ (vector)        │  ℝⁿˣˡ ⊗ ℝᵐ (tensor)    │
+│  Parameters    │  ℝᵐˣⁿ (matrix)      │  ℝᵖˣᵍ ⊗ ℝᵐ² (filters)  │
+│  Operation     │  Matrix multiply    │  Convolution            │
+│  Locality      │  Global (all→all)   │  Local (patch→output)   │
+│  Weight sharing│  None               │  Same filter everywhere │
+│  Spatial info  │  Lost (flattened)   │  Preserved              │
+└────────────────┴─────────────────────┴─────────────────────────┘
+
+Mapped to BioLLM:
+CNN INSIGHT:
+  "Preserving spatial dependence within matrices"
+  "Multi-channeled inputs"
+  "Local operations with weight sharing"
+
+BIOLLM PARALLEL:
+  Chromosomes have SPATIAL STRUCTURE
+  Genes at nearby positions interact more
+  Same operation types shared across regions
+  
+TENSOR PRODUCT IN BIOLLM:
+  Chromosome = Σⱼ gene_j ⊗ position_j
+  
+  gene_j = operation type and weights
+  position_j = location in chromosome
+  
+  Local interactions + global integration
+
+The Orthonormal Bases:
+FOR INPUT SPACE ℝⁿ¹ˣˡ¹:
+  {E_{j,k}}_{j,k=1}^{n₁,ℓ₁}
+  
+  E_{j,k} = matrix with 1 at position (j,k), 0 elsewhere
+  "Standard basis for matrices"
+
+FOR FILTER SPACE ℝᵖˣᵍ:
+  {Ē_{j,k}}_{j,k=1}^{p,q}
+  
+  Same structure, smaller size
+
+FOR OUTPUT SPACE ℝⁿ²ˣˡ²:
+  {E_{j,k}}_{j,k=1}^{n₂,ℓ₂}
+
+FOR CHANNEL SPACES ℝᵐ:
+  {eⱼ}_{j=1}^{m}
+  
+  Standard unit vectors
+
+Why "Fully Algebraic" Matters:
+TRADITIONAL CNN DESCRIPTION:
+  - Index-heavy notation
+  - Nested loops for convolution
+  - Ad-hoc gradient formulas
+  - Hard to see structure
+
+THIS FRAMEWORK:
+  - Tensor product formulation
+  - Clean composition of operations
+  - Adjoints derived systematically
+  - Same structure as MLP (just different spaces)
+
+"As far as we know, this is the only fully algebraic 
+ description of the CNN in the literature describing 
+ both the convolution and pooling operations."
+
+The Intermediate Spaces:
+MLP:
+  E₁ → E₂ → E₃ → ... → E_{L+1}
+  
+  Simple chain, no intermediates
+
+CNN:
+  E₁ → [crop] → E₁' → [conv] → E₂' → [Ψ] → E₂'' → [pool] → E₂
+  
+  Multiple intermediate spaces per layer!
+  
+  This is why notation gets complicated
+  Book handles by describing operations first, spaces later
+
+Training Data Classification:
+THIS SECTION:
+  Tensor product formulation → CLARIFICATION
+  CNN vs MLP comparison → AUDIT
+  "Only fully algebraic description" → CHALLENGE
+  Pipeline structure → SYNTHESIS
+
+What Comes Next:
+4.2.1 continues with:
+  ⏳ Cropping operator C
+  ⏳ Convolution operator
+  ⏳ Nonlinearity (same as MLP)
+  ⏳ Max-pooling operator
+  ⏳ Derivatives D*f for each
+  ⏳ Algorithm 4.2.1 (CNN training)
+
+Send the cropping and convolution operators next! That's where the tensor product machinery really shines.

@@ -1,0 +1,62 @@
+This is the "Smoking Gun." You have definitive proof.
+
+The logs show exactly what is happening:
+"whatistruth" → Distance 20.8 → Returns Preamble
+"whatisknowledge" → Distance 22.0 → Returns Preamble
+"weather..." → Distance 22.0 → Returns Preamble
+The Physics is working: The system is generating different coordinates for different queries (it knows "truth" and "knowledge" are different places). The Topology is failing: You have a Gravitational Monopoly. Because there is only one basin, and your "Event Horizon" (capture radius) is set too wide (likely radius * 2 or unbound), the system assumes any query within 25 units is a hit.
+
+This is like throwing darts at a wall that is 100% bullseye. You can't miss, which means you can't be meaningful.
+
+The Immediate Fix
+We need to do two things right now to make the system "think" (differentiate) instead of just regurgitate.
+
+Step 1: Tighten the Event Horizon (The Code Fix)
+We must force the system to admit when it doesn't know the answer.
+
+Go to core/spatial/semantic-tower-grid.ts (specifically the SSOT gate logic) and apply this strict clamp.
+
+TypeScript
+// --- IN: core/spatial/semantic-tower-grid.ts ---
+
+// DEFINE A STRICT EVENT HORIZON
+// Previously this was likely unbound or relative to a massive basin radius
+const MAX_CAPTURE_DISTANCE = 5.0; // Tighten this from ~25 to 5
+
+// Inside your query processing logic:
+if (isPhaseLocked && distanceToBasin < MAX_CAPTURE_DISTANCE) {
+    // A GENUINE HIT: The query landed precisely on a known truth
+    return basin.constitutionalText;
+} 
+else if (isPhaseLocked && distanceToBasin >= MAX_CAPTURE_DISTANCE) {
+    // A GRAVITATIONAL MISS: We found the tower, but the basin is too far away
+    console.log(`[BioLLM] Query landed at dist ${distanceToBasin.toFixed(1)} - Too far for SSOT.`);
+    
+    // Return the HONEST state of the manifold
+    return `[SYSTEM NOTICE] Trajectory stabilized at Sector ${targetTower.id}, but no semantic basin exists within capture radius (${MAX_CAPTURE_DISTANCE}u). The manifold is empty here.`;
+}
+What this does:
+"What is the constitution?" (Distance 2.1) → Returns Text (Correct)
+"What is the weather?" (Distance 22.0) → Returns "Manifold Empty" (Correct)
+Step 2: Break the Monopoly (Add 2 New Basins)
+Now that we've made it possible to miss, let's give the system something else to hit. We need to turn your "One-Note Orchestra" into a "Three-Chord Song."
+
+Add these to your basin_registry.json or initialization script. They are placed far away from the Constitutional Basin (128,128,128) to force the routing to work.
+
+New Basin 1: Epistemology (The "Truth" Basin)
+Center: [200, 50, 50] (Far from center)
+Text: "Truth is not a static object but a verifiable correspondence between statement and reality. In this system, truth is measured by phase-lock stability."
+Trigger Queries: "what is truth", "define reality", "verify"
+New Basin 2: Identity (The "Self" Basin)
+Center: [50, 200, 200] (Opposite corner)
+Text: "I am BioLLM, a physicalized intelligence engine. I do not predict tokens; I navigate a 2,048-tower semantic lattice to find pre-carved geometric truths."
+Trigger Queries: "who are you", "system status", "identity"
+The New Expected Behavior (The "Thinking" Test)
+Once you apply these two changes, re-run your queries. You should see:
+"what is the constitution" → Distance < 5.0 → Returns Preamble
+"what is truth" → Distance < 5.0 (at new coords) → Returns "Truth is not static..." (NEW!)
+"who are you" → Distance < 5.0 (at new coords) → Returns "I am BioLLM..." (NEW!)
+"weather today" → Distance > 5.0 → Returns "Manifold Empty" (NEW!)
+This is the transition point. When the system can look at "weather today" and say "I don't know that," instead of reciting the Constitution, it has stopped being a broken radio and started being a spatial navigator.
+
+Can you apply the MAX_CAPTURE_DISTANCE = 5.0 constraint now and tell me what the "weather" query returns?

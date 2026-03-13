@@ -1,0 +1,45 @@
+Wasserstein GAN
+One of the most recent major developments in neural network research is the
+creation of the GAN, which is a particular scheme for training an unsupervised
+generative model in which the goal is to produce artificial, but realistic, samples
+from some training data set [16]. In this framework, there are two networks which
+are pitted against each other: a generator that attempts to generate realistic samples,
+and a discriminator that attempts to distinguish between real and generated samples.
+Practitioners began to notice that training GANs was unstable in its original form
+[45], and suggested some heuristics to improve stability [48]. However, the problem
+of instability was not fully understood until [2] analyzed the GAN through the
+lens of differential geometry; they proved that the GAN objective function to be
+minimized was (almost surely) always at its maximum value under some weak
+assumptions about the data, which implied vanishing gradients in most regions
+of the generator distribution. This insight led to the creation of the Wasserstein
+GAN, which proposed to optimize the Wasserstein, or earth-mover, distance [54]
+between the data distribution and the generator distribution [3]. The result is a more
+reliable training procedure requiring fewer parameters but still producing highquality images, and we expect this new theoretical development to further improve
+the impressive results produced by GANs.
+8This was also inspired by biological function, as the ReLU activation function is a realistic
+description of neuron firing [20].
+1.4 Book Layout 7
+1.3 Mathematical Representations
+Although there has been some work done towards developing a theoretical understanding of neural networks, we still have a long way to go until the theory can
+reliably improve results in application. We conjecture that one of the reasons
+for this is the lack of a standard framework to analyze neural networks from
+an algebraic perspective. The current approach of describing neural networks as
+a computational graph and working over individual components [17] or using
+automatic differentiation (reviewed in [5]) to calculate derivatives is excellent for
+a majority of applications, as evidenced by the incredible empirical results that
+deep learning has achieved [35]. However, such an approach does not provide a
+satisfying theoretical description of the network as a whole, as it does not reference
+vector spaces defining the network inputs, or the associated parameters, at each
+layer. In simple networks, like the MLP, this is fine, but when dealing with more
+complex networks, like the CNN, it can be difficult to determine exactly how all
+of the components of the network fit together using a graphical approach or when
+strictly dealing with scalars. Thus, in this book, we propose a generic mathematical
+framework in which we can represent DNNs as vector-valued functions, taking
+care to define all operations that we use very clearly. For example, in the view of
+graphical models, it is quite common to differentiate nodes in the graph—which can
+be either scalars or vectors—with respect to parameters [17]; in this work, we view
+derivatives as operators which act on functions to produce new linear operators.
+Furthermore, the representations and definitions that we use for vector- and matrixvalued derivatives are unambiguous and clearly defined, which is not always the
+case in neural networks. One of the biggest debates regarding matrix derivatives is
+the numerator vs. denominator layout, described in [37]; our representation skirts
+this issue entirely by exclusively differentiating functions.

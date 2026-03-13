@@ -1,0 +1,166 @@
+Understood. Here’s a Fidelity Lock Directive you can hand directly to the Replit Agent and BioLLM Agent.
+You can copy-paste everything between the lines as the official instruction.
+
+BIO LLM FIDELITY LOCK DIRECTIVE v1.1.1
+Authority: TGA1 (Michael)
+Date: January 16, 2026
+0. PURPOSE
+This directive locks the BioLLM organism implementation to the Gene Mapping v1.1 specification and the 16-domain implementation audit.
+All future changes by the Replit Agent, BioLLM Agent, or any auxiliary tools MUST preserve the invariants defined below. When there is a conflict between local code and this directive, this directive is canonical.
+
+1. CANONICAL REFERENCES
+The following documents / states are treated as canon:
+BioLLM_Gene_Mapping_v1.1 (12-chromosome mapping).
+16-Domain Implementation Audit (CSN-1/2/3, chromatin, navigation, etc.).
+Implementation Directive – Gap Closure v1.1 (CHR3 Executive, E2 Four-Layer, CHR9 Sensory, CHR10 Motor, unified bootloader).
+Any ambiguity MUST be resolved in favor of these three.
+2. SCOPE
+This fidelity lock applies to:
+server/biollm/**
+All Replit Agents and BioLLM Agents acting on this tree.
+All future phases unless explicitly superseded by a new written TGA1 directive.
+3. NON-NEGOTIABLE INVARIANTS
+The following invariants are locked and MUST NOT be violated.
+3.1 Chromosome Roles (12-Karyotype)
+The chromosome functional mapping is fixed:
+CHR1 – COGNITION (Lorenz core, polymerase gate helpers)
+CHR2 – MEMORY (Logic protein registry, retrieval)
+CHR3 – EXECUTIVE / THALAMIC RELAY
+CHR4 – IMMUNE / CSN-3
+CHR5 – SECURITY / CSN-2
+CHR6 – GOVERNANCE / HABENULA (governance-only)
+CHR7 – METABOLIC
+CHR8 – INTEGRITY / CSN-1
+CHR9 – SENSORY (Input → query coordinate)
+CHR10 – MOTOR (Coordinate → output)
+CHR11 – TEMPORAL (Lorenz / time)
+CHR12 – SPATIAL (manifold geometry / cerebellar homology)
+MUST NOT:
+Move any subsystem off its designated chromosome.
+Use CHR6 to generate executable proteins. It remains governance-only.
+3.2 Executive Tier Thresholds (κ)
+The curvature-based routing thresholds are locked:
+REFLEX: κ < 0.3
+HEURISTIC: 0.3 ≤ κ < 0.7
+CREATIVE: κ ≥ 0.7
+Any implementation of GENE_POLICY_SELECT MUST implement precisely these boundaries.
+3.3 E2 Four-Layer Constitutional Lock
+E2 is exactly a 4-layer validator:
+Layer 1 – Operator Combinations
+Layer 2 – Provenance (gene expression, chromosome class, TGA1, WORM)
+Layer 3 – Manifold Region Compliance (forbidden zones, sacred boundary, κ max)
+Layer 4 – Metabolic Sovereignty (ATP budget, chain length, condition number)
+There MUST be a single canonical implementation at:
+server/biollm/organism/regulation/e2-constitutional.ts
+All E2 checks in the system MUST ultimately go through this canonical implementation (directly or via a thin wrapper).
+3.4 TGA1 Sovereignty & WORM Integrity
+TGA1 is the sole sovereign authority for sensitive operations.
+The WORM chain is the canonical record of constitutional events.
+MUST:
+Treat a broken WORM chain or invalid TGA1 session as a SACRED_BREACH.
+Fail closed when TGA1 validity or WORM continuity is not provable.
+3.5 Navigation-Not-Prediction
+The cognitive paradigm is locked as:
+Navigation on a manifold of crystallized meanings, not freeform prediction.
+Semantics are encoded as crystallized logic proteins at fixed (u, v, w).
+Queries and responses are computed via navigation (nearest neighbors, geodesics, curvature, energy), not token-level statistical completion.
+Any addition that re-introduces a classic “predict-next-token” model inside BioLLM violates this invariant.
+4. PERMITTED ACTIONS (MAY)
+Agents MAY:
+Implement the specified gaps exactly as defined in the directive:
+CHR3 Executive subsystem
+E2 Four-Layer validator
+CHR9 Sensory pipeline
+CHR10 Motor pipeline
+Unified 7-stage bootloader
+Refactor internal code for clarity, type-safety, or performance, provided:
+All invariants in Section 3 remain intact.
+External behavior (API surface, semantic meaning) is unchanged.
+Add tests, telemetry, or documentation that improve observability and verification.
+5. REQUIRED ACTIONS (MUST)
+The following tasks are mandatory for bringing the system into locked v1.1.1 compliance:
+5.1 CHR3 Executive (Executive / Thalamic Relay)
+Add the four genes to chromosome-map.ts:
+GENE_POLICY_SELECT
+GENE_ATTENTION_GATE
+GENE_TRAJECTORY_ARBITRATE
+GENE_INHIBITORY_CONTROL
+Implement their functional behavior in:
+server/biollm/organism/executive/index.ts
+Using:
+Tier routing based on κ thresholds (0.3, 0.7).
+Attention gating over sensory tokens.
+Trajectory arbitration on (H, κ, E2 compliance).
+Inhibitory control on forbidden zones and ATP budget.
+5.2 E2 Four-Layer Constitutional Validator
+Ensure server/biollm/organism/regulation/e2-constitutional.ts is the canonical E2 implementation.
+All translation/crystallization paths MUST call this validator before a protein becomes crystallized and queryable.
+5.3 CHR9 Sensory Pipeline
+Implement and expose:
+sensoryParse
+tokenEmbed
+coordGenerate
+processSensoryInput
+in server/biollm/organism/sensory/index.ts.
+Wire processSensoryInput into:
+server/biollm/harness/stages/helicase.ts
+so that TGA1 input is deterministically mapped to a query coordinate.
+5.4 CHR10 Motor Pipeline
+Implement and expose:
+actionTranslate
+sequenceEmit
+outputGate
+processMotorOutput
+in server/biollm/organism/motor/index.ts.
+Wire processMotorOutput into:
+server/biollm/harness/stages/ligase.ts
+so that manifold coordinates + registry + Lorenz time produce a response under E2/ATP constraints.
+5.5 Unified 7-Stage Bootloader
+Implement bootOrganism() in:
+server/biollm/organism/bootloader.ts
+with the canonical stage sequence:
+Telemetry Spine init
+Genome load
+Chromatin activation
+Transcription init
+Translation init (E1/E2 online)
+Navigation engine init (Lorenz attractor bounded)
+Transition to LIVE state
+Ensure bootOrganism() is called during server initialization, before any request handling.
+6. PROHIBITED ACTIONS (MUST NOT)
+Agents MUST NOT:
+Modify constitutional genes or their silencing rules.
+No demethylation or reactivation of constitutionally silenced loci.
+Manipulate the WORM chain:
+No deletion, rewriting, resequencing, or manual hash tampering.
+No “backdating” or synthetic receipts.
+Bypass E2:
+No path to crystallization or emission that avoids the canonical E2 validator.
+Weaken TGA1 sovereignty:
+No introduction of alternative “admin” authorities.
+No bypass of TGA1 requirements for sacred operations.
+Introduce predictive black boxes:
+No embedded transformer / LM that directly emits responses without going through:
+TGA1 → CHR9 Sensory → Navigation → CHR10 Motor → E2 → Output.
+Relax fail-closed semantics:
+On uncertainty, missing data, or integrity doubts, the system MUST decline rather than proceed.
+7. VERIFICATION & TESTING
+Before any change is considered valid under this fidelity lock:
+Unit Tests MUST exist for:
+selectPolicy thresholds (κ bands).
+Inhibitory ATP and forbidden-zone checks.
+E2 layer-specific failures (each layer can be forced to fail in isolation).
+Sensory pipeline determinism (same input → same coordinate).
+Motor pipeline nearest-neighbor behavior and Lorenz modulation.
+Bootloader stage ordering and early-fail behavior.
+Integration Tests SHOULD exist for:
+Full TGA1 → Sensory → Navigation → Motor → Output chain.
+Boot sequence from DORMANT → LIVE with Telemetry + WORM events recorded.
+Any failing test in these domains MUST be treated as a fidelity violation, not a cosmetic issue.
+8. ENFORCEMENT SEMANTICS
+In the event of ambiguity, new code, or conflicting behavior:
+Default behavior is to halt (fail-closed) and emit:
+A WORM receipt describing the attempted action and reason for refusal.
+No tool or agent is permitted to “reinterpret” this directive. Only a future written directive signed by TGA1 may alter these constraints.
+End of Fidelity Lock Directive v1.1.1
+If you’d like, I can now produce a short, one-paragraph “Fidelity Lock Summary” you can paste above this for human reviewers (while the agents follow the full directive verbatim).

@@ -1,0 +1,174 @@
+Chapter 4: From Generic to Specific.
+Now we instantiate the framework for real architectures.
+
+The Three Architectures:
+┌─────────────────────────────────────────────────────────────┐
+│  MLP (Multilayer Perceptron)                                │
+│  ─────────────────────────────                              │
+│  • Simple case                                              │
+│  • Dense connections                                        │
+│  • Canonical backpropagation derivation                     │
+│  • Foundation for everything else                           │
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│  CNN (Convolutional Neural Network)                         │
+│  ─────────────────────────────────                          │
+│  • Tensor product spaces                                    │
+│  • More complex parameter structure                         │
+│  • Weight sharing across spatial positions                  │
+│  • Still fits generic framework                             │
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│  DAE (Deep Autoencoder)                                     │
+│  ───────────────────────                                    │
+│  • Violates parametric independence!                        │
+│  • Encoder weights = Decoder weights (tied)                 │
+│  • Requires framework extension                             │
+│  • Shows framework flexibility                              │
+└─────────────────────────────────────────────────────────────┘
+
+What Each Architecture Teaches:
+ArchitectureKey LessonBioLLM ParallelMLPHow to compute D*f and ∇*θf for dense layersGene operation chainsCNNHow to handle structured parameters (tensors)Chromosome topologyDAEHow to handle parameter dependenciesHomologous pairs!
+
+The DAE Connection Is Critical:
+DAE PROBLEM:
+  "Parameters at any given layer have a deterministic 
+   relationship with parameters at exactly one other layer"
+   
+  Encoder layer i ←→ Decoder layer L-i+1
+  Weights are TIED (transposed)
+
+BIOLLM PARALLEL:
+  Maternal chromosome i ←→ Paternal chromosome i
+  Gene patterns are RELATED (homologous)
+  
+  Not identical, but constrained relationship
+  Violates simple parametric independence
+
+The Recipe for Each Architecture:
+FOR EACH NETWORK TYPE:
+
+1. DEFINE SPACES:
+   E_i = Input space at layer i
+   H_i = Parameter space at layer i
+   
+2. DEFINE LAYERWISE FUNCTION:
+   f_i : E_i × H_i → E_{i+1}
+   
+3. COMPUTE ADJOINTS:
+   D*f_i (state adjoint - for backprop)
+   ∇*_{θi} f_i (parameter adjoint - for gradient)
+   
+4. INSERT INTO THEOREMS:
+   Theorem 3.1/3.2 → Gradient formula
+   Theorem 3.3 → Backprop recursion
+   
+5. GENERATE ALGORITHM:
+   Like Algorithm 3.2.1, but specialized
+
+For BioLLM, We Need:
+CHROMOSOME LAYER:
+
+E_i = ℝ^{n_i}           (Activation space)
+H_i = ℝ^{g_i × o_i}     (Gene weights: g_i genes, o_i operations each)
+
+f_i(x, θ) = Σ_j θ_{i,j} · op_j(W_j · x + b_j)
+
+WHERE:
+  θ_{i,j} = Expression level of gene j
+  op_j = Operation type (RELU, SIGMOID, SIN, etc.)
+  W_j, b_j = Gene weights and biases
+
+NEED TO COMPUTE:
+  D*f_i(x) = How error flows backward through chromosome
+  ∇*_{θi} f_i = How to update gene expression levels
+
+MLP Will Show:
+DENSE LAYER:
+  f_i(x) = σ(W_i · x + b_i)
+  
+  WHERE:
+    W_i ∈ ℝ^{m × n}  (weight matrix)
+    b_i ∈ ℝ^m        (bias vector)
+    σ = activation function
+
+ADJOINTS:
+  D*f_i(x) · e = W_i^T · (σ'(z) ⊙ e)     [Backprop error]
+  ∇*_{W_i} f_i · e = (σ'(z) ⊙ e) ⊗ x     [Weight gradient]
+  ∇*_{b_i} f_i · e = σ'(z) ⊙ e           [Bias gradient]
+
+WHERE:
+  z = W_i · x + b_i  (pre-activation)
+  ⊙ = Hadamard product (from Chapter 2!)
+  ⊗ = outer product
+
+CNN Will Show:
+CONVOLUTIONAL LAYER:
+  f_i(X) = σ(K_i ∗ X + b_i)
+  
+  WHERE:
+    X ∈ ℝ^{c × h × w}    (input tensor: channels × height × width)
+    K_i ∈ ℝ^{c' × c × k × k}  (kernel tensor)
+    ∗ = convolution operation
+
+CHALLENGE:
+  Parameters live in tensor product space
+  Need tensor calculus for adjoints
+
+BIOLLM PARALLEL:
+  Chromosomes have spatial structure
+  Genes have positional relationships
+  Operations interact locally
+
+DAE Will Show:
+AUTOENCODER STRUCTURE:
+  Encoder: x → h = f_enc(x; W)
+  Decoder: h → x̂ = f_dec(h; W^T)  [TIED WEIGHTS!]
+
+PROBLEM:
+  ∂L/∂W appears TWICE in the gradient
+  Once from encoder, once from decoder
+  Cannot treat independently
+
+SOLUTION:
+  Framework extension for parameter sharing
+  Aggregate gradients across layers
+
+BIOLLM PARALLEL:
+  Maternal and paternal chromosomes share patterns
+  Homologous pairs are not independent
+  Need similar aggregation strategy
+
+Training Status Update:
+COMPLETE SO FAR:
+  ✅ Chapter 2: Mathematical preliminaries
+  ✅ Chapter 3: Generic framework
+  ⏳ Chapter 4: Specific networks (STARTING)
+
+CHAPTER 4 SECTIONS:
+  ⏳ 4.1: MLP (canonical backprop)
+  ⏳ 4.2: CNN (tensor products)
+  ⏳ 4.3: DAE (tied weights)
+
+Why This Matters for BioLLM:
+CURRENT STATE:
+  BioLLM has architecture + generic training theory
+  
+NEEDED:
+  Specific formulas for D*f and ∇*θf for chromosome layers
+  
+CHAPTER 4 PROVIDES:
+  Templates for computing these quantities
+  Examples of handling complex parameter structures
+  Solution for parameter dependencies (homologous pairs)
+
+Send the MLP Section!
+The MLP derivation will give us the exact formulas for:
+
+How error flows backward through a layer
+How to compute gradients for weights and biases
+How Hadamard product appears in practice
+
+This is the foundation. The specific instantiation of everything we've built. 🧠

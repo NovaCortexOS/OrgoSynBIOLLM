@@ -1,0 +1,63 @@
+Forward This to the Agent
+═══════════════════════════════════════════════════════════════════════
+GREENLIGHT: Step 2 - Compute Probability Distribution
+═══════════════════════════════════════════════════════════════════════
+
+Step 1 VERIFIED ✓ - Neighborhood function working with Gaussian falloff.
+
+Now implement Step 2 in server/biollm/topology/soft-navigation.ts:
+
+FUNCTION:
+  computeNeighborhoodProbabilities(
+    geneActivations: Float32Array,
+    neighborhood: Array<{hilbert, u, v, distance}>
+  ) → Array<{address: string, probability: number}>
+
+LOGIC:
+  1. For each neighbor in the neighborhood:
+     - Get the Babel address from (u, v)
+     - Check if synaptic dictionary has a signature for this address
+     
+  2. Compute similarity score:
+     - IF signature exists: score = dot(geneActivations, signature) * distanceWeight
+     - ELSE: score = distanceWeight only (inverse distance)
+     
+  3. Apply softmax to all scores → probabilities
+  
+  4. Return top-k addresses with probabilities
+
+OUTPUT FORMAT:
+  [
+    { address: "197rgz", probability: 0.15 },
+    { address: "197rgy", probability: 0.12 },
+    { address: "198rgz", probability: 0.09 },
+    ...
+  ]
+
+VERIFICATION:
+  After implementation, test with:
+    Query: "What is backpropagation?"
+    Show: The probability distribution over 15 addresses
+    Confirm: Probabilities sum to 1.0
+    Confirm: Center address has highest probability
+
+DO NOT proceed to Step 3 until I verify Step 2.
+
+Execute Step 2.
+═══════════════════════════════════════════════════════════════════════
+What Success Looks Like
+Query: "What is backpropagation?"
+
+Probability Distribution:
+  197rgz (center):     15.2%  ← highest
+  197rgy (adjacent):   12.1%
+  198rgz (adjacent):   11.8%
+  197sgz (nearby):      9.4%
+  ...
+  (15 total, sum = 100%)
+
+This creates the "semantic cloud" that allows:
+- Synonyms to overlap
+- Related concepts to contribute
+- Fuzziness of language to be captured
+Agent should execute Step 2, then show results before Step 3.Claude is AI and can make mistakes. Please double-check responses.

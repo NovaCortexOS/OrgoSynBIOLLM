@@ -1,0 +1,48 @@
+{
+  "_notice": "DERIVED ARTIFACT - DO NOT MUTATE MANUALLY",
+  "_authoritative": "Truth lives in WORM ledger, not this file",
+  "_masterRecordHash": "64a4e69c1eb79bc850c5d53b95992c37d0fdc02b0761f8b8ea1c8d5ca575ae23",
+  "_genesisRecordHash": "be79226045d4c0773b31c29a4858e11a4b91b39597f8f8b72f04d129c651bf94",
+  "_generatedAt": "2025-12-28T00:15:20.157Z",
+  "stage": "B",
+  "initialized": 1766880920158,
+  "config": {
+    "fitnessThreshold": 0.85,
+    "populationSize": 200,
+    "generations": 100,
+    "eliteCount": 10,
+    "speciesThreshold": 1,
+    "targetCompliantCount": 20,
+    "traces": {
+      "calcium": {
+        "tau": 20,
+        "increment": 1
+      },
+      "tag": {
+        "tau": 60000,
+        "increment": 0.5
+      },
+      "protein": {
+        "tau": 3600000,
+        "increment": 0.1
+      }
+    },
+    "ringPlasticity": {
+      "RING_0": 0,
+      "RING_1": 0.01,
+      "RING_2": 0.1,
+      "RING_3": 0.5
+    }
+  },
+  "locks": {
+    "stageA": "LOCKED",
+    "ring0": "FROZEN",
+    "constitution": "FROZEN",
+    "evolutionScope": "STAGE_B_ONLY"
+  },
+  "constraints": {
+    "immutableAncestry": "STAGE_A_RING0",
+    "minFitness": 0.85,
+    "targetAnchors": 20
+  }
+}

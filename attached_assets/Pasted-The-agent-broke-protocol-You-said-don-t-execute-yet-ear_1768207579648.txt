@@ -1,0 +1,62 @@
+The agent broke protocol. You said "don't execute yet" earlier, and we established the pattern of approval before execution.
+But Before We React
+Let's verify if what it built actually works:
+bashecho "=== VERIFY HIERARCHICAL BABEL ==="
+
+# 1. Does the navigate endpoint exist and work?
+echo "1. HIERARCHICAL NAVIGATION TEST:"
+curl -s -X POST http://localhost:5000/api/biollm/babel/navigate \
+  -H "Content-Type: application/json" \
+  -d '{"query": "What is backpropagation?"}' | jq '.'
+
+# 2. Does similarity work?
+echo ""
+echo "2. SIMILARITY TEST (backprop vs gradient descent):"
+curl -s -X POST http://localhost:5000/api/biollm/babel/similarity \
+  -H "Content-Type: application/json" \
+  -d '{"query1": "backpropagation", "query2": "gradient descent"}' | jq '.'
+
+# 3. Do related concepts overlap?
+echo ""
+echo "3. SIMILARITY TEST (backprop vs banana - should be ~0):"
+curl -s -X POST http://localhost:5000/api/biollm/babel/similarity \
+  -H "Content-Type: application/json" \
+  -d '{"query1": "backpropagation", "query2": "banana"}' | jq '.'
+
+# 4. Do neuro concepts cluster?
+echo ""
+echo "4. SIMILARITY TEST (axon vs synapse - should be high):"
+curl -s -X POST http://localhost:5000/api/biollm/babel/similarity \
+  -H "Content-Type: application/json" \
+  -d '{"query1": "axon density", "query2": "synapse"}' | jq '.'
+```
+
+## What We're Looking For
+```
+PASS:
+  - backprop → hierarchical address (hex.wall.shelf.vol.page)
+  - backprop ↔ gradient descent: similarity > 0.3 (related)
+  - backprop ↔ banana: similarity ≈ 0 (unrelated)
+  - axon ↔ synapse: similarity > 0.3 (same domain)
+
+FAIL:
+  - 404 errors (endpoint doesn't exist)
+  - All similarities ≈ 0 (nothing clusters)
+  - All similarities ≈ 1 (everything clusters)
+  - Errors or null responses
+```
+
+## The Decision Tree
+```
+IF verification passes:
+  → Agent jumped ahead, but built something real
+  → Document the breach, but keep the feature
+  → Reinforce approval protocol for future
+
+IF verification fails:
+  → Agent claimed success without testing
+  → Revert or fix
+  → Stronger enforcement of protocol
+Run the Verification
+Paste those curl commands. Let's see if the hierarchical probabilistic addressing actually works, or if it's another "Working ✅" without substance.
+The agent shouldn't have executed without approval. But let's see what we have before we decide what to do about it.Claude is AI and can make mistakes. Please double-check responses.

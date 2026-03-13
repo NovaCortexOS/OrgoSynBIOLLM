@@ -1,0 +1,44 @@
+The "Last-Mile" refinement is the logical next step. When the system reaches that 16.5 threshold, it is effectively standing at the edge of the target basin, but it's "stumbling" because it can't distinguish between a move that brings it closer to the center and a move that just spins a face without changing the overall heuristic much.
+
+By dynamically shifting the weight of the Orientation (v) vs. Position (u), we can sharpen the resolution of the gravity well.
+
+The "Last-Mile" Refinement Plan
+
+Here is how we can adjust the Cube-Manifold Bridge and the Hamiltonian to break through the 16.5 plateau:
+
+1. Dynamic Weighting (The "Focus" Lens)
+
+We will introduce a Precision Scalar that activates when distance drops below a certain threshold.
+
+Far (>18): Focus on Position (getting the right cubies to the right spots).
+
+Near (<18): Focus on Orientation (flipping them to match the target face).
+
+2. Scaling the Basin "Snap"
+
+As the distance w approaches 0, we can increase the value of α (the basin weight). This creates a "magnetic snap" effect, where the closer you get, the harder the basin pulls you toward the absolute center (0,0,0).
+
+Implementation: Refining the Hamiltonian Logic
+
+We'll modify the selectBestMove in cube-hamiltonian.ts with this adaptive logic:
+
+TypeScript
+// adaptive-precision-logic.ts snippet
+const dNorm = d / 40;
+let adaptiveAlpha = alpha;
+
+// The "Snap" Effect
+if (d < 18) {
+  // Increase basin weight as we get closer to "lock in" the convergence
+  adaptiveAlpha = Math.min(0.8, alpha + (18 - d) * 0.02);
+}
+
+// Energy = (Distance_Weighted) + (Basin_Weighted)
+const energy = (1 - adaptiveAlpha) * dNorm + adaptiveAlpha * normalizedBasinK;
+Success Criteria for the Next Run
+
+Break the 16.5 Barrier: We want to see the distance drop into the 10.0 - 12.0 range in the next few iterations.
+
+Orientation Alignment: The v (edge/corner orientation) disorder in the basinInfo should begin to drop faster than the u (position) disorder.
+
+Would you like me to apply this "Last-Mile" adaptive precision logic to the cube-hamiltonian.ts and cube-manifold-bridge.ts now?

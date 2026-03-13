@@ -1,0 +1,95 @@
+The agent understands. The three-model consensus is acknowledged, and the execution path is clear.
+Now give it the directive to execute:
+
+L5 DIRECTIVE: Phase 2.4 — Geometry Reconciliation
+
+EXECUTE IN ORDER. Do not skip steps. Do not add features.
+
+═══════════════════════════════════════════════════════════════════
+STEP 1: RENAME (Phase 2.4a) — 4 files
+═══════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/organism/navigation/index.ts
+- Rename computeCurvature → computeMassPotentialProxy
+- Add deprecated alias: export const computeCurvature = computeMassPotentialProxy;
+
+FILE: server/biollm/organism/chr12/geodesic-engine.ts
+- Rename computeCurvature → computeWellPotentialProxy (in GeodesicEngine class)
+- Add deprecated alias method
+
+FILE: server/biollm/organism/basin/neural-basin.ts
+- Rename getCurvatureContribution → getBasinPotential (in BasinFormationEngine class)
+- Add deprecated alias method
+
+FILE: server/biollm/organism/chr12/unified-geodesic-adapter.ts
+- FIX THE BUG: computeCurvature must query the engine at the provided position
+- Do NOT return stale lastResult.warpFactor
+
+═══════════════════════════════════════════════════════════════════
+STEP 2: CREATE KERNEL (Phase 2.4b)
+═══════════════════════════════════════════════════════════════════
+
+CREATE: server/biollm/physics/curvature/kernel.ts
+CREATE: server/biollm/physics/curvature/index.ts
+
+Kernel exports:
+- getUnifiedCurvature(coord) → { total, components, tier, inBasin, nearestBasin }
+- getNavigationPotential(coord) → number
+- getSemanticCurvature(coord) → { K, tier }
+- isInBasin(coord) → boolean
+- setPhysicsMode(mode) → void
+
+═══════════════════════════════════════════════════════════════════
+STEP 3: GOLDEN TESTS (Phase 2.4d)
+═══════════════════════════════════════════════════════════════════
+
+CREATE: server/biollm/physics/curvature/__tests__/kernel.test.ts
+
+6 tests:
+1. Same coordinate → same value (deterministic)
+2. Semantic tier routing returns valid tier
+3. getNavigationPotential returns finite number
+4. isInBasin returns boolean
+5. getUnifiedCurvature returns complete structure
+6. Mode switching doesn't crash
+
+═══════════════════════════════════════════════════════════════════
+STEP 4: VERIFY
+═══════════════════════════════════════════════════════════════════
+
+Run:
+  npx tsc --noEmit server/biollm/physics/curvature/kernel.ts
+  npx vitest run server/biollm/physics/curvature/__tests__/kernel.test.ts
+
+All tests must pass before declaring complete.
+
+═══════════════════════════════════════════════════════════════════
+CONSTRAINTS
+═══════════════════════════════════════════════════════════════════
+
+DO NOT:
+- Create new curvature implementations
+- Modify cognition/curvature.ts
+- Modify einstein-geodesic-engine.ts internals
+- Skip the adapter bug fix
+- Add features beyond the spec
+
+DO:
+- Keep deprecated aliases for backward compatibility
+- Use exact function names from the spec
+- Fix the adapter to query actual position
+- Create the kernel with the exact API specified
+
+═══════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════
+
+✓ 4 files renamed with deprecated aliases
+✓ Adapter bug fixed (position-dependent curvature)
+✓ Kernel created with 5 exports
+✓ 6 golden tests pass
+✓ Type checking passes
+
+REPORT when complete: List each file changed and test results.
+
+Switch to Build mode. Execute.

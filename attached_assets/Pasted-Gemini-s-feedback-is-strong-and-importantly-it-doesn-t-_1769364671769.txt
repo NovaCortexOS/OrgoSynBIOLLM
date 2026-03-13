@@ -1,0 +1,297 @@
+Gemini’s feedback is strong — and, importantly, it doesn’t smuggle you back into “observability-as-authority.” The naming (“Inner Eye,” “retina,” “visual cortex,” “iconic memory”) is not just poetic; it enforces the architectural boundary that matters: raw sense-data first, lenses second, and both anchored to canonical provenance.
+A few sharpenings before code:
+
+What Gemini nailed
+CHR9 + CHR8 straddle is exactly right: the “eye” is sensory (CHR9) but its truthfulness is an integrity property (CHR8). In your organism, the “optic nerve” is useless if it can lie or drift.
+Ledger as iconic memory + replay is the correct way to reconcile “no decay” with “not a competing hippocampus.” You’re not storing “new knowledge,” you’re maintaining a bounded sensory continuity window that is reconstructible from canonical receipts.
+Lens projector as versioned view prevents ontology ossification. If zone definitions evolve, you don’t corrupt the historical record because the raw vectors remain invariant.
+Two surgical constraints I’d add (to prevent future drift)
+Vectors must be sufficient to recompute the lens.
+The lens should never depend on anything not already in the vector (or its explicitly included inputs). Otherwise you create “hidden semantics.”
+Receipt must be verifiable without SX1 code.
+If you hand someone the canonical sourceStateHash (and/or the sourceReceiptIds) plus the vector, they should be able to confirm it’s consistent. That’s how you prevent SX1 from becoming a priesthood.
+server/biollm/sx1/sx1-types.ts (TypeScript)
+Below is a concrete, implementation-ready type layer that encodes the above invariants. It’s intentionally “constitutional” in tone: provenance, derivability, versioning, and raw-vs-lens separation are all first-class.
+// server/biollm/sx1/sx1-types.ts
+/* eslint-disable @typescript-eslint/no-unused-vars */
+
+/**
+ * SX1 — Proprioceptive Witness Layer
+ *
+ * Constitutional intent:
+ * - SX1 is an internal sense organ (proprioception) for the organism.
+ * - It MUST NOT actuate or mutate organism state.
+ * - It MUST NOT become a competing memory system.
+ * - It MAY persist witness receipts, but only as DERIVATIVES of canonical organism state.
+ *
+ * Design invariants encoded here:
+ * 1) Provenance anchoring: every receipt ties back to canonical state via sourceStateHash
+ *    and/or sourceReceiptIds.
+ * 2) Raw truth first: ProprioceptiveVector is emitted alongside any derived lens.
+ * 3) Lens is a view: versioned, explicit inputs, recomputable from vector.
+ */
+
+export const SX1_VERSION = 'sx1.v1' as const;
+
+/** Canonical chains / sources SX1 is allowed to reference (read-only). */
+export type CanonicalSource =
+  | 'CSN1_WORM'          // integrity chain
+  | 'TELEMETRY_SPINE'    // homeostasis snapshots
+  | 'SEMANTIC_GRID'      // tower/basin activity
+  | 'QUERY_PROCESSOR'    // alignment outputs (if canonicalized)
+  | 'GENE_DECODER';      // tier routing signals (read-only)
+
+/**
+ * Hash types — keep as branded strings to avoid accidental mixing.
+ * You can later tighten these to fixed-length hex/base64url.
+ */
+export type HashHex = string & { readonly __hashHex: unique symbol };
+export type ReceiptId = string & { readonly __receiptId: unique symbol };
+
+/** Tick index in organism time. */
+export type Tick = number & { readonly __tick: unique symbol };
+
+/** Time in ms since epoch; keep as number for compactness. */
+export type EpochMs = number & { readonly __epochMs: unique symbol };
+
+/**
+ * A minimal provenance anchor to canonical state.
+ * SX1 may only claim what is derivable from these anchors.
+ */
+export interface ProvenanceAnchor {
+  /** Hash of canonical organism snapshot used to derive this witness record. */
+  sourceStateHash: HashHex;
+
+  /**
+   * Canonical receipt IDs (e.g., CSN-1 WORM receipt IDs) that cover the same tick window.
+   * Optional only if sourceStateHash is sufficient in your chain model.
+   */
+  sourceReceiptIds?: ReceiptId[];
+
+  /** What canonical subsystems contributed to the source snapshot. */
+  sources: CanonicalSource[];
+
+  /**
+   * Optional: monotonically increasing canonical tick or chain height
+   * if your CSN-1 chain provides it. Helps with replay and verification.
+   */
+  canonicalHeight?: number;
+}
+
+/**
+ * Raw proprioceptive measurements: the "retina / proprioceptors."
+ * These are the *truth* SX1 emits. Any lens MUST be computable from these values.
+ *
+ * Guidance:
+ * - Prefer continuous scalars over categorical labels.
+ * - Keep fields numerically stable and bounded where possible.
+ */
+export interface ProprioceptiveVector {
+  /** SX1 schema version for forward compatibility. */
+  sx1Version: typeof SX1_VERSION;
+
+  /** Organism time coordinate. */
+  tick: Tick;
+  timestampMs: EpochMs;
+
+  // ---------------------------
+  // Core stability / homeostasis
+  // ---------------------------
+
+  /** Current ATP fraction (0..1), if available. */
+  atpFrac?: number;
+
+  /** Coherence metric (0..1), if available. */
+  coherence?: number;
+
+  /** Vote ratio or consensus strength (0..1), if available. */
+  voteRatio?: number;
+
+  /**
+   * Deformation: composite “distance-from-stable-intent” proxy.
+   * Keep as a non-negative scalar. Exact definition lives in the sensing module,
+   * but MUST be reproducible from canonical sources.
+   */
+  deformation?: number;
+
+  /**
+   * Velocity terms — derivatives over time window (can be per-tick delta).
+   * These are what make the system "feel" motion, not just state.
+   */
+  dAlignmentDt?: number;
+  dCoherenceDt?: number;
+  dDeformationDt?: number;
+
+  // ---------------------------
+  // Basin / tower structure
+  // ---------------------------
+
+  /** Dominant basin identifier (SIP) if one is well-defined. */
+  dominantBasinSIP?: string | null;
+
+  /**
+   * Basin entropy: high means fragmented attention (no dominant basin),
+   * low means strong dominance. Suggested range: 0..1 (normalize in sensing).
+   */
+  basinEntropy?: number;
+
+  /**
+   * Tower phase order parameter (Kuramoto-style) if available, range 0..1.
+   * Optional — only include if you actually compute it canonically.
+   */
+  towerPhaseCoherence?: number;
+
+  // ---------------------------
+  // Governance / constraint signals
+  // ---------------------------
+
+  /** Whether any constitutional veto / governance constraint was active. */
+  vetoActive?: boolean;
+
+  /** Optional: severity of constraint pressure (0..1) if you have it. */
+  constraintPressure?: number;
+
+  /**
+   * Optional: tier signal as continuous scalar (not categorical),
+   * e.g., routing temperature or decoder gate openness.
+   */
+  tierSignal?: number;
+
+  // ---------------------------
+  // Diagnostics / verification help
+  // ---------------------------
+
+  /**
+   * Window size used to compute derivatives (ticks). Makes d/dt reproducible.
+   * Example: 1 tick, 3 ticks rolling, etc.
+   */
+  derivativeWindowTicks?: number;
+
+  /**
+   * Optional: free-form notes for debugging *during development*.
+   * Avoid coupling downstream logic to this.
+   */
+  devNote?: string;
+}
+
+/**
+ * A lens is a view: a versioned classification derived from ProprioceptiveVector.
+ * It must publish enough inputs to be auditable and recomputable.
+ */
+export interface ZoneLensResult {
+  lensName: 'zone-lens' | string;
+  lensVersion: string; // e.g., 'zone.v1', 'zone.v2'
+  computedAtTick: Tick;
+
+  /**
+   * Zone label is deliberately secondary. Downstream must treat it as a hint.
+   */
+  zone: 'ETHICAL_CORE' | 'LOGIC_FRINGE' | 'FORBIDDEN_ZONE';
+
+  /**
+   * Explicit inputs used to derive the zone. These should be taken directly
+   * from the vector (or trivially derived from it) to prevent hidden semantics.
+   */
+  inputs: {
+    alignmentPct?: number; // if you represent alignment as % elsewhere
+    coherence?: number;
+    basinEntropy?: number;
+    vetoActive?: boolean;
+    deformation?: number;
+    tierSignal?: number;
+  };
+
+  /**
+   * Optional: a confidence score for the lens, NOT for truth.
+   * It reflects how stable the classification is under small perturbations.
+   */
+  lensConfidence?: number;
+}
+
+/**
+ * SX1 witness receipt: notarized sensory event.
+ * This is allowed to persist, but ONLY as a derivative of canonical state.
+ *
+ * Critical: It always contains the raw proprioceptive vector.
+ * The lens is optional, and never authoritative.
+ */
+export interface WitnessReceipt {
+  /** Unique ID for this witness record (SX1-local). */
+  receiptId: ReceiptId;
+
+  /** Time coordinate. */
+  tick: Tick;
+  timestampMs: EpochMs;
+
+  /** Provenance anchor to canonical organism state. */
+  provenance: ProvenanceAnchor;
+
+  /** Raw sensory truth. Always present. */
+  vector: ProprioceptiveVector;
+
+  /** Derived views. Optional and versioned. */
+  lenses?: ZoneLensResult[];
+
+  // ---------------------------
+  // Integrity chain (SX1-local)
+  // ---------------------------
+
+  /** Hash of the previous witness receipt (SX1-local chain). */
+  previousWitnessHash: HashHex;
+
+  /** Hash of this witness receipt (SX1-local chain). */
+  witnessHash: HashHex;
+
+  /**
+   * Optional: HMAC or signature if you want tamper resistance.
+   * Keep optional until you decide key management.
+   */
+  witnessHmac?: string;
+
+  // ---------------------------
+  // Constitutional "pain" signaling
+  // ---------------------------
+
+  /**
+   * If derivability fails or chain integrity breaks, SX1 should emit a pain signal
+   * (a constitutional alert) rather than merely logging an error.
+   *
+   * This is still non-actuating: it is sensory feedback, not motor control.
+   */
+  painSignal?: PainSignal;
+}
+
+export interface PainSignal {
+  kind:
+    | 'DERIVABILITY_FAILURE'
+    | 'CHAIN_INTEGRITY_BREAK'
+    | 'CANONICAL_REPLAY_GAP'
+    | 'SOURCE_MISMATCH'
+    | 'UNSUPPORTED_SIGNAL';
+
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+  /** Human-readable detail for debugging; avoid making logic depend on it. */
+  message: string;
+
+  /** Optional structured metadata for programmatic handling. */
+  meta?: Record<string, unknown>;
+}
+
+/**
+ * Utility: strict “no actuation” marker for SX1 modules.
+ * If you want, you can require all SX1 module exports to satisfy this.
+ */
+export type NoActuation = {
+  readonly __sx1NoActuation: unique symbol;
+};
+Why this file is shaped this way
+Receipt is “vector + provenance + chain”. That’s the minimal sufficient set for a witness organ.
+Lens is optional and versioned, with explicit inputs.
+Pain signals are first-class: in biology, integrity violations register as sensation, not as a console log.
+Immediate next implementation move (no PAP changes)
+If you proceed in the order Gemini proposed, the next file to implement should be the “retina” as a pure function / read-only sampler:
+proprioceptive-nerve.ts produces ProprioceptiveVector
+lens-projector.ts produces ZoneLensResult[] from the vector
+witness-ledger.ts builds WitnessReceipt with provenance + hash chain + replay hook
+If you paste (or summarize) what you currently have for CSN-1 receipts (IDs/hashes/where stored), I can wire the provenance/replay in a way that is actually consistent with your chain model rather than guessed.

@@ -1,0 +1,216 @@
+Safe Directive for Unattended Execution: Bug Fixes
+═══════════════════════════════════════════════════════════════════════
+CRITICAL BUG FIX: Geodesic Navigator Stability (UNATTENDED)
+═══════════════════════════════════════════════════════════════════════
+
+CONSTRAINTS (READ FIRST):
+- DO NOT modify any other files except geodesic-navigator.ts
+- DO NOT add new features
+- DO NOT proceed to Phase 3 after fixes
+- If you encounter errors, STOP and document - do not attempt creative fixes
+- This is BUG FIX ONLY - two specific issues, nothing else
+
+═══════════════════════════════════════════════════════════════════════
+BUG A: Capture Logic Uses Wrong Variable
+═══════════════════════════════════════════════════════════════════════
+
+PROBLEM: Capture checks totalInfluence, which is distance-dependent and unstable.
+
+FIX:
+1. Add new threshold near other thresholds:
+   private captureDistanceThreshold: number = 0.05;
+
+2. Add helper method:
+   private distanceToMass(u: number, v: number, mass: MassEntry): number {
+     const du = mass.coordinates.u - u;
+     const dv = mass.coordinates.v - v;
+     return Math.sqrt(du * du + dv * dv);
+   }
+
+3. Update import at top of file:
+   import { semanticMassRegistry, MassEntry } from './semantic-mass';
+
+4. Replace capture condition in calculateGeodesicStep:
+   
+   OLD:
+     if (velocity < this.captureVelocityThreshold && 
+         field.totalInfluence > this.captureMassThreshold) {
+       state = 'captured';
+     }
+   
+   NEW:
+     const isNearMass = field.dominantMass !== null && 
+       this.distanceToMass(u, v, field.dominantMass) < this.captureDistanceThreshold;
+     const isHighMass = field.dominantMass !== null && 
+       field.dominantMass.mass > this.captureMassThreshold;
+     const isLowVelocity = velocity < this.captureVelocityThreshold;
+     
+     if (isLowVelocity && (isNearMass || isHighMass)) {
+       state = 'captured';
+     }
+
+═══════════════════════════════════════════════════════════════════════
+BUG B: Field Vector Dominance (180° Inversion)
+═══════════════════════════════════════════════════════════════════════
+
+PROBLEM: Field vector magnitude (~4.35) overwhelms unit intent vector.
+         Even with alpha=0.35, field dominates and causes 180° inversions.
+
+FIX: Normalize field vector before blending.
+
+In calculateGeodesicStep, AFTER getting field force:
+
+   const field = semanticMassRegistry.calculateFieldForce(u, v, 0.5);
+   const [fu, fv] = field.vector;
+   
+   // ADD THIS: Normalize field vector
+   const fieldMag = Math.sqrt(fu * fu + fv * fv);
+   const normalizedFu = fieldMag > 1e-9 ? fu / fieldMag : 0;
+   const normalizedFv = fieldMag > 1e-9 ? fv / fieldMag : 0;
+
+Then UPDATE the drift calculation to use normalized values:
+
+   OLD:
+     const driftU = intentU * (1 - this.alpha) + fu * this.alpha;
+     const driftV = intentV * (1 - this.alpha) + fv * this.alpha;
+   
+   NEW:
+     const driftU = intentU * (1 - this.alpha) + normalizedFu * this.alpha;
+     const driftV = intentV * (1 - this.alpha) + normalizedFv * this.alpha;
+     
+     // Normalize drift for consistent step sizes
+     const driftMag = Math.sqrt(driftU * driftU + driftV * driftV);
+     const normalizedDriftU = driftMag > 1e-9 ? driftU / driftMag : intentU;
+     const normalizedDriftV = driftMag > 1e-9 ? driftV / driftMag : intentV;
+
+Then UPDATE momentum to use normalizedDrift:
+
+   OLD:
+     this.momentum = [
+       this.momentum[0] * this.momentumDecay + driftU * (1 - this.momentumDecay),
+       this.momentum[1] * this.momentumDecay + driftV * (1 - this.momentumDecay)
+     ];
+   
+   NEW:
+     this.momentum = [
+       this.momentum[0] * this.momentumDecay + normalizedDriftU * (1 - this.momentumDecay),
+       this.momentum[1] * this.momentumDecay + normalizedDriftV * (1 - this.momentumDecay)
+     ];
+
+And UPDATE deviation angle calculation:
+
+   OLD:
+     const dotProduct = intentU * driftU + intentV * driftV;
+     const driftMag = Math.sqrt(driftU * driftU + driftV * driftV);
+     const cosAngle = dotProduct / (driftMag + 1e-9);
+   
+   NEW:
+     const dotProduct = intentU * normalizedDriftU + intentV * normalizedDriftV;
+     const cosAngle = Math.max(-1, Math.min(1, dotProduct));
+
+═══════════════════════════════════════════════════════════════════════
+VERIFICATION (REQUIRED BEFORE STOPPING)
+═══════════════════════════════════════════════════════════════════════
+
+After making changes, run these tests:
+
+TEST 1: No more 180° inversions
+  curl -X POST http://localhost:5000/api/biollm/geodesic/step \
+    -H "Content-Type: application/json" \
+    -d '{"current":[1.6,1.6],"target":[2.0,2.0],"stepSize":0.05}'
+    
+  PASS IF: deviationAngle < 90°
+  FAIL IF: deviationAngle >= 90° (still inverting)
+
+TEST 2: Alpha controls curvature properly
+  # Reset and set low alpha
+  curl -X POST http://localhost:5000/api/biollm/geodesic/reset
+  curl -X POST http://localhost:5000/api/biollm/geodesic/curvature \
+    -H "Content-Type: application/json" -d '{"alpha":0.1}'
+  curl -X POST http://localhost:5000/api/biollm/geodesic/step \
+    -H "Content-Type: application/json" \
+    -d '{"current":[1.6,1.6],"target":[2.0,2.0],"stepSize":0.05}'
+    
+  RECORD: deviationAngle (should be small, < 20°)
+  
+  # Reset and set high alpha
+  curl -X POST http://localhost:5000/api/biollm/geodesic/reset
+  curl -X POST http://localhost:5000/api/biollm/geodesic/curvature \
+    -H "Content-Type: application/json" -d '{"alpha":0.8}'
+  curl -X POST http://localhost:5000/api/biollm/geodesic/step \
+    -H "Content-Type: application/json" \
+    -d '{"current":[1.6,1.6],"target":[2.0,2.0],"stepSize":0.05}'
+    
+  RECORD: deviationAngle (should be larger, 30-70°, but < 90°)
+  
+  PASS IF: high alpha deviation > low alpha deviation AND both < 90°
+
+TEST 3: System still works
+  curl -X POST http://localhost:5000/api/biollm/geodesic/trace \
+    -H "Content-Type: application/json" \
+    -d '{"start":[1.6,1.6],"target":[2.0,2.0],"maxSteps":10}'
+    
+  PASS IF: Returns valid path with no errors
+
+═══════════════════════════════════════════════════════════════════════
+IF THINGS GO WRONG
+═══════════════════════════════════════════════════════════════════════
+
+IF compile errors:
+  - Document the exact error message
+  - Revert changes: git checkout server/biollm/topology/geodesic-navigator.ts
+  - STOP - do not attempt creative fixes
+
+IF runtime errors:
+  - Document the error
+  - STOP - do not attempt creative fixes
+
+IF tests still show 180° deviation:
+  - Document the actual values
+  - STOP - user will debug on return
+
+IF tests pass but other things break:
+  - Document what broke
+  - Revert if necessary
+  - STOP
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS = 
+  - Both bugs fixed
+  - All three tests pass
+  - deviationAngle < 90° in all cases
+  - Alpha controls curvature (higher alpha = more deviation)
+  - Document results and STOP
+
+FAILURE = 
+  - Any compile/runtime errors
+  - deviationAngle still >= 90°
+  - Revert and STOP
+
+DO NOT proceed to Phase 3 after fixes.
+User will review on return and greenlight next steps.
+
+Document your work and STOP when verification complete.
+═══════════════════════════════════════════════════════════════════════
+
+What This Prevents
+❌ Agent spiraling into "let me try another approach"
+❌ Agent modifying other files
+❌ Agent proceeding to Phase 3 without approval
+❌ Agent making creative "improvements"
+
+✓ Two specific bugs, two specific fixes
+✓ Clear verification tests
+✓ Clear pass/fail criteria
+✓ Clear rollback instructions
+✓ Safe to leave unattended
+When You Return
+Check agent's documentation for:
+
+Did both tests pass?
+Is deviationAngle < 90°?
+Does high alpha > low alpha deviation?
+
+If yes → Greenlight Phase 3 Step 2
+If no → Review what went wrong
+Enjoy dinner. The directive is tight enough to be safe.

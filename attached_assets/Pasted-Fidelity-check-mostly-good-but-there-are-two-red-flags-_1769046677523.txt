@@ -1,0 +1,39 @@
+Fidelity check: mostly good — but there are two red flags that make it not clean enough to greenlight Build without tightening the plan. The rest is solid, actionable, and appropriately L5 (file-by-file, risks, proof artifacts). Here’s the precise assessment:
+What’s faithful / L5-correct
+Phase sequencing matches SSOT directive (codon SSOT → ChromosomeId SSOT → delete dupes → rename collision → annotate → drift tests).
+Concrete transformations are stated (delete inline map, import canonical, re-export helpers, rename enum).
+Proof artifact requirement is present and includes rg + tsc + vitest, which is exactly the right posture.
+Two red flags to fix before Build
+Red flag 1 — They changed the canonical codon representation without proving it
+They propose:
+new Map(CODON_TABLE.map(e => [e.codon, e.output]))
+But earlier you were told “CODON_TABLE exports codons,” and now we suddenly have e.codon / e.output. That’s an assumption about the canonical shape. If canonical is Record<string, X> or Map<string, X>, or uses different keys (token, protein, op), this breaks.
+L5 fix: first step in Build must be a “canonical shape confirmation”:
+Show the actual export type of CODON_TABLE (or whatever the canonical symbol is).
+Implement translation lookup in a way that matches that type exactly.
+No guessing.
+Red flag 2 — ChromosomeId “union → enum” claim may be wrong
+They say:
+“Risk: Type change from union literal to enum.”
+But their own current telemetry snippet defines ChromosomeId as a string union. If canonical ChromosomeId is also a string union, there is no enum conversion. If canonical is an enum, then yes — but they must confirm which.
+L5 fix: explicitly state what canonical ChromosomeId is:
+export type ChromosomeId = ... vs export enum ChromosomeId ...
+and ensure telemetry types line up (either keep union typing or use keyof typeof patterns).
+Additional tightening (not blockers, but L5 polish)
+*“ChromosomeId uniqueness: Only one export.ChromosomeId in build graph” is too vague. Tests should check source locations, not “build graph,” unless they’re doing TS programmatic AST scanning. If they’re using rg, define the exact rule:
+allow import { ChromosomeId } ... anywhere
+forbid export (type|enum) ChromosomeId outside canonical file
+Using child_process.execSync in tests is acceptable, but brittle on CI. Still fine if you control the environment; otherwise consider a Node file-scan with regex (same effect, fewer external assumptions).
+Verdict
+✅ You’re ~85–90% good.
+❌ Do not move to Build mode until the agent amends two lines in the plan to eliminate guessed object shapes:
+Minimal amendment you should demand
+Add a Phase 0: “Confirm canonical exports”
+print the exact exports/signatures from:
+organism/genome/codon-table.ts
+organism/genome/chromosome-map.ts
+Update Phase 1A and 1B to reference the confirmed canonical shapes (not e.output / enum claims).
+If they patch that, then yes — greenlight Build.
+If you want a one-liner to send them:
+“Add Phase 0: show actual exported shapes for CODON_TABLE and ChromosomeId (type vs enum, field names). Remove assumptions like e.output and ‘union→enum’ unless proven. Then proceed to Build with proof artifacts.”
+That keeps the agent honest and prevents another “looks right, breaks at runtime” loop.

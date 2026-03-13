@@ -1,0 +1,485 @@
+PHASE 9 — NovaPhysics + Semantic Domain Integration
+
+Goal: Introduce a domain-agnostic metabolic substrate (H) and a semantic domain that uses the same curvature/NSG machinery as the cube domain, without breaking any Phase 8 behavior.
+
+0. Preconditions / Guardrails
+
+Branching
+
+Create a phase-9-novaphysics-semantic branch.
+
+Run all existing Phase 8 tests; they must be green before changes.
+
+Non-goals
+
+Do not change cube domain logic beyond reading H / enhanced metrics.
+
+Do not change CRITIC, Hebbian, or manifold routing semantics.
+
+Determinism rules for learning still apply: where randomness is introduced (e.g. resistance sources), keep it quarantined as telemetry, not as a key in retrieval or address generation.
+
+1. Implement NovaPhysics Substrate (Layer −1 Σ⊕)
+
+Files to create (exact paths):
+
+server/core/novaphysics/types.ts
+
+server/core/novaphysics/constants.ts
+
+server/core/novaphysics/metabolic-cost.ts
+
+server/core/novaphysics/resistance-sources.ts
+
+Tasks:
+
+Types & Constants
+
+Implement the types and constants exactly as defined in the directive:
+
+Energy, Timestamp, State, CognitiveOperation
+
+ResistanceSignal, ResistanceTensor, MetabolicCostResult
+
+ConstitutionalEvent
+
+Implement NOVAPHYSICS_CONSTANTS with:
+
+cost (perFlop, perByte, perMessage, perStateChange, perSecond)
+
+entropy (decayRate, maintenanceMultiplier)
+
+constitutional (lambda, multipliers)
+
+resistanceWeights (entropy, temporal, scarcity, external, hardware, social, market)
+
+H = c + r² + λΩ
+
+Implement in metabolic-cost.ts:
+
+computeATPCost(operation: CognitiveOperation): number
+
+computeResistance(predicted: State, actual: State)
+
+computeResistanceFromTensor(tensor: ResistanceTensor)
+
+computeConstitutionalPenalty(events: ConstitutionalEvent[])
+
+computeMetabolicCost(operation, predicted, actual, events, tensor?)
+
+Add domain helpers:
+
+computeCubeH(operation, K_predicted, K_actual, events?)
+
+computeSemanticH(operation, CRITIC_predicted, CRITIC_actual, events?)
+
+Resistance Sources / Tensor
+
+Implement in resistance-sources.ts:
+
+Source classes: EntropySource, TemporalSource, ScarcitySource, ExternalSource, HardwareSource.
+
+Singleton instances and:
+
+sampleResistanceTensor(predictionError?)
+
+externalSource export for setting prediction error.
+
+Important: For tests, design these so they can be stubbed/mocked to avoid nondeterministic assertions.
+
+2. Enhance DSMemN Protein Metrics (Metabolic Tracking)
+
+Files:
+
+server/biollm/cognition/dsmemn/enhanced-types.ts
+
+server/biollm/cognition/dsmemn/enhanced-mass.ts
+
+Update: server/biollm/cognition/dsmemn/types.ts
+
+Update: any protein creation paths (e.g. seeding / training code)
+
+Tasks:
+
+Enhanced Metrics Type
+
+Implement EnhancedProteinMetrics as specified:
+
+Existing: uses, successes, failures, avgPhi, distinctPatternsSolved, mass
+
+New: avgH, avgResistance, constitutionalViolations, avgPredictionError, predictionCount
+
+Implement createDefaultEnhancedMetrics(initialPhi) initializing:
+
+avgH ≈ initialPhi
+
+avgResistance = 0, constitutionalViolations = 0, avgPredictionError = 0, predictionCount = 0
+
+Enhanced Mass & Update Logic
+
+Implement in enhanced-mass.ts:
+
+computeEnhancedMass(m: EnhancedProteinMetrics): number using:
+
+Utility factor
+
+Efficiency (low Φ)
+
+Versatility (patterns solved)
+
+Metabolic efficiency (low H)
+
+Prediction accuracy
+
+Constitutional compliance (penalize violations hard)
+
+updateEnhancedMetrics(current, phi, H, r_squared, solved, predictionError?, hadViolation?)
+
+Increment uses/successes/failures
+
+Maintain running averages for avgPhi, avgH, avgResistance
+
+Update prediction statistics if provided
+
+Increment constitutionalViolations if hadViolation
+
+Recompute mass via computeEnhancedMass
+
+Wire into DSMemN Types
+
+Update DSMemNProtein (in types.ts) to use EnhancedProteinMetrics for the metrics field where appropriate.
+
+Ensure all protein creation paths use createDefaultEnhancedMetrics instead of manually populating the metrics shape.
+
+3. Extend DSMemN Store (Semantic Methods)
+
+File:
+
+server/biollm/cognition/dsmemn/store-extensions.ts
+
+Update: wherever the DSMemN store instance is created (e.g. store.ts)
+
+Tasks:
+
+Extended Interface & Mixin
+
+Implement ExtendedDSMemNStore with:
+
+Existing methods: upsert, findById, findByExactTrigger, listByDomain, updateMetrics, updateLifecycle, delete, count
+
+New:
+
+findByApproximateTrigger(trigger: SemanticTriggerSignature, threshold?): DSMemNProtein | null
+
+findKNearestProteins(embedding: number[], k: number, domain?: ProteinDomain)
+
+Implement addSemanticMethods(store):
+
+findByApproximateTrigger: internally calls listByDomain('semantic') then findByApproximateTrigger(...) from semantic module.
+
+findKNearestProteins: if domain provided, list that domain; otherwise union of semantic + cube.
+
+Wire Up in Store Construction
+
+Wrap the existing store instance with addSemanticMethods at creation time so all callers transparently get the extended interface without changing their call sites.
+
+4. Semantic Domain Implementation (Parallel to Cube)
+
+Directory:
+
+server/biollm/domains/semantic/
+
+Files to create:
+
+constants.ts
+
+types.ts
+
+entropy.ts
+
+displacement.ts
+
+curvature.ts
+
+trigger-matching.ts
+
+Tasks:
+
+Constants & Types
+
+Implement SEMANTIC_CONSTANTS with:
+
+entropy weights (criticWeight, embeddingWeight)
+
+displacement.maxSpread
+
+curvature.gamma
+
+matching.defaultRadius, matching.minSimilarity
+
+topics.K
+
+Implement SemanticRegion, SemanticAttractor, SemanticProtein, SemanticProjection, and SemanticTriggerSignature exactly as defined in the directive.
+
+Entropy (Eᵢ)
+
+Implement:
+
+computeCriticEntropy(criticHistory)
+
+computeEmbeddingEntropy(embeddings)
+
+computeTopicEntropy(topicDistribution)
+
+computeSemanticEntropy(region: SemanticRegion) combining CRITIC + embedding with weights.
+
+Displacement (Dᵢ) & Similarity
+
+Implement:
+
+computeEuclideanDistance(a, b)
+
+cosineSimilarity(a, b)
+
+computeSemanticDisplacement(currentEmbedding, attractor)
+
+findNearestAttractor(embedding, attractors)
+
+Curvature (K)
+
+Implement computeSemanticCurvature(regions, attractors, defaultEmbedding):
+
+For each region:
+
+Determine region embedding (first embedding or default)
+
+Find nearest attractor
+
+Compute E = computeSemanticEntropy(region)
+
+Compute D = displacement (or D_MAX if no attractor)
+
+Accumulate K_raw += E * D
+
+Normalize: K = K_raw / SEMANTIC_CONSTANTS.curvature.gamma
+
+Determine threshold: euclidean/quasi/riemannian with same cutoffs as cube.
+
+Return SemanticManifoldResult with perRegion map and threshold.
+
+Approximate Trigger Matching
+
+Implement in trigger-matching.ts:
+
+findByApproximateTrigger(proteins, query):
+
+Only consider protein.trigger.type === 'semantic'
+
+Use cosineSimilarity on embeddings
+
+Apply threshold = max(query.radius, minSimilarity)
+
+Return best match exceeding threshold or null
+
+findKNearestProteins(proteins, embedding, k):
+
+Compute similarity for all semantic proteins
+
+Sort descending, return top k
+
+createSemanticTrigger(address, embedding, radius?):
+
+Default radius from SEMANTIC_CONSTANTS.matching.defaultRadius.
+
+Domain Registration
+
+If there is a domain registry or router (e.g. domains/index.ts), register the semantic domain so:
+
+It can be addressed as domain: 'semantic'.
+
+Curvature + projection functions can be called analogously to cube.
+
+5. Wire NovaPhysics into NSG (Fitness via H)
+
+Files to update:
+
+server/biollm/cognition/nsg/per-use-update.ts
+
+server/biollm/cognition/nsg/sweep.ts
+
+(Optionally) any telemetry/logging hooks
+
+Tasks:
+
+Per-Use Update
+
+For each protein application (cube or semantic):
+
+Construct a CognitiveOperation instance capturing:
+
+flops, bytes, messages, stateChanges, duration
+
+Use existing telemetry or reasonable approximations.
+
+Compute predicted vs actual scalar:
+
+Cube: K_predicted, K_actual
+
+Semantic: CRITIC_predicted, CRITIC_actual
+
+Call computeCubeH or computeSemanticH depending on domain.
+
+Optionally sample a ResistanceTensor via sampleResistanceTensor(...) if you want richer r_squared (but keep tests simple).
+
+Use resulting H, r_squared and prediction error to call:
+
+updateEnhancedMetrics(...) on the protein metrics.
+
+Eval vs Train: Ensure that in pure EVAL mode, you do not mutate metrics; only compute H for logging. Metrics updates must be gated on TRAIN mode.
+
+NSG Sweep & Ranking
+
+Ensure NSG ranking / pruning uses metrics.mass computed by computeEnhancedMass.
+
+Confirm that NSG uses the same logic for both domains; domain differences should only come from:
+
+Different K inputs (cube vs semantic)
+
+Differences in H and resistance, not algorithm.
+
+6. HTTP API Endpoints
+
+Endpoints to expose (minimal functional implementation):
+
+NovaPhysics:
+
+POST /api/biollm/novaphysics/cost → computeMetabolicCost / computeCubeH / computeSemanticH depending on payload.
+
+GET /api/biollm/novaphysics/resistance → sampleResistanceTensor(...)
+
+GET /api/biollm/novaphysics/constants → NOVAPHYSICS_CONSTANTS
+
+Semantic Domain:
+
+POST /api/biollm/semantic/entropy → { E }
+
+POST /api/biollm/semantic/displacement → { D }
+
+POST /api/biollm/semantic/curvature → SemanticManifoldResult
+
+POST /api/biollm/semantic/project → SemanticProjection (simple projection based on embedding + curvature result)
+
+Semantic Proteins:
+
+POST /api/biollm/semantic/match → { protein, similarity } using findByApproximateTrigger
+
+POST /api/biollm/semantic/nearest → array of { protein, similarity } using findKNearestProteins
+
+POST /api/biollm/semantic/protein → create/update SemanticProtein in DSMemN
+
+Enhanced DSMemN:
+
+GET /api/biollm/dsmemn/proteins → include enhanced metrics fields
+
+GET /api/biollm/dsmemn/protein/:id → include enhanced metrics
+
+Task: Implement minimal controllers/handlers that just delegate to the domain/core functions and serialize results. No UI work in this phase.
+
+7. Tests & Verification Matrix
+
+Implement the tests as specified in Part F of your directive. Organize them by module:
+
+NovaPhysics (metabolic-cost, resistance-sources)
+
+NP-1 → NP-5 as described.
+
+Semantic Entropy / Displacement / Curvature
+
+SE-1 → SE-5
+
+SD-1 → SD-3
+
+SK-1 → SK-2
+
+Approximate Matching
+
+AM-1 → AM-4
+
+Enhanced Metrics
+
+EM-1 → EM-3
+
+Domain Transfer
+
+TR-1 → TR-3
+
+Important testing notes:
+
+For entropy and resistance tests, avoid raw Math.random() in assertions:
+
+Stub entropy/hardware sources or inject deterministic versions where necessary.
+
+TR tests should explicitly assert:
+
+Cube and semantic curvature use the same threshold logic.
+
+Cube vs semantic proteins remain in their own domains.
+
+runNSGSweep works for both domains without any domain-specific branches beyond domain identification.
+
+Definition of “Phase 9 DONE”:
+
+All new tests pass.
+
+All existing Phase 8 tests remain green.
+
+/api/biollm/dsmemn/proteins shows new metrics fields populated (avgH, avgResistance, constitutionalViolations, etc.).
+
+NSG selection/pruning behavior is stable and logs show H influencing mass.
+
+Semantic domain can:
+
+Compute entropy, displacement, curvature.
+
+Match semantic proteins by approximate trigger.
+
+Return K and thresholds aligned with cube’s logic.
+
+8. Documentation & Forward Hooks (for Phase 10 & 11)
+
+Architecture Doc Update
+
+Update the internal architecture notes to explicitly show:
+
+Layer −1: Σ⊕ (NovaPhysics)
+
+H, resistance tensor, constitutional penalty.
+
+Layer 0: BioLLM Cognition
+
+K, Φ, DSMemN with enhanced metrics, NSG optimizing for low H.
+
+Layer 1: Domains
+
+Cube (Phase 8) and Semantic (Phase 9) side by side, identical pipeline, different E/D inputs.
+
+Hooks for Next Phases (no implementation yet)
+
+Note in the docs (not code) how:
+
+Phase 10 (NGCN) will read H and K as part of governance decisions and constitutional enforcement.
+
+Phase 11 (Semantic text input) will:
+
+Map text → embedding → semantic projection → DSMemN semantic proteins.
+
+Use semantic curvature + H to route and learn.
+
+If you feed this directive to the agent, Phase 9 will end with:
+
+A shared physical substrate (H) for all cognition.
+
+Cube and semantic domains both running on the same NSG/DSMemN engine.
+
+Protein fitness now driven by metabolic efficiency and constitutional compliance, not just task success.
+
+That’s the clean bridge you need before NGCN (Phase 10) and full semantic text ingress (Phase 11).

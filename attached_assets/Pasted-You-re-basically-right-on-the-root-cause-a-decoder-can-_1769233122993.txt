@@ -1,0 +1,92 @@
+You’re basically right on the root cause: a decoder can’t “recover” semantics from a CubeState unless that CubeState was produced by an encoding/training process that binds cube configurations to text (or to a latent that maps to text). If the cube state is just whatever the tower currently has (or a randomized / untrained walk), then decoding it into characters is necessarily arbitrary.
+So the observed split is coherent:
+Receipt / L5 evidence shows meaningful text because that path is effectively doing: basin.constitutionalText (a stored string).
+UI crystallization shows gibberish because it’s doing: decodeCubeState(winner.cubeState) on an untrained/unencoded cube state.
+That’s not “hallucination” in the usual LLM sense; it’s a pipeline inconsistency: two different “crystallized output” sources.
+What I would implement (Option A as SSOT, Option B later)
+A1) Make “crystallizedOutput” a single server-side truth
+Do not let the UI independently “crystallize.” The UI should render what the server declares as crystallized output.
+Rule: crystallization output is a property of the winner event, not a client-side recomputation.
+Practical effect:
+The server emits crystallizedOutput (already meaningful via basin text).
+The UI displays crystallizedOutput verbatim.
+The UI may optionally display a separate field like rawDecodedCubePreview for debugging only (and label it as such).
+A2) Priority logic exactly like you wrote
+This is the correct priority ordering for a system that has basin-grounded semantics:
+nearestBasin.constitutionalText (or fallbackText)
+nearestBasin.targetCubeState (only if you know it’s encoded/trained)
+winner.cubeState raw decode (debug / non-authoritative)
+I would also add a boolean flag: isAuthoritative: true/false so downstream layers can’t accidentally treat raw cube decode as “truth.”
+Concrete patch plan (file-level, minimal blast radius)
+Because I can’t see your repo in this chat (and you didn’t paste filenames/exports here), I’ll describe the changes in the exact shape you can apply with grep.
+Patch 1 — Server: unify crystallization source
+Find the server function that returns the response for a query (often something like askAdam, processQuery, crystallize, decodeWinner, buildResponse).
+Implement:
+function getCrystallizedOutput(winner: SemanticTower): {
+  text: string;
+  source: 'basin_text' | 'basin_target_state' | 'raw_cube_decode';
+} {
+  const basin = winner.nearestBasin;
+
+  if (basin?.constitutionalText && basin.constitutionalText.trim().length > 0) {
+    return { text: basin.constitutionalText, source: 'basin_text' };
+  }
+
+  if (basin?.targetCubeState) {
+    return { text: decodeCubeState(basin.targetCubeState), source: 'basin_target_state' };
+  }
+
+  return { text: decodeCubeState(winner.cubeState), source: 'raw_cube_decode' };
+}
+Then make sure the API response includes:
+crystallizedOutput
+crystallizedSource
+and that your receipt writer uses the same value (no parallel fallback path).
+One-line invariant: receipt.l5Evidence.crystallizedOutput === apiResponse.crystallizedOutput.
+Patch 2 — UI: stop calling the decoder for “final text”
+Find the UI component that displays crystallization text. It’s likely doing one of:
+importing decodeCubeState
+calling a /decode endpoint
+mapping winner.cubeState into characters client-side
+Change it so:
+It renders event.crystallizedOutput from the server.
+Optionally render the raw decode only under a debug toggle, e.g. debugRawCubeDecode.
+This removes the “two truths” problem.
+Patch 3 — Percept emission throttle + payload reduction
+Your proposed throttle is sound. I’d make it slightly more defensive:
+Throttle to 10Hz (100ms) or even 5Hz while you stabilize.
+Emit only winner + top-K candidates (K=8–32), not the entire 2048 tower set.
+If you need the whole field for a map view, send it as a separate, slower channel (e.g., 1Hz or on-demand snapshots), not every tick.
+Also compress/quantize:
+Positions: small ints, not verbose objects
+Avoid sending full CubeState unless needed; send an ID/hash.
+Double-checks that will catch regressions immediately
+1) Single-source-of-truth test
+Add a unit/integration test that asserts the server emits the same crystallized string it writes into receipts.
+Example invariant (pseudo):
+Run query that hits a constitutional basin.
+Assert response.crystallizedSource === 'basin_text'
+Assert response.crystallizedOutput contains expected Article I substring
+Assert receipt.l5Evidence.crystallizedOutput equals response.crystallizedOutput
+2) UI assertion: never decode for authoritative text
+If you have a lint boundary or a quick grep-based rule:
+The “CrystallizedOutput” UI component must not import decoder modules.
+The decoder may only appear in a Debug panel.
+3) Telemetry sanity
+Log the payload size and emit frequency:
+average WS message bytes
+messages/sec
+You want to see:
+stable ~10 messages/sec
+message sizes bounded (not megabytes)
+One subtle pitfall to avoid
+If some non-constitutional basins have “fallbackText” and others don’t, you can accidentally turn the system into “always fallback” and never exercise cube navigation. The fix is simple:
+Treat basin text as authoritative only for basins that are explicitly textual (e.g., basin.kind === 'constitution' | 'lexicon' | 'static_text').
+For basins meant to be “trained cube semantics,” require a flag like basin.isEncoded === true before using targetCubeState.
+This prevents silently masking missing training.
+If you want, paste just these (small) snippets and I’ll tell you exactly what to edit
+Without asking you to upload everything, the fastest route to “specific file changes” is if you paste:
+The server function where the response text is finalized (or where crystallizedOutput is set).
+The UI component that renders the crystallized text (the bit that currently decodes cube state).
+The percept emitter (where it sends towers / winner over WS).
+With those three excerpts, I can give you a precise patch (line-level edits) and the minimal tests to add—while keeping Option B (training/encoding) cleanly staged for later.

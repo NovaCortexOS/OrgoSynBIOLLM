@@ -1,0 +1,34 @@
+Vanishing and Exploding Gradients
+One of the earliest roadblocks to successfully training a neural network was the
+problem of vanishing and exploding gradients, first extensively documented in
+[25] (and reviewed in English in [27]). This problem was of utmost importance
+to solve, even being referred to as the Fundamental Problem of Deep Learning
+[50]. Essentially, for an RNN, the repeated application of the chain rule required
+in derivative calculation for an L-layered network will generate terms of the form
+λL, where λ ∈ R and L ∈ Z+. As L grows larger, these terms quickly go to 0 if
+|λ| < 1, towards ∞ if |λ| > 1, or retain absolute value 1 if |λ| = 1. Thus, unless
+|λ| = 1, it becomes difficult to train deep neural networks because gradients will
+either vanish or unstably diverge.
+This observation inspired the creation of the highly-successful LSTM network,
+a popular modern RNN variant [26]. This network contains a number of gates
+interacting together, with the main advancement being the memory cell that remains
+6 1 Introduction and Motivation
+largely unchanged as we pass through layers of the network. The Jacobian of
+the operations of a single layer on the memory cell has norm very close (or
+equal, depending on the variant) to 1 [26], which skirts the problem of vanishing
+or exploding gradients and allows longer-term information to flow through the
+network.
+Another important feature of a neural network inspired by the problem of
+vanishing and exploding gradients is the introduction of the ReLU activation
+function8 f (x) = max(0, x) [43]. In the linear region of this activation, i.e.
+where x > 0, the derivative is exactly 1. Thus, this activation function has
+become far more popular than the logistic sigmoid—the original darling of neural
+network researchers—since the sigmoid suffers badly from vanishing gradients as
+the number of layers increases. Most applications today involve a large number
+layers to efficiently approximate a richer class of functions, as we discussed in
+Sect. 1.2.1, which has helped catapult the ReLU to the forefront of research. The
+ReLU is not perfect, as in the region where x < 0, we have f 
+(x) = 0, meaning that
+some network components can die: they may be unable to exit the x < 0 regime.
+If too many die, learning will be harshly impacted; thus, variants of the ReLU have
+emerged which allow some nonzero gradient to flow when x < 0 [21, 38].

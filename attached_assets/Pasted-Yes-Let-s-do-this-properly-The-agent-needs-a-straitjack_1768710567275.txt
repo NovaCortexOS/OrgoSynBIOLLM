@@ -1,0 +1,328 @@
+Yes. Let's do this properly. The agent needs a straitjacket directive - not guidance, not suggestions, but explicit constraints with no room for "improvement."
+
+SURGICAL STEP 3 REVERSION AND REIMPLEMENTATION DIRECTIVE
+PHASE 1: IDENTIFY CONTAMINATION
+Before any changes, run these commands and report the output:
+bash# List all files modified in the last 24 hours in the biollm directory
+find server/biollm -type f -name "*.ts" -mtime -1 -exec ls -la {} \;
+
+# Show git status if available
+git status --porcelain server/biollm/
+
+# Show the current state of temporal-pipeline.ts exports
+grep -n "NavigationIntent\|setNavigationIntent\|getNavigationIntent" server/biollm/organism/temporal/temporal-pipeline.ts
+DO NOT PROCEED UNTIL YOU REPORT THIS OUTPUT.
+
+PHASE 2: SURGICAL REMOVAL
+Remove ALL Step 3 contamination. These are the ONLY files that should exist from Step 3:
+KEEP (if clean):
+
+server/biollm/organism/chr12/rotational-symmetry.ts
+
+DELETE entirely:
+
+server/biollm/organism/temporal/__tests__/orbital-spin.test.ts
+
+REVERT to pre-Step-3 state:
+
+server/biollm/organism/temporal/temporal-pipeline.ts
+server/biollm/organism/chr12/index.ts
+
+If you cannot revert, remove these specific additions from temporal-pipeline.ts:
+
+NavigationIntent interface
+setNavigationIntent() method
+getNavigationIntent() method
+Any changes to OAM computation logic
+Any changes to computeSimpleOAM or calls to classifyOAM
+
+REPORT what you deleted/reverted before proceeding.
+
+PHASE 3: CLEAN REIMPLEMENTATION
+You will create exactly 2 files. No more. No modifications to any other files.
+
+FILE 1: server/biollm/organism/chr12/rotational-symmetry.ts
+typescript/**
+ * CHR12 Rotational Symmetry - Pure Mathematics
+ * 
+ * This module provides coordinate rotation in the Babel manifold.
+ * It is PURE MATH. No side effects. No imports from other BioLLM modules.
+ * 
+ * Step 3: Orbital Spin / OAM Rotational Stability
+ */
+
+/** 90 degrees in radians */
+export const NINETY_DEGREES = Math.PI / 2;
+
+/** Babel manifold coordinate */
+export interface ManifoldCoordinate {
+  readonly u: number;
+  readonly v: number;
+  readonly w: number;
+}
+
+/** Rotation axis - determines which plane the rotation occurs in */
+export type RotationAxis = 'u' | 'v' | 'w';
+
+/**
+ * Rotate a manifold coordinate around the specified axis.
+ * 
+ * - Axis 'u': rotation in the v-w plane (v and w change, u stays fixed)
+ * - Axis 'v': rotation in the u-w plane (u and w change, v stays fixed)
+ * - Axis 'w': rotation in the u-v plane (u and v change, w stays fixed)
+ * 
+ * @param coord - The coordinate to rotate
+ * @param axis - The axis to rotate around
+ * @param angleRad - The rotation angle in radians
+ * @returns A new coordinate (never mutates input)
+ */
+export function rotateManifoldCoordinate(
+  coord: ManifoldCoordinate,
+  axis: RotationAxis,
+  angleRad: number
+): ManifoldCoordinate {
+  const cos = Math.cos(angleRad);
+  const sin = Math.sin(angleRad);
+
+  switch (axis) {
+    case 'u':
+      // Rotate in v-w plane, u unchanged
+      return {
+        u: coord.u,
+        v: coord.v * cos - coord.w * sin,
+        w: coord.v * sin + coord.w * cos,
+      };
+    case 'v':
+      // Rotate in u-w plane, v unchanged
+      return {
+        u: coord.u * cos + coord.w * sin,
+        v: coord.v,
+        w: -coord.u * sin + coord.w * cos,
+      };
+    case 'w':
+      // Rotate in u-v plane, w unchanged
+      return {
+        u: coord.u * cos - coord.v * sin,
+        v: coord.u * sin + coord.v * cos,
+        w: coord.w,
+      };
+  }
+}
+STOP. Create this file. Verify it compiles. Report back.
+
+FILE 2: server/biollm/organism/chr12/__tests__/rotational-symmetry.test.ts
+typescript/**
+ * Rotational Symmetry Tests - Pure Math Verification
+ * 
+ * These tests verify the rotation helper works correctly.
+ * They do NOT test OAM transitions, temporal pipeline, or physics.
+ * 
+ * Step 3: Orbital Spin / OAM Rotational Stability
+ */
+
+import {
+  rotateManifoldCoordinate,
+  NINETY_DEGREES,
+  ManifoldCoordinate,
+} from '../rotational-symmetry';
+
+describe('rotational-symmetry', () => {
+  const EPSILON = 1e-10;
+
+  function expectClose(actual: number, expected: number): void {
+    expect(Math.abs(actual - expected)).toBeLessThan(EPSILON);
+  }
+
+  function expectCoordClose(actual: ManifoldCoordinate, expected: ManifoldCoordinate): void {
+    expectClose(actual.u, expected.u);
+    expectClose(actual.v, expected.v);
+    expectClose(actual.w, expected.w);
+  }
+
+  describe('NINETY_DEGREES constant', () => {
+    it('should equal π/2', () => {
+      expectClose(NINETY_DEGREES, Math.PI / 2);
+    });
+  });
+
+  describe('rotateManifoldCoordinate', () => {
+    describe('rotation around u-axis (v-w plane)', () => {
+      it('should leave u unchanged', () => {
+        const coord: ManifoldCoordinate = { u: 0.5, v: 0.3, w: 0.2 };
+        const rotated = rotateManifoldCoordinate(coord, 'u', NINETY_DEGREES);
+        expectClose(rotated.u, 0.5);
+      });
+
+      it('should rotate (0, 1, 0) to (0, 0, 1)', () => {
+        const coord: ManifoldCoordinate = { u: 0, v: 1, w: 0 };
+        const rotated = rotateManifoldCoordinate(coord, 'u', NINETY_DEGREES);
+        expectCoordClose(rotated, { u: 0, v: 0, w: 1 });
+      });
+
+      it('should rotate (0, 0, 1) to (0, -1, 0)', () => {
+        const coord: ManifoldCoordinate = { u: 0, v: 0, w: 1 };
+        const rotated = rotateManifoldCoordinate(coord, 'u', NINETY_DEGREES);
+        expectCoordClose(rotated, { u: 0, v: -1, w: 0 });
+      });
+    });
+
+    describe('rotation around v-axis (u-w plane)', () => {
+      it('should leave v unchanged', () => {
+        const coord: ManifoldCoordinate = { u: 0.5, v: 0.3, w: 0.2 };
+        const rotated = rotateManifoldCoordinate(coord, 'v', NINETY_DEGREES);
+        expectClose(rotated.v, 0.3);
+      });
+
+      it('should rotate (1, 0, 0) to (0, 0, -1)', () => {
+        const coord: ManifoldCoordinate = { u: 1, v: 0, w: 0 };
+        const rotated = rotateManifoldCoordinate(coord, 'v', NINETY_DEGREES);
+        expectCoordClose(rotated, { u: 0, v: 0, w: -1 });
+      });
+
+      it('should rotate (0, 0, 1) to (1, 0, 0)', () => {
+        const coord: ManifoldCoordinate = { u: 0, v: 0, w: 1 };
+        const rotated = rotateManifoldCoordinate(coord, 'v', NINETY_DEGREES);
+        expectCoordClose(rotated, { u: 1, v: 0, w: 0 });
+      });
+    });
+
+    describe('rotation around w-axis (u-v plane)', () => {
+      it('should leave w unchanged', () => {
+        const coord: ManifoldCoordinate = { u: 0.5, v: 0.3, w: 0.2 };
+        const rotated = rotateManifoldCoordinate(coord, 'w', NINETY_DEGREES);
+        expectClose(rotated.w, 0.2);
+      });
+
+      it('should rotate (1, 0, 0) to (0, 1, 0)', () => {
+        const coord: ManifoldCoordinate = { u: 1, v: 0, w: 0 };
+        const rotated = rotateManifoldCoordinate(coord, 'w', NINETY_DEGREES);
+        expectCoordClose(rotated, { u: 0, v: 1, w: 0 });
+      });
+
+      it('should rotate (0, 1, 0) to (-1, 0, 0)', () => {
+        const coord: ManifoldCoordinate = { u: 0, v: 1, w: 0 };
+        const rotated = rotateManifoldCoordinate(coord, 'w', NINETY_DEGREES);
+        expectCoordClose(rotated, { u: -1, v: 0, w: 0 });
+      });
+    });
+
+    describe('rotation preserves magnitude', () => {
+      it('should preserve vector length for arbitrary rotations', () => {
+        const coord: ManifoldCoordinate = { u: 0.6, v: 0.7, w: 0.8 };
+        const originalMag = Math.sqrt(coord.u ** 2 + coord.v ** 2 + coord.w ** 2);
+
+        for (const axis of ['u', 'v', 'w'] as const) {
+          const rotated = rotateManifoldCoordinate(coord, axis, NINETY_DEGREES);
+          const rotatedMag = Math.sqrt(rotated.u ** 2 + rotated.v ** 2 + rotated.w ** 2);
+          expectClose(rotatedMag, originalMag);
+        }
+      });
+    });
+
+    describe('identity and inverse', () => {
+      it('should return to original after 4x 90° rotations', () => {
+        const coord: ManifoldCoordinate = { u: 0.3, v: 0.5, w: 0.7 };
+
+        for (const axis of ['u', 'v', 'w'] as const) {
+          let rotated = coord;
+          for (let i = 0; i < 4; i++) {
+            rotated = rotateManifoldCoordinate(rotated, axis, NINETY_DEGREES);
+          }
+          expectCoordClose(rotated, coord);
+        }
+      });
+
+      it('should return original when rotating by 0', () => {
+        const coord: ManifoldCoordinate = { u: 0.3, v: 0.5, w: 0.7 };
+        for (const axis of ['u', 'v', 'w'] as const) {
+          const rotated = rotateManifoldCoordinate(coord, axis, 0);
+          expectCoordClose(rotated, coord);
+        }
+      });
+    });
+
+    describe('governance sector rotation', () => {
+      it('should correctly rotate GOVERNANCE position (0.9, 0, 0) around w-axis', () => {
+        const governance: ManifoldCoordinate = { u: 0.9, v: 0, w: 0 };
+        const rotated = rotateManifoldCoordinate(governance, 'w', NINETY_DEGREES);
+        expectCoordClose(rotated, { u: 0, v: 0.9, w: 0 });
+      });
+
+      it('should correctly rotate GOVERNANCE position (0.9, 0, 0) around v-axis', () => {
+        const governance: ManifoldCoordinate = { u: 0.9, v: 0, w: 0 };
+        const rotated = rotateManifoldCoordinate(governance, 'v', NINETY_DEGREES);
+        expectCoordClose(rotated, { u: 0, v: 0, w: -0.9 });
+      });
+    });
+  });
+});
+STOP. Create this file. Run the tests. Report the results.
+
+PHASE 4: VERIFICATION
+Run these commands and report ALL output:
+bash# Run only the rotational symmetry tests
+npm test -- --testPathPattern="rotational-symmetry"
+
+# Run the full BioLLM test suite
+npm test -- --testPathPattern="biollm"
+
+# Verify no NavigationIntent contamination remains
+grep -rn "NavigationIntent\|setNavigationIntent\|getNavigationIntent" server/biollm/
+```
+
+---
+
+### PHASE 5: COMPLETION REPORT
+
+Only after Phase 4 passes, generate this report:
+```
+STEP 3 (SURGICAL REIMPLEMENTATION) COMPLETION REPORT
+
+FILES CREATED:
+- server/biollm/organism/chr12/rotational-symmetry.ts
+- server/biollm/organism/chr12/__tests__/rotational-symmetry.test.ts
+
+FILES DELETED:
+- [list what was removed]
+
+FILES REVERTED:
+- [list what was reverted to pre-Step-3 state]
+
+TEST RESULTS:
+- rotational-symmetry.test.ts: X/X passing
+- Full BioLLM suite: X/X passing
+
+CONTAMINATION CHECK:
+- grep for NavigationIntent: [result - should be empty or only in semantic-router]
+
+SCOPE COMPLIANCE:
+✅ Only 2 new files created (both in chr12)
+✅ No modifications to temporal-pipeline.ts
+✅ No modifications to geodesic-engine.ts
+✅ No modifications to OAM classifier
+✅ No NavigationIntent added to temporal layer
+✅ Pure math rotation helper only
+
+Step 3 COMPLETE. Ready for human review.
+
+HARD CONSTRAINTS
+YOU MAY NOT:
+
+Create more than 2 files
+Modify any file outside of chr12/
+Add any interfaces to temporal-pipeline.ts
+Change OAM classification logic
+Add "improvements" or "enhancements"
+Skip any phase
+Proceed without reporting results
+
+IF TESTS FAIL:
+
+Report the failure
+DO NOT attempt to fix by modifying other files
+WAIT for human guidance
+
+
+This is the straitjacket. The agent creates two files containing pure math and tests for that pure math. Nothing else. No temporal pipeline changes, no OAM rewiring, no "navigation intent" pollution.
+The OAM observation test (watching OAM transitions during rotation) is deferred - it requires touching the temporal pipeline, which the agent has proven it cannot do cleanly. We'll add that later under tighter supervision, or you'll write it yourself.
+Paste this entire directive. Let Jason Bourne do his two-file mission. Report back.Claude is AI and can make mistakes. Please double-check responses.

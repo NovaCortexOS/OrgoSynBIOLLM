@@ -1,0 +1,263 @@
+Yes, please. That is the correct next step. We need the engine running before we can tune the physics.
+
+Here is the implementation for Phase CD-1: Core Heartbeat Infrastructure. This code establishes the 10Hz metabolic loop, the state tracking, and the safety watchdog required by the specification.
+
+1. server/biollm/organism/heartbeat/heartbeat-types.ts
+This file defines the contract for the organism's state and the dependencies it needs to evolve.
+
+TypeScript
+import { BabelCoordinate } from '../../math/babel-metrics';
+
+export interface HeartbeatConfig {
+  intervalMs: number;           // Default: 100ms (10Hz)
+  watchdogTimeoutMs: number;    // Default: 1000ms
+  checkpointIntervalTicks: number; // Default: 100 ticks (10s)
+}
+
+export interface HeartbeatState {
+  isRunning: boolean;
+  tick: number;                 // Monotonically increasing counter
+  startTime: number;            // Timestamp of organism boot
+  lastPulseTime: number;        // Timestamp of last successful tick
+  idleTickCount: number;        // Ticks since last query interaction
+  
+  // Metabolic State (Snapshots)
+  lorenzState: { x: number; y: number; z: number }; 
+  sleepPressure: number;        // 0.0 to 1.0
+  systemHealth: 'HEALTHY' | 'STALLED' | 'DEGRADED';
+}
+
+// Dependencies injected into the heartbeat
+// (These interfaces allow us to decouple the implementation from concrete classes)
+export interface HeartbeatDependencies {
+  // CD-2: Lorenz Chaos
+  lorenz: {
+    step(): void;
+    getState(): { x: number; y: number; z: number };
+  };
+  
+  // CD-3: Fatigue & LTD
+  fatigue: {
+    decayAllContinuous(factor: number): void;
+    getSnapshot(): Record<string, number>;
+  };
+  
+  // CD-7: Pressure Field (Optional/Flagged)
+  pressureField?: {
+    decay(rate: number): void;
+    detectTributaries(tick: number): void;
+  };
+
+  // CD-6: WORM Logging
+  logger: {
+    logCheckpoint(state: HeartbeatState): Promise<string>; // Returns receipt ID
+  };
+}
+
+export interface HealthStatus {
+  isAlive: boolean;
+  tick: number;
+  uptimeMs: number;
+  timeSinceLastPulse: number;
+  beatsPerMinute: number;
+  status: 'GREEN' | 'YELLOW' | 'RED'; 
+}
+2. server/biollm/organism/heartbeat/organism-heartbeat.ts
+This is the main engine. It implements the "Organism Heartbeat" with robust error handling and the requested Watchdog timer to ensure the system never freezes.
+
+TypeScript
+import { EventEmitter } from 'events';
+import { 
+  HeartbeatConfig, 
+  HeartbeatState, 
+  HeartbeatDependencies, 
+  HealthStatus 
+} from './heartbeat-types';
+
+/**
+ * ORGANISM HEARTBEAT
+ * The central clock that drives the continuous evolution of the BioLLM.
+ * * Frequency: 10 Hz (Default)
+ * Responsibility: 
+ * 1. Evolve Lorenz Attractor
+ * 2. Decay Synaptic Fatigue
+ * 3. Erode Pressure Field
+ * 4. Manage Sleep/Wake Cycles
+ */
+export class OrganismHeartbeat extends EventEmitter {
+  private config: HeartbeatConfig;
+  private dependencies: HeartbeatDependencies;
+  
+  // Core Loop Timers
+  private pulseIntervalId: NodeJS.Timeout | null = null;
+  private watchdogIntervalId: NodeJS.Timeout | null = null;
+
+  // Internal State
+  private state: HeartbeatState = {
+    isRunning: false,
+    tick: 0,
+    startTime: 0,
+    lastPulseTime: 0,
+    idleTickCount: 0,
+    lorenzState: { x: 0, y: 0, z: 0 }, // Initial placeholder
+    sleepPressure: 0,
+    systemHealth: 'HEALTHY'
+  };
+
+  // Constants (from Spec)
+  private static readonly DEFAULTS: HeartbeatConfig = {
+    intervalMs: 100,             // 10 Hz
+    watchdogTimeoutMs: 1000,     // 1 second stall threshold
+    checkpointIntervalTicks: 100 // Checkpoint every 10 seconds
+  };
+
+  constructor(dependencies: HeartbeatDependencies, config?: Partial<HeartbeatConfig>) {
+    super();
+    this.dependencies = dependencies;
+    this.config = { ...OrganismHeartbeat.DEFAULTS, ...config };
+  }
+
+  /**
+   * Ignites the metabolic loop.
+   */
+  public start(): void {
+    if (this.state.isRunning) return;
+
+    this.state.isRunning = true;
+    this.state.startTime = Date.now();
+    this.state.lastPulseTime = Date.now();
+    this.state.tick = 0;
+
+    console.log(`[Heartbeat] Organism STARTING at ${this.config.intervalMs}ms interval.`);
+
+    // 1. Start the main pulse loop
+    this.pulseIntervalId = setInterval(() => this.pulse(), this.config.intervalMs);
+
+    // 2. Start the watchdog (runs independently to monitor the pulse)
+    this.watchdogIntervalId = setInterval(() => this.checkHealth(), this.config.watchdogTimeoutMs);
+    
+    this.emit('start');
+  }
+
+  /**
+   * Stops the metabolic loop (Freezes the organism).
+   */
+  public stop(): void {
+    if (this.pulseIntervalId) clearInterval(this.pulseIntervalId);
+    if (this.watchdogIntervalId) clearInterval(this.watchdogIntervalId);
+    
+    this.state.isRunning = false;
+    this.pulseIntervalId = null;
+    this.watchdogIntervalId = null;
+    
+    console.log(`[Heartbeat] Organism STOPPED at tick ${this.state.tick}.`);
+    this.emit('stop');
+  }
+
+  /**
+   * The Atomic Unit of Time.
+   * Executes one metabolic step for the entire organism.
+   */
+  private async pulse(): Promise<void> {
+    const start = Date.now();
+
+    try {
+      // --- PHASE CD-2: Lorenz Evolution ---
+      // The "weather" changes slightly every tick
+      this.dependencies.lorenz.step();
+      this.state.lorenzState = this.dependencies.lorenz.getState();
+
+      // --- PHASE CD-3: Fatigue Decay ---
+      // Synapses recover strength (0.995 factor implies ~2s half-life at 10Hz)
+      // Note: This needs to be tuned in CD-3
+      this.dependencies.fatigue.decayAllContinuous(0.995); 
+
+      // --- PHASE CD-7: Pressure Field (Feature Flagged) ---
+      if (this.dependencies.pressureField) {
+        // Lazy decay happens on access, but we might run cleanup/pruning here
+        // this.dependencies.pressureField.decay(0.001); 
+        
+        // Check for new tributaries every 100 ticks
+        if (this.state.tick % 100 === 0) {
+          this.dependencies.pressureField.detectTributaries(this.state.tick);
+        }
+      }
+
+      // --- PHASE CD-5: Sleep Pressure ---
+      // Accumulate sleep pressure if idle
+      this.state.idleTickCount++;
+      // TODO: Implement Sleep Pressure logic in CD-5
+
+      // --- PHASE CD-6: WORM Checkpoints ---
+      if (this.state.tick % this.config.checkpointIntervalTicks === 0) {
+        await this.dependencies.logger.logCheckpoint({ ...this.state });
+      }
+
+      // Update State
+      this.state.tick++;
+      this.state.lastPulseTime = Date.now();
+      
+      this.emit('tick', this.state.tick);
+
+    } catch (error) {
+      console.error('[Heartbeat] CRITICAL PULSE FAILURE:', error);
+      this.state.systemHealth = 'DEGRADED';
+      // We do NOT stop the loop; we try to recover next tick.
+    }
+  }
+
+  /**
+   * WATCHDOG: Ensures the loop hasn't stalled due to CPU starvation.
+   */
+  private checkHealth(): void {
+    if (!this.state.isRunning) return;
+
+    const timeSinceLastPulse = Date.now() - this.state.lastPulseTime;
+    
+    if (timeSinceLastPulse > this.config.watchdogTimeoutMs) {
+      console.warn(`[Heartbeat] STALL DETECTED. Last pulse ${timeSinceLastPulse}ms ago.`);
+      this.state.systemHealth = 'STALLED';
+      this.emit('stall', timeSinceLastPulse);
+    } else {
+      this.state.systemHealth = 'HEALTHY';
+    }
+  }
+
+  /**
+   * EXTERNAL INPUT: Called when a query is received.
+   * Resets idle timers and "wakes" the organism.
+   */
+  public onQueryReceived(): void {
+    this.state.idleTickCount = 0;
+    // In Phase CD-5, this will also reduce sleep pressure slightly
+  }
+
+  /**
+   * PUBLIC API: Get current state for diagnostics
+   */
+  public getHealth(): HealthStatus {
+    const now = Date.now();
+    const uptime = this.state.isRunning ? now - this.state.startTime : 0;
+    
+    return {
+      isAlive: this.state.isRunning,
+      tick: this.state.tick,
+      uptimeMs: uptime,
+      timeSinceLastPulse: now - this.state.lastPulseTime,
+      beatsPerMinute: (this.state.tick / (uptime / 60000)) || 0,
+      status: this.state.systemHealth === 'HEALTHY' ? 'GREEN' : 
+              this.state.systemHealth === 'STALLED' ? 'RED' : 'YELLOW'
+    };
+  }
+  
+  // Accessor for the query processor to get the LIVE Lorenz state
+  public getLorenzState() {
+    return this.state.lorenzState;
+  }
+}
+Next Steps (Execution Plan)
+You now have the Living Engine. However, it is currently "unwired"—it depends on interfaces that we haven't connected to the actual logic yet.
+Phase CD-2 (Lorenz): I need to update server/biollm/organism/chaos/lorenz-chaos.ts to expose the step() and getState() methods required by the HeartbeatDependencies interface.
+Phase CD-3 (Fatigue): I need to add decayAllContinuous() to the FatigueTracker.
+Wiring (Index): I need to instantiate this class in server/biollm/organism/index.ts and inject the dependencies.
+Shall I proceed to Phase CD-2 (Lorenz Integration) to give the heartbeat its first actual "pulse" of data?

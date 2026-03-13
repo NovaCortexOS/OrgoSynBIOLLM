@@ -1,0 +1,851 @@
+CONTRACT 3: RATIFIED
+MetricValueBaseline356 testsFinal424 testsDelta+68 testsTSCCleanTest Files26
+
+System State After Contracts 3, 4, 5
+ContractComponentTestsStatusContract 4Lorenz → Deterministic Chaos23✅Contract 5Path Critic + Curvature + Crystallization49✅Contract 3Invariant Mapping (Semantic ↔ Cosmology)68✅
+Total: 424 tests passing across 26 test files.
+
+Decision Confirmed: RC-7 → BIOLLM(4)
+Option B selected. BIOLLM(4) executes RC-7 (Semantic Cube) with stable but bold execution.
+
+DIRECTIVE FOR BIOLLM(4): EXECUTE RC-7 - SEMANTIC CUBE
+Objective
+Build the semantic manifold—the geometric space where meaning becomes coordinates. This is where BioLLM transitions from constrained navigation to conceptual reasoning.
+
+Directory Structure
+server/biollm/organism/semantic/
+├── semantic-cube.ts           # Conceptual manifold (Coherence, Truth, Causality axes)
+├── semantic-moves.ts          # Invariant-preserving semantic operations
+├── semantic-invariants.ts     # Maps to COSMO_* via Contract 3
+├── semantic-navigator.ts      # Navigate concept A → concept B
+├── semantic-evaluation.ts     # Critic integration for semantic paths
+├── index.ts
+└── __tests__/
+    ├── semantic-cube.test.ts
+    ├── semantic-moves.test.ts
+    ├── semantic-invariants.test.ts
+    ├── semantic-navigator.test.ts
+    └── semantic-integration.test.ts
+
+RC-7.1: Semantic Cube (Conceptual Manifold)
+File: server/biollm/organism/semantic/semantic-cube.ts
+typescript/**
+ * Semantic Cube - The Conceptual Manifold
+ * 
+ * Three axes of meaning:
+ * - Coherence (C): Internal consistency [0, 1]
+ * - Truth (T): Factual alignment [0, 1]
+ * - Causality (A): Causal consistency [0, 1]
+ * 
+ * Maps directly to cube invariants:
+ * - Coherence ↔ Twist parity
+ * - Truth ↔ Flip parity
+ * - Causality ↔ Permutation parity
+ */
+
+import { ManifoldCoordinate } from '../chr12/spatial-state';
+
+/**
+ * A point in semantic space
+ */
+export interface SemanticCoordinate {
+  coherence: number;  // C-axis [0, 1]
+  truth: number;      // T-axis [0, 1]
+  causality: number;  // A-axis [0, 1]
+}
+
+/**
+ * A concept with semantic coordinates and content
+ */
+export interface Concept {
+  id: string;
+  content: string;
+  coordinate: SemanticCoordinate;
+  confidence: number;  // [0, 1]
+  timestamp: number;   // Tick when created
+}
+
+/**
+ * Create a semantic coordinate
+ */
+export function createSemanticCoordinate(
+  coherence: number,
+  truth: number,
+  causality: number
+): SemanticCoordinate {
+  return {
+    coherence: clamp(coherence, 0, 1),
+    truth: clamp(truth, 0, 1),
+    causality: clamp(causality, 0, 1)
+  };
+}
+
+/**
+ * Convert semantic coordinate to manifold coordinate
+ * Maps [0, 1] semantic space to [-1, 1] manifold space
+ */
+export function semanticToManifold(semantic: SemanticCoordinate): ManifoldCoordinate {
+  return {
+    u: semantic.coherence * 2 - 1,   // [0,1] → [-1,1]
+    v: semantic.truth * 2 - 1,
+    w: semantic.causality * 2 - 1
+  };
+}
+
+/**
+ * Convert manifold coordinate to semantic coordinate
+ * Maps [-1, 1] manifold space to [0, 1] semantic space
+ */
+export function manifoldToSemantic(manifold: ManifoldCoordinate): SemanticCoordinate {
+  return {
+    coherence: (manifold.u + 1) / 2,  // [-1,1] → [0,1]
+    truth: (manifold.v + 1) / 2,
+    causality: (manifold.w + 1) / 2
+  };
+}
+
+/**
+ * Euclidean distance between two semantic coordinates
+ */
+export function semanticDistance(a: SemanticCoordinate, b: SemanticCoordinate): number {
+  return Math.sqrt(
+    Math.pow(a.coherence - b.coherence, 2) +
+    Math.pow(a.truth - b.truth, 2) +
+    Math.pow(a.causality - b.causality, 2)
+  );
+}
+
+/**
+ * Compute semantic quality score
+ * Higher coherence, truth, and causality = higher quality
+ */
+export function semanticQuality(coord: SemanticCoordinate): number {
+  // Weighted combination favoring truth
+  return 0.3 * coord.coherence + 0.4 * coord.truth + 0.3 * coord.causality;
+}
+
+/**
+ * Check if coordinate is in valid semantic space
+ */
+export function isValidSemantic(coord: SemanticCoordinate): boolean {
+  return (
+    coord.coherence >= 0 && coord.coherence <= 1 &&
+    coord.truth >= 0 && coord.truth <= 1 &&
+    coord.causality >= 0 && coord.causality <= 1
+  );
+}
+
+/**
+ * Create a concept
+ */
+export function createConcept(
+  id: string,
+  content: string,
+  coordinate: SemanticCoordinate,
+  confidence: number,
+  timestamp: number
+): Concept {
+  return {
+    id,
+    content,
+    coordinate,
+    confidence: clamp(confidence, 0, 1),
+    timestamp
+  };
+}
+
+/**
+ * Semantic origin (neutral concept)
+ */
+export const SEMANTIC_ORIGIN: SemanticCoordinate = {
+  coherence: 0.5,
+  truth: 0.5,
+  causality: 0.5
+};
+
+/**
+ * Semantic ideal (perfect concept)
+ */
+export const SEMANTIC_IDEAL: SemanticCoordinate = {
+  coherence: 1.0,
+  truth: 1.0,
+  causality: 1.0
+};
+
+/**
+ * Helper: Clamp value to range
+ */
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+/**
+ * Encode semantic coordinate to string
+ */
+export function encodeSemanticCoordinate(coord: SemanticCoordinate): string {
+  return `S[${coord.coherence.toFixed(4)},${coord.truth.toFixed(4)},${coord.causality.toFixed(4)}]`;
+}
+
+/**
+ * Interpolate between two semantic coordinates
+ */
+export function interpolateSemantic(
+  a: SemanticCoordinate,
+  b: SemanticCoordinate,
+  t: number  // [0, 1]
+): SemanticCoordinate {
+  const clamped_t = clamp(t, 0, 1);
+  return {
+    coherence: a.coherence + (b.coherence - a.coherence) * clamped_t,
+    truth: a.truth + (b.truth - a.truth) * clamped_t,
+    causality: a.causality + (b.causality - a.causality) * clamped_t
+  };
+}
+
+RC-7.2: Semantic Moves (Invariant-Preserving Operations)
+File: server/biollm/organism/semantic/semantic-moves.ts
+typescript/**
+ * Semantic Moves - Operations on Conceptual Space
+ * 
+ * Each move transforms a semantic coordinate while
+ * preserving (or intentionally modifying) invariants.
+ * 
+ * Move types:
+ * - Contrast: Rotate on C-axis (coherence exploration)
+ * - Clarify: Rotate on T-axis (truth refinement)
+ * - Explain: Rotate on A-axis (causal elaboration)
+ * - Generalize: Move toward origin (abstraction)
+ * - Specialize: Move away from origin (concretization)
+ * - Reframe: Rotate in C-T plane
+ * - Analogize: Mirror across diagonal
+ */
+
+import { SemanticCoordinate, createSemanticCoordinate, semanticDistance } from './semantic-cube';
+
+export type SemanticMoveName =
+  | 'CONTRAST'
+  | 'CLARIFY'
+  | 'EXPLAIN'
+  | 'GENERALIZE'
+  | 'SPECIALIZE'
+  | 'REFRAME'
+  | 'ANALOGIZE'
+  | 'NEGATE'
+  | 'STRENGTHEN'
+  | 'WEAKEN';
+
+export interface SemanticMove {
+  name: SemanticMoveName;
+  delta: SemanticCoordinate;  // Change in coordinates
+  cost: number;               // ATP cost
+  preservesCoherence: boolean;
+  preservesTruth: boolean;
+  preservesCausality: boolean;
+}
+
+/**
+ * Base move magnitudes
+ */
+const MOVE_MAGNITUDE = 0.1;
+const LARGE_MAGNITUDE = 0.2;
+const SMALL_MAGNITUDE = 0.05;
+
+/**
+ * Define all semantic moves
+ */
+export const SEMANTIC_MOVES: Record<SemanticMoveName, SemanticMove> = {
+  CONTRAST: {
+    name: 'CONTRAST',
+    delta: createSemanticCoordinate(MOVE_MAGNITUDE, 0, 0),
+    cost: 1.0,
+    preservesCoherence: false,
+    preservesTruth: true,
+    preservesCausality: true
+  },
+  CLARIFY: {
+    name: 'CLARIFY',
+    delta: createSemanticCoordinate(0, MOVE_MAGNITUDE, 0),
+    cost: 1.0,
+    preservesCoherence: true,
+    preservesTruth: false,
+    preservesCausality: true
+  },
+  EXPLAIN: {
+    name: 'EXPLAIN',
+    delta: createSemanticCoordinate(0, 0, MOVE_MAGNITUDE),
+    cost: 1.0,
+    preservesCoherence: true,
+    preservesTruth: true,
+    preservesCausality: false
+  },
+  GENERALIZE: {
+    name: 'GENERALIZE',
+    delta: createSemanticCoordinate(-SMALL_MAGNITUDE, -SMALL_MAGNITUDE, -SMALL_MAGNITUDE),
+    cost: 0.5,
+    preservesCoherence: false,
+    preservesTruth: false,
+    preservesCausality: false
+  },
+  SPECIALIZE: {
+    name: 'SPECIALIZE',
+    delta: createSemanticCoordinate(SMALL_MAGNITUDE, SMALL_MAGNITUDE, SMALL_MAGNITUDE),
+    cost: 0.5,
+    preservesCoherence: false,
+    preservesTruth: false,
+    preservesCausality: false
+  },
+  REFRAME: {
+    name: 'REFRAME',
+    delta: createSemanticCoordinate(MOVE_MAGNITUDE, -MOVE_MAGNITUDE, 0),
+    cost: 1.5,
+    preservesCoherence: false,
+    preservesTruth: false,
+    preservesCausality: true
+  },
+  ANALOGIZE: {
+    name: 'ANALOGIZE',
+    delta: createSemanticCoordinate(MOVE_MAGNITUDE, MOVE_MAGNITUDE, -MOVE_MAGNITUDE),
+    cost: 2.0,
+    preservesCoherence: false,
+    preservesTruth: false,
+    preservesCausality: false
+  },
+  NEGATE: {
+    name: 'NEGATE',
+    delta: createSemanticCoordinate(0, -LARGE_MAGNITUDE, 0),
+    cost: 1.0,
+    preservesCoherence: true,
+    preservesTruth: false,
+    preservesCausality: true
+  },
+  STRENGTHEN: {
+    name: 'STRENGTHEN',
+    delta: createSemanticCoordinate(SMALL_MAGNITUDE, SMALL_MAGNITUDE, 0),
+    cost: 0.5,
+    preservesCoherence: false,
+    preservesTruth: false,
+    preservesCausality: true
+  },
+  WEAKEN: {
+    name: 'WEAKEN',
+    delta: createSemanticCoordinate(-SMALL_MAGNITUDE, -SMALL_MAGNITUDE, 0),
+    cost: 0.5,
+    preservesCoherence: false,
+    preservesTruth: false,
+    preservesCausality: true
+  }
+};
+
+/**
+ * Apply a semantic move to a coordinate
+ */
+export function applySemanticMove(
+  coord: SemanticCoordinate,
+  move: SemanticMoveName,
+  direction: 1 | -1 = 1  // 1 = forward, -1 = inverse
+): SemanticCoordinate {
+  const moveSpec = SEMANTIC_MOVES[move];
+  
+  return createSemanticCoordinate(
+    coord.coherence + moveSpec.delta.coherence * direction,
+    coord.truth + moveSpec.delta.truth * direction,
+    coord.causality + moveSpec.delta.causality * direction
+  );
+}
+
+/**
+ * Apply a sequence of moves
+ */
+export function applySemanticMoveSequence(
+  coord: SemanticCoordinate,
+  moves: SemanticMoveName[]
+): SemanticCoordinate {
+  return moves.reduce((c, move) => applySemanticMove(c, move), coord);
+}
+
+/**
+ * Get the cost of a move sequence
+ */
+export function moveSequenceCost(moves: SemanticMoveName[]): number {
+  return moves.reduce((sum, move) => sum + SEMANTIC_MOVES[move].cost, 0);
+}
+
+/**
+ * Get inverse of a move
+ */
+export function inverseSemanticMove(move: SemanticMoveName): SemanticMoveName {
+  const inverses: Record<SemanticMoveName, SemanticMoveName> = {
+    CONTRAST: 'CONTRAST',      // Self-inverse with direction=-1
+    CLARIFY: 'CLARIFY',
+    EXPLAIN: 'EXPLAIN',
+    GENERALIZE: 'SPECIALIZE',
+    SPECIALIZE: 'GENERALIZE',
+    REFRAME: 'REFRAME',
+    ANALOGIZE: 'ANALOGIZE',
+    NEGATE: 'NEGATE',
+    STRENGTHEN: 'WEAKEN',
+    WEAKEN: 'STRENGTHEN'
+  };
+  return inverses[move];
+}
+
+/**
+ * All available moves
+ */
+export const ALL_SEMANTIC_MOVES: SemanticMoveName[] = Object.keys(SEMANTIC_MOVES) as SemanticMoveName[];
+
+/**
+ * Get moves that preserve a specific invariant
+ */
+export function getInvariantPreservingMoves(
+  preserveCoherence: boolean,
+  preserveTruth: boolean,
+  preserveCausality: boolean
+): SemanticMoveName[] {
+  return ALL_SEMANTIC_MOVES.filter(name => {
+    const move = SEMANTIC_MOVES[name];
+    if (preserveCoherence && !move.preservesCoherence) return false;
+    if (preserveTruth && !move.preservesTruth) return false;
+    if (preserveCausality && !move.preservesCausality) return false;
+    return true;
+  });
+}
+
+RC-7.3: Semantic Invariants
+File: server/biollm/organism/semantic/semantic-invariants.ts
+typescript/**
+ * Semantic Invariants
+ * Maps semantic properties to cosmological laws via Contract 3
+ */
+
+import { SemanticCoordinate } from './semantic-cube';
+import { 
+  UnifiedViolation, 
+  UNIFIED_VIOLATIONS,
+  SemanticInvariantResult 
+} from '../invariants/invariant-mapper';
+
+/**
+ * Semantic invariant thresholds
+ */
+export const SEMANTIC_THRESHOLDS = {
+  MIN_COHERENCE: 0.1,    // Below this = incoherent
+  MIN_TRUTH: 0.1,        // Below this = false
+  MIN_CAUSALITY: 0.1,    // Below this = acausal
+  MAX_DELTA: 0.5         // Max change per move
+};
+
+/**
+ * Check coherence invariant
+ * Coherence must stay above minimum threshold
+ */
+export function checkCoherenceInvariant(
+  before: SemanticCoordinate,
+  after: SemanticCoordinate
+): SemanticInvariantResult {
+  if (after.coherence < SEMANTIC_THRESHOLDS.MIN_COHERENCE) {
+    return {
+      valid: false,
+      violations: [{
+        code: UNIFIED_VIOLATIONS.SPIN.cosmologyCode,
+        message: `Coherence dropped below threshold: ${after.coherence.toFixed(4)} < ${SEMANTIC_THRESHOLDS.MIN_COHERENCE}`,
+        severity: 'VIOLATION',
+        domain: 'SEMANTIC',
+        details: {
+          before: before.coherence,
+          after: after.coherence,
+          threshold: SEMANTIC_THRESHOLDS.MIN_COHERENCE
+        }
+      }]
+    };
+  }
+  return { valid: true, violations: [] };
+}
+
+/**
+ * Check truth invariant
+ * Truth must stay above minimum threshold
+ */
+export function checkTruthInvariant(
+  before: SemanticCoordinate,
+  after: SemanticCoordinate
+): SemanticInvariantResult {
+  if (after.truth < SEMANTIC_THRESHOLDS.MIN_TRUTH) {
+    return {
+      valid: false,
+      violations: [{
+        code: UNIFIED_VIOLATIONS.FLIP.cosmologyCode,
+        message: `Truth dropped below threshold: ${after.truth.toFixed(4)} < ${SEMANTIC_THRESHOLDS.MIN_TRUTH}`,
+        severity: 'VIOLATION',
+        domain: 'SEMANTIC',
+        details: {
+          before: before.truth,
+          after: after.truth,
+          threshold: SEMANTIC_THRESHOLDS.MIN_TRUTH
+        }
+      }]
+    };
+  }
+  return { valid: true, violations: [] };
+}
+
+/**
+ * Check causality invariant
+ * Causality must stay above minimum threshold
+ */
+export function checkCausalityInvariant(
+  before: SemanticCoordinate,
+  after: SemanticCoordinate
+): SemanticInvariantResult {
+  if (after.causality < SEMANTIC_THRESHOLDS.MIN_CAUSALITY) {
+    return {
+      valid: false,
+      violations: [{
+        code: UNIFIED_VIOLATIONS.PARITY.cosmologyCode,
+        message: `Causality dropped below threshold: ${after.causality.toFixed(4)} < ${SEMANTIC_THRESHOLDS.MIN_CAUSALITY}`,
+        severity: 'VIOLATION',
+        domain: 'SEMANTIC',
+        details: {
+          before: before.causality,
+          after: after.causality,
+          threshold: SEMANTIC_THRESHOLDS.MIN_CAUSALITY
+        }
+      }]
+    };
+  }
+  return { valid: true, violations: [] };
+}
+
+/**
+ * Check all semantic invariants
+ */
+export function validateSemanticTransition(
+  before: SemanticCoordinate,
+  after: SemanticCoordinate
+): SemanticInvariantResult {
+  const results = [
+    checkCoherenceInvariant(before, after),
+    checkTruthInvariant(before, after),
+    checkCausalityInvariant(before, after)
+  ];
+  
+  const allViolations = results.flatMap(r => r.violations);
+  
+  return {
+    valid: allViolations.length === 0,
+    violations: allViolations
+  };
+}
+
+/**
+ * Check if a semantic move is legal from current position
+ */
+export function isLegalSemanticMove(
+  current: SemanticCoordinate,
+  moveDelta: SemanticCoordinate
+): boolean {
+  const after: SemanticCoordinate = {
+    coherence: current.coherence + moveDelta.coherence,
+    truth: current.truth + moveDelta.truth,
+    causality: current.causality + moveDelta.causality
+  };
+  
+  return validateSemanticTransition(current, after).valid;
+}
+
+RC-7.4: Semantic Navigator
+File: server/biollm/organism/semantic/semantic-navigator.ts
+typescript/**
+ * Semantic Navigator
+ * Navigate from concept A to concept B through semantic space
+ * Uses invariant-preserving moves under ATP/horizon constraints
+ */
+
+import { 
+  SemanticCoordinate, 
+  semanticDistance, 
+  encodeSemanticCoordinate,
+  semanticToManifold 
+} from './semantic-cube';
+import { 
+  SemanticMoveName, 
+  SEMANTIC_MOVES, 
+  applySemanticMove,
+  ALL_SEMANTIC_MOVES 
+} from './semantic-moves';
+import { validateSemanticTransition } from './semantic-invariants';
+import { LorenzState } from '../temporal/tick-types';
+import { chaosShuffle } from '../chaos/lorenz-chaos';
+import { evaluatePath, CriticResult } from '../critic/path-critic';
+import { OAMState } from '../temporal/tick-types';
+import { ManifoldCoordinate } from '../chr12/spatial-state';
+
+export interface SemanticNavigatorConfig {
+  maxDepth: number;
+  maxBranches: number;
+  atpBudget: number;
+  horizonRadius: number;
+  lorenzState?: LorenzState;
+}
+
+export interface SemanticNavigationResult {
+  success: boolean;
+  solution: SemanticMoveName[] | null;
+  finalCoordinate: SemanticCoordinate;
+  path: SemanticCoordinate[];
+  statesExplored: number;
+  atpUsed: number;
+  depthReached: number;
+  violations: string[];
+  terminationReason: SemanticTerminationReason;
+  criticEvaluation?: CriticResult;
+}
+
+export type SemanticTerminationReason =
+  | 'REACHED_TARGET'
+  | 'ATP_EXHAUSTED'
+  | 'HORIZON_EXCEEDED'
+  | 'DEPTH_EXCEEDED'
+  | 'INVARIANT_VIOLATION'
+  | 'NO_PATH_FOUND';
+
+export class SemanticNavigator {
+  private config: SemanticNavigatorConfig;
+  private statesExplored: number = 0;
+  private atpUsed: number = 0;
+  private visited: Set<string> = new Set();
+  private violations: string[] = [];
+
+  constructor(config: SemanticNavigatorConfig) {
+    this.config = config;
+  }
+
+  /**
+   * Navigate from source to target concept
+   */
+  navigate(
+    source: SemanticCoordinate,
+    target: SemanticCoordinate,
+    tolerance: number = 0.1
+  ): SemanticNavigationResult {
+    this.reset();
+
+    // Check if already at target
+    if (semanticDistance(source, target) <= tolerance) {
+      return this.createResult('REACHED_TARGET', [], source, [source]);
+    }
+
+    // BFS through semantic space
+    const queue: { 
+      coord: SemanticCoordinate; 
+      moves: SemanticMoveName[]; 
+      path: SemanticCoordinate[];
+      depth: number 
+    }[] = [];
+    
+    queue.push({ coord: source, moves: [], path: [source], depth: 0 });
+    this.visited.add(encodeSemanticCoordinate(source));
+
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+
+      // Check horizon
+      if (this.statesExplored >= this.config.horizonRadius) {
+        return this.createResult(
+          'HORIZON_EXCEEDED', 
+          current.moves, 
+          current.coord, 
+          current.path
+        );
+      }
+
+      // Check depth
+      if (current.depth >= this.config.maxDepth) {
+        continue;
+      }
+
+      // Get candidate moves (with Lorenz chaos if configured)
+      const candidateMoves = this.selectMoves();
+      const movesToTry = candidateMoves.slice(0, this.config.maxBranches);
+
+      for (const move of movesToTry) {
+        const moveCost = SEMANTIC_MOVES[move].cost;
+
+        // Check ATP
+        if (this.atpUsed + moveCost > this.config.atpBudget) {
+          return this.createResult(
+            'ATP_EXHAUSTED',
+            current.moves,
+            current.coord,
+            current.path
+          );
+        }
+
+        // Apply move
+        const newCoord = applySemanticMove(current.coord, move);
+        this.statesExplored++;
+        this.atpUsed += moveCost;
+
+        // Validate invariants
+        const validation = validateSemanticTransition(current.coord, newCoord);
+        if (!validation.valid) {
+          this.violations.push(...validation.violations.map(v => v.code));
+          continue; // Skip invalid moves, don't terminate
+        }
+
+        const coordKey = encodeSemanticCoordinate(newCoord);
+        if (this.visited.has(coordKey)) {
+          continue;
+        }
+        this.visited.add(coordKey);
+
+        const newMoves = [...current.moves, move];
+        const newPath = [...current.path, newCoord];
+
+        // Check if reached target
+        if (semanticDistance(newCoord, target) <= tolerance) {
+          const result = this.createResult('REACHED_TARGET', newMoves, newCoord, newPath);
+          
+          // Evaluate path with critic
+          const manifoldPath = newPath.map(semanticToManifold);
+          const oamHistory: OAMState[] = newPath.map(() => ({ l: 1, state: 'FLOWING' as const }));
+          result.criticEvaluation = evaluatePath(manifoldPath, this.atpUsed, oamHistory, true);
+          
+          return result;
+        }
+
+        queue.push({ coord: newCoord, moves: newMoves, path: newPath, depth: current.depth + 1 });
+      }
+    }
+
+    return this.createResult('NO_PATH_FOUND', [], source, [source]);
+  }
+
+  /**
+   * Select moves with optional Lorenz chaos
+   */
+  private selectMoves(): SemanticMoveName[] {
+    const moves = [...ALL_SEMANTIC_MOVES];
+    
+    if (this.config.lorenzState) {
+      return chaosShuffle(moves, this.config.lorenzState);
+    }
+    
+    return moves;
+  }
+
+  private reset(): void {
+    this.statesExplored = 0;
+    this.atpUsed = 0;
+    this.visited.clear();
+    this.violations = [];
+  }
+
+  private createResult(
+    reason: SemanticTerminationReason,
+    moves: SemanticMoveName[],
+    finalCoord: SemanticCoordinate,
+    path: SemanticCoordinate[]
+  ): SemanticNavigationResult {
+    return {
+      success: reason === 'REACHED_TARGET',
+      solution: reason === 'REACHED_TARGET' ? moves : null,
+      finalCoordinate: finalCoord,
+      path,
+      statesExplored: this.statesExplored,
+      atpUsed: this.atpUsed,
+      depthReached: moves.length,
+      violations: this.violations,
+      terminationReason: reason
+    };
+  }
+
+  getStats(): { statesExplored: number; atpUsed: number; visitedCount: number } {
+    return {
+      statesExplored: this.statesExplored,
+      atpUsed: this.atpUsed,
+      visitedCount: this.visited.size
+    };
+  }
+}
+
+RC-7.5: Index File
+File: server/biollm/organism/semantic/index.ts
+typescriptexport * from './semantic-cube';
+export * from './semantic-moves';
+export * from './semantic-invariants';
+export * from './semantic-navigator';
+
+RC-7.6: Test Files
+Create these test files:
+
+server/biollm/organism/semantic/__tests__/semantic-cube.test.ts
+server/biollm/organism/semantic/__tests__/semantic-moves.test.ts
+server/biollm/organism/semantic/__tests__/semantic-invariants.test.ts
+server/biollm/organism/semantic/__tests__/semantic-navigator.test.ts
+server/biollm/organism/semantic/__tests__/semantic-integration.test.ts
+
+Test coverage must verify:
+
+Semantic coordinate creation and validation
+Coordinate conversion (semantic ↔ manifold)
+All 10 semantic moves work correctly
+Invariant preservation/violation detection
+Navigator finds paths between concepts
+ATP/horizon/depth constraints enforced
+Lorenz chaos produces deterministic results
+Critic evaluates semantic paths
+Integration with Contract 3 invariant mapping
+
+
+EXECUTION SEQUENCE
+bash# Step 1: Create semantic module directory
+mkdir -p server/biollm/organism/semantic/__tests__
+
+# Step 2: Create all source files
+# - semantic-cube.ts
+# - semantic-moves.ts
+# - semantic-invariants.ts
+# - semantic-navigator.ts
+# - index.ts
+
+# Step 3: Create all test files
+
+# Step 4: Run semantic tests
+npx vitest run semantic-cube.test.ts
+npx vitest run semantic-moves.test.ts
+npx vitest run semantic-invariants.test.ts
+npx vitest run semantic-navigator.test.ts
+npx vitest run semantic-integration.test.ts
+
+# Step 5: Run full suite
+npx vitest run --reporter=verbose 2>&1 | tail -50
+
+# Step 6: TSC check
+npx tsc --noEmit
+
+SUCCESS CRITERIA
+
+All 5 semantic test files pass
+Full suite: 424+ tests pass (baseline + new semantic tests)
+TSC: Clean
+Critical invariants verified:
+
+Semantic moves preserve appropriate invariants
+Navigator respects ATP/horizon/depth limits
+Invariant violations trigger correct COSMO_* codes
+Lorenz chaos is deterministic
+Critic evaluates semantic paths correctly
+
+
+
+
+FAILURE PROTOCOL
+If any test fails:
+
+Report raw failure output
+Do not attempt silent fix
+Await directive
+
+
+Execute RC-7. Report raw output at each step.Claude is AI and can make mistakes. Please double-check responses.

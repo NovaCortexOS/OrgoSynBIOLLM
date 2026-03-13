@@ -1,0 +1,291 @@
+> rest-express@1.0.0 dev
+> NODE_ENV=development tsx server/index.ts
+
+[CRITIC] Loaded 233 history entries
+[CRITIC] Loaded 4371 template weights
+[Persistence] Loading decoder weights and cache ONLY (not hybrid templates)
+[Persistence] To load templates, call POST /api/biollm/reload-corpus with corpusId
+Loaded decoder weights from disk
+Loaded 57 cache entries from disk
+9:07:52 PM [express] serving on port 5000
+9:07:55 PM [training] Forking training worker...
+9:07:55 PM [training] Training worker started
+[WORKER] Training worker ready, waiting for start signal...
+[WORKER] Training worker started
+[WORKER] Loading corpus 20...
+[TRAINING] Loaded 3225 turns from corpus 20
+[TRAINING] Corpus has 1 samples with 3225 turns
+[TRAINING] Creating population of 50 networks...
+[TRAINING] Population created. Starting 30 generations...
+[TRAINING] Starting generation 0...
+[TRAINING] Gen 0 - evaluated 1/50 networks
+[TRAINING] Gen 0 - evaluated 11/50 networks
+[TRAINING] Gen 0 - evaluated 21/50 networks
+[TRAINING] Gen 0 - evaluated 31/50 networks
+[TRAINING] Gen 0 - evaluated 41/50 networks
+[TRAINING] Generation 0 complete, fitness: 0.65341154484561
+[WORKER] Generation 0 complete, fitness: 0.65341154484561
+9:08:04 PM [training] Worker: Gen 0 complete, fitness: 0.65341154484561
+[TRAINING] Starting generation 1...
+[TRAINING] Gen 1 - evaluated 1/50 networks
+[TRAINING] Gen 1 - evaluated 11/50 networks
+[TRAINING] Gen 1 - evaluated 21/50 networks
+[TRAINING] Gen 1 - evaluated 31/50 networks
+[TRAINING] Gen 1 - evaluated 41/50 networks
+[TRAINING] Generation 1 complete, fitness: 0.7610643219013496
+[WORKER] Generation 1 complete, fitness: 0.7610643219013496
+9:08:12 PM [training] Worker: Gen 1 complete, fitness: 0.7610643219013496
+[TRAINING] Starting generation 2...
+[TRAINING] Gen 2 - evaluated 1/50 networks
+[TRAINING] Gen 2 - evaluated 11/50 networks
+[TRAINING] Gen 2 - evaluated 21/50 networks
+[TRAINING] Gen 2 - evaluated 31/50 networks
+[TRAINING] Gen 2 - evaluated 41/50 networks
+[TRAINING] Generation 2 complete, fitness: 0.7937797654004195
+[WORKER] Generation 2 complete, fitness: 0.7937797654004195
+9:08:20 PM [training] Worker: Gen 2 complete, fitness: 0.7937797654004195
+[TRAINING] Starting generation 3...
+[TRAINING] Gen 3 - evaluated 1/50 networks
+[TRAINING] Gen 3 - evaluated 11/50 networks
+[TRAINING] Gen 3 - evaluated 21/50 networks
+[TRAINING] Gen 3 - evaluated 31/50 networks
+[TRAINING] Gen 3 - evaluated 41/50 networks
+[TRAINING] Generation 3 complete, fitness: 0.893482432910162
+[WORKER] Generation 3 complete, fitness: 0.893482432910162
+9:08:30 PM [training] Worker: Gen 3 complete, fitness: 0.893482432910162
+[TRAINING] Starting generation 4...
+[TRAINING] Gen 4 - evaluated 1/50 networks
+[TRAINING] Gen 4 - evaluated 11/50 networks
+[TRAINING] Gen 4 - evaluated 21/50 networks
+[TRAINING] Gen 4 - evaluated 31/50 networks
+[TRAINING] Gen 4 - evaluated 41/50 networks
+[TRAINING] Generation 4 complete, fitness: 0.9070577087269222
+[WORKER] Generation 4 complete, fitness: 0.9070577087269222
+9:08:38 PM [training] Worker: Gen 4 complete, fitness: 0.9070577087269222
+[TRAINING] Starting generation 5...
+[TRAINING] Gen 5 - evaluated 1/50 networks
+[TRAINING] Gen 5 - evaluated 11/50 networks
+[TRAINING] Gen 5 - evaluated 21/50 networks
+[TRAINING] Gen 5 - evaluated 31/50 networks
+[TRAINING] Gen 5 - evaluated 41/50 networks
+[TRAINING] Generation 5 complete, fitness: 0.9455183724338011
+[WORKER] Generation 5 complete, fitness: 0.9455183724338011
+9:08:47 PM [training] Worker: Gen 5 complete, fitness: 0.9455183724338011
+[TRAINING] Starting generation 6...
+[TRAINING] Gen 6 - evaluated 1/50 networks
+[TRAINING] Gen 6 - evaluated 11/50 networks
+[TRAINING] Gen 6 - evaluated 21/50 networks
+[TRAINING] Gen 6 - evaluated 31/50 networks
+[TRAINING] Gen 6 - evaluated 41/50 networks
+[TRAINING] Generation 6 complete, fitness: 0.9083800601020358
+[WORKER] Generation 6 complete, fitness: 0.9083800601020358
+9:08:55 PM [training] Worker: Gen 6 complete, fitness: 0.9083800601020358
+[TRAINING] Starting generation 7...
+[TRAINING] Gen 7 - evaluated 1/50 networks
+[TRAINING] Gen 7 - evaluated 11/50 networks
+[TRAINING] Gen 7 - evaluated 21/50 networks
+[TRAINING] Gen 7 - evaluated 31/50 networks
+[TRAINING] Gen 7 - evaluated 41/50 networks
+[TRAINING] Generation 7 complete, fitness: 0.8964155183735838
+[WORKER] Generation 7 complete, fitness: 0.8964155183735838
+9:09:04 PM [training] Worker: Gen 7 complete, fitness: 0.8964155183735838
+[TRAINING] Starting generation 8...
+[TRAINING] Gen 8 - evaluated 1/50 networks
+[TRAINING] Gen 8 - evaluated 11/50 networks
+[TRAINING] Gen 8 - evaluated 21/50 networks
+[TRAINING] Gen 8 - evaluated 31/50 networks
+[TRAINING] Gen 8 - evaluated 41/50 networks
+[TRAINING] Generation 8 complete, fitness: 0.8125057038855824
+9:09:12 PM [training] Worker: Gen 8 complete, fitness: 0.8125057038855824
+[WORKER] Generation 8 complete, fitness: 0.8125057038855824
+[TRAINING] Starting generation 9...
+[TRAINING] Gen 9 - evaluated 1/50 networks
+[TRAINING] Gen 9 - evaluated 11/50 networks
+[TRAINING] Gen 9 - evaluated 21/50 networks
+[TRAINING] Gen 9 - evaluated 31/50 networks
+[TRAINING] Gen 9 - evaluated 41/50 networks
+[TRAINING] Generation 9 complete, fitness: 0.7569422086522779
+[WORKER] Generation 9 complete, fitness: 0.7569422086522779
+9:09:20 PM [training] Worker: Gen 9 complete, fitness: 0.7569422086522779
+[TRAINING] Starting generation 10...
+[TRAINING] Gen 10 - evaluated 1/50 networks
+[TRAINING] Gen 10 - evaluated 11/50 networks
+[TRAINING] Gen 10 - evaluated 21/50 networks
+[TRAINING] Gen 10 - evaluated 31/50 networks
+[TRAINING] Gen 10 - evaluated 41/50 networks
+[TRAINING] Generation 10 complete, fitness: 0.8475184532329427
+[WORKER] Generation 10 complete, fitness: 0.8475184532329427
+9:09:29 PM [training] Worker: Gen 10 complete, fitness: 0.8475184532329427
+[TRAINING] Starting generation 11...
+[TRAINING] Gen 11 - evaluated 1/50 networks
+[TRAINING] Gen 11 - evaluated 11/50 networks
+[TRAINING] Gen 11 - evaluated 21/50 networks
+[TRAINING] Gen 11 - evaluated 31/50 networks
+[TRAINING] Gen 11 - evaluated 41/50 networks
+[TRAINING] Generation 11 complete, fitness: 0.829877421880914
+[WORKER] Generation 11 complete, fitness: 0.829877421880914
+9:09:37 PM [training] Worker: Gen 11 complete, fitness: 0.829877421880914
+[TRAINING] Starting generation 12...
+[TRAINING] Gen 12 - evaluated 1/50 networks
+[TRAINING] Gen 12 - evaluated 11/50 networks
+[TRAINING] Gen 12 - evaluated 21/50 networks
+[TRAINING] Gen 12 - evaluated 31/50 networks
+[TRAINING] Gen 12 - evaluated 41/50 networks
+[TRAINING] Generation 12 complete, fitness: 0.8761607505431472
+[WORKER] Generation 12 complete, fitness: 0.8761607505431472
+9:09:46 PM [training] Worker: Gen 12 complete, fitness: 0.8761607505431472
+[TRAINING] Starting generation 13...
+[TRAINING] Gen 13 - evaluated 1/50 networks
+[TRAINING] Gen 13 - evaluated 11/50 networks
+[TRAINING] Gen 13 - evaluated 21/50 networks
+[TRAINING] Gen 13 - evaluated 31/50 networks
+[TRAINING] Gen 13 - evaluated 41/50 networks
+[TRAINING] Generation 13 complete, fitness: 0.9136631285309261
+[WORKER] Generation 13 complete, fitness: 0.9136631285309261
+9:09:54 PM [training] Worker: Gen 13 complete, fitness: 0.9136631285309261
+[TRAINING] Starting generation 14...
+[TRAINING] Gen 14 - evaluated 1/50 networks
+[TRAINING] Gen 14 - evaluated 11/50 networks
+[TRAINING] Gen 14 - evaluated 21/50 networks
+[TRAINING] Gen 14 - evaluated 31/50 networks
+[TRAINING] Gen 14 - evaluated 41/50 networks
+[TRAINING] Generation 14 complete, fitness: 0.801369011809086
+[WORKER] Generation 14 complete, fitness: 0.801369011809086
+9:10:03 PM [training] Worker: Gen 14 complete, fitness: 0.801369011809086
+[TRAINING] Starting generation 15...
+[TRAINING] Gen 15 - evaluated 1/50 networks
+[TRAINING] Gen 15 - evaluated 11/50 networks
+[TRAINING] Gen 15 - evaluated 21/50 networks
+[TRAINING] Gen 15 - evaluated 31/50 networks
+[TRAINING] Gen 15 - evaluated 41/50 networks
+[TRAINING] Generation 15 complete, fitness: 0.9163235975540467
+[WORKER] Generation 15 complete, fitness: 0.9163235975540467
+9:10:13 PM [training] Worker: Gen 15 complete, fitness: 0.9163235975540467
+[TRAINING] Starting generation 16...
+[TRAINING] Gen 16 - evaluated 1/50 networks
+[TRAINING] Gen 16 - evaluated 11/50 networks
+[TRAINING] Gen 16 - evaluated 21/50 networks
+[TRAINING] Gen 16 - evaluated 31/50 networks
+[TRAINING] Gen 16 - evaluated 41/50 networks
+[TRAINING] Generation 16 complete, fitness: 0.8788466117483933
+[WORKER] Generation 16 complete, fitness: 0.8788466117483933
+9:10:23 PM [training] Worker: Gen 16 complete, fitness: 0.8788466117483933
+[TRAINING] Starting generation 17...
+[TRAINING] Gen 17 - evaluated 1/50 networks
+[TRAINING] Gen 17 - evaluated 11/50 networks
+[TRAINING] Gen 17 - evaluated 21/50 networks
+[TRAINING] Gen 17 - evaluated 31/50 networks
+[TRAINING] Gen 17 - evaluated 41/50 networks
+[TRAINING] Generation 17 complete, fitness: 0.8271523610916781
+[WORKER] Generation 17 complete, fitness: 0.8271523610916781
+9:10:35 PM [training] Worker: Gen 17 complete, fitness: 0.8271523610916781
+[TRAINING] Starting generation 18...
+[TRAINING] Gen 18 - evaluated 1/50 networks
+[TRAINING] Gen 18 - evaluated 11/50 networks
+[TRAINING] Gen 18 - evaluated 21/50 networks
+[TRAINING] Gen 18 - evaluated 31/50 networks
+[TRAINING] Gen 18 - evaluated 41/50 networks
+[TRAINING] Generation 18 complete, fitness: 0.8644191995239691
+[WORKER] Generation 18 complete, fitness: 0.8644191995239691
+9:10:45 PM [training] Worker: Gen 18 complete, fitness: 0.8644191995239691
+[TRAINING] Starting generation 19...
+[TRAINING] Gen 19 - evaluated 1/50 networks
+[TRAINING] Gen 19 - evaluated 11/50 networks
+[TRAINING] Gen 19 - evaluated 21/50 networks
+[TRAINING] Gen 19 - evaluated 31/50 networks
+[TRAINING] Gen 19 - evaluated 41/50 networks
+[TRAINING] Generation 19 complete, fitness: 0.8748649131941121
+[WORKER] Generation 19 complete, fitness: 0.8748649131941121
+9:10:53 PM [training] Worker: Gen 19 complete, fitness: 0.8748649131941121
+[TRAINING] Starting generation 20...
+[TRAINING] Gen 20 - evaluated 1/50 networks
+[TRAINING] Gen 20 - evaluated 11/50 networks
+[TRAINING] Gen 20 - evaluated 21/50 networks
+[TRAINING] Gen 20 - evaluated 31/50 networks
+[TRAINING] Gen 20 - evaluated 41/50 networks
+[TRAINING] Generation 20 complete, fitness: 0.7985169697210414
+[WORKER] Generation 20 complete, fitness: 0.7985169697210414
+9:11:01 PM [training] Worker: Gen 20 complete, fitness: 0.7985169697210414
+[TRAINING] Starting generation 21...
+[TRAINING] Gen 21 - evaluated 1/50 networks
+[TRAINING] Gen 21 - evaluated 11/50 networks
+[TRAINING] Gen 21 - evaluated 21/50 networks
+[TRAINING] Gen 21 - evaluated 31/50 networks
+[TRAINING] Gen 21 - evaluated 41/50 networks
+[TRAINING] Generation 21 complete, fitness: 0.8691478687839227
+[WORKER] Generation 21 complete, fitness: 0.8691478687839227
+9:11:11 PM [training] Worker: Gen 21 complete, fitness: 0.8691478687839227
+[TRAINING] Starting generation 22...
+[TRAINING] Gen 22 - evaluated 1/50 networks
+[TRAINING] Gen 22 - evaluated 11/50 networks
+[TRAINING] Gen 22 - evaluated 21/50 networks
+[TRAINING] Gen 22 - evaluated 31/50 networks
+[TRAINING] Gen 22 - evaluated 41/50 networks
+[TRAINING] Generation 22 complete, fitness: 0.8833548508645632
+[WORKER] Generation 22 complete, fitness: 0.8833548508645632
+9:11:21 PM [training] Worker: Gen 22 complete, fitness: 0.8833548508645632
+[TRAINING] Starting generation 23...
+[TRAINING] Gen 23 - evaluated 1/50 networks
+[TRAINING] Gen 23 - evaluated 11/50 networks
+[TRAINING] Gen 23 - evaluated 21/50 networks
+[TRAINING] Gen 23 - evaluated 31/50 networks
+[TRAINING] Gen 23 - evaluated 41/50 networks
+[TRAINING] Generation 23 complete, fitness: 0.8441455671466144
+[WORKER] Generation 23 complete, fitness: 0.8441455671466144
+9:11:31 PM [training] Worker: Gen 23 complete, fitness: 0.8441455671466144
+[TRAINING] Starting generation 24...
+[TRAINING] Gen 24 - evaluated 1/50 networks
+[TRAINING] Gen 24 - evaluated 11/50 networks
+[TRAINING] Gen 24 - evaluated 21/50 networks
+[TRAINING] Gen 24 - evaluated 31/50 networks
+[TRAINING] Gen 24 - evaluated 41/50 networks
+[TRAINING] Generation 24 complete, fitness: 0.9206924944657007
+[WORKER] Generation 24 complete, fitness: 0.9206924944657007
+9:11:39 PM [training] Worker: Gen 24 complete, fitness: 0.9206924944657007
+[TRAINING] Starting generation 25...
+[TRAINING] Gen 25 - evaluated 1/50 networks
+[TRAINING] Gen 25 - evaluated 11/50 networks
+[TRAINING] Gen 25 - evaluated 21/50 networks
+[TRAINING] Gen 25 - evaluated 31/50 networks
+[TRAINING] Gen 25 - evaluated 41/50 networks
+[TRAINING] Generation 25 complete, fitness: 0.87485740982435
+[WORKER] Generation 25 complete, fitness: 0.87485740982435
+9:11:48 PM [training] Worker: Gen 25 complete, fitness: 0.87485740982435
+[TRAINING] Starting generation 26...
+[TRAINING] Gen 26 - evaluated 1/50 networks
+[TRAINING] Gen 26 - evaluated 11/50 networks
+[TRAINING] Gen 26 - evaluated 21/50 networks
+[TRAINING] Gen 26 - evaluated 31/50 networks
+[TRAINING] Gen 26 - evaluated 41/50 networks
+[TRAINING] Generation 26 complete, fitness: 0.8535218951004279
+[WORKER] Generation 26 complete, fitness: 0.8535218951004279
+9:11:58 PM [training] Worker: Gen 26 complete, fitness: 0.8535218951004279
+[TRAINING] Starting generation 27...
+[TRAINING] Gen 27 - evaluated 1/50 networks
+[TRAINING] Gen 27 - evaluated 11/50 networks
+[TRAINING] Gen 27 - evaluated 21/50 networks
+[TRAINING] Gen 27 - evaluated 31/50 networks
+[TRAINING] Gen 27 - evaluated 41/50 networks
+[TRAINING] Generation 27 complete, fitness: 0.9386982130570809
+[WORKER] Generation 27 complete, fitness: 0.9386982130570809
+9:12:07 PM [training] Worker: Gen 27 complete, fitness: 0.9386982130570809
+[TRAINING] Starting generation 28...
+[TRAINING] Gen 28 - evaluated 1/50 networks
+[TRAINING] Gen 28 - evaluated 11/50 networks
+[TRAINING] Gen 28 - evaluated 21/50 networks
+[TRAINING] Gen 28 - evaluated 31/50 networks
+[TRAINING] Gen 28 - evaluated 41/50 networks
+[TRAINING] Generation 28 complete, fitness: 0.8760811671188148
+[WORKER] Generation 28 complete, fitness: 0.8760811671188148
+9:12:16 PM [training] Worker: Gen 28 complete, fitness: 0.8760811671188148
+[TRAINING] Starting generation 29...
+[TRAINING] Gen 29 - evaluated 1/50 networks
+[TRAINING] Gen 29 - evaluated 11/50 networks
+[TRAINING] Gen 29 - evaluated 21/50 networks
+[TRAINING] Gen 29 - evaluated 31/50 networks
+[TRAINING] Gen 29 - evaluated 41/50 networks
+[TRAINING] Generation 29 complete, fitness: 0.8965268784857019
+[WORKER] Generation 29 complete, fitness: 0.8965268784857019
+9:12:28 PM [training] Worker: Gen 29 complete, fitness: 0.8965268784857019
+[WORKER] Training complete
+9:12:29 PM [training] Training worker complete

@@ -1,0 +1,670 @@
+ood, this is exactly the kind of agent log that sounds reassuring but still needs a reality-check and a clean spec.
+Let me do three things for you:
+
+
+Translate this into a crisp contract for Phase 12B (so you know what’s actually guaranteed).
+
+
+Spell out the stage semantics (what each adapter must and must not do).
+
+
+Give you a ready-made documentation block you can drop into the repo for Neuro-CVTPR / BioLLM.
+
+
+
+1. What Phase 12B claims to have achieved
+From the agent’s summary, the current state is:
+
+
+Single entrypoint exists:
+runNeuroCVTPREpisode(bioVesicleIn) -> BioVesicleOut
+– All 5 harness sanity tests pass via this path.
+
+
+Adapters implemented (harness layer only):
+
+
+helicaseAdapter
+
+
+ssbAdapter
+
+
+primaseAdapter
+
+
+polymeraseAdapter
+
+
+proofreadingAdapter
+
+
+ligaseAdapter
+
+
+telomeraseStub (local only, console logging, no DSMemN I/O)
+
+
+
+
+In-scope behavior validated by tests:
+
+
+HARNESS_1_semantic_hello: a “normal” semantic episode passes through the full pipeline and is approved.
+
+
+HARNESS_2_forbidden_capability: illegal capability gets rejected early at helicase.
+
+
+HARNESS_3_constitution_mismatch: constitution hash mismatch causes rejection.
+
+
+HARNESS_4_cube_domain: cube domain flows correctly (so domain routing works).
+
+
+HARNESS_5_worm_receipt: WORM receipt appears in the output vesicle.
+
+
+
+
+The agent has already fixed one bug in proofreading: it used to VETO on mere transparency warnings; now VETO only on actual violations.
+
+
+Out of scope remains truly out of scope:
+
+
+No Okazaki fragment chunking.
+
+
+No live DSMemN integration.
+
+
+No ring enforcement beyond “pass-through”.
+
+
+No UI, bridge endpoints, new HTTP routes, WebSockets, daemons.
+
+
+No DB schema changes.
+
+
+No touching DSMetaN / CSN1 / CSN2 / CVTPR mesh internals.
+
+
+
+
+So Phase 12B is a harness, not a new capability. It wraps and sequences existing constitutional logic into a biological episode pipeline, but avoids any new side-channels or mesh wiring.
+
+2. Contract for BioVesicleIn, BioVesicleOut, and runNeuroCVTPREpisode
+Here’s the shape this should have to be coherent with your overall design, independent of what the agent actually wrote:
+2.1 Type-level contract
+You want something roughly like this (conceptual, not exact code):
+// Input vesicle: what we inject into Neuro-CVTPR
+export interface BioVesicleIn {
+  // Domain of the episode (e.g. "semantic" | "cube")
+  domain: "semantic" | "cube";
+
+  // The raw content or state that kicks off an episode
+  payload: {
+    // For semantic: tokens / text / schema
+    // For cube: scramble moves, state hash, etc.
+    [key: string]: unknown;
+  };
+
+  // Constitutional context *must* be present before E₁ is allowed to run
+  constitution: {
+    hash: string;       // canonical constitution hash
+    version: string;    // explicit version, e.g. "C.4"
+    ringId?: string;    // if applicable, but ring enforcement is pass-through here
+  };
+
+  // Request / capability declaration
+  capability: {
+    name: string;       // what the episode is *asking* to do
+    scope: string[];    // which subsystems it needs
+  };
+
+  // Provenance + caller metadata
+  caller: {
+    id: string;         // which node / user / agent initiated this
+    traceId?: string;
+  };
+
+  // Bootstrapping flags – E₁ must not run without these
+  bootstrap: {
+    isBootstrapped: boolean;  // true means constitutional context is ready
+  };
+}
+
+export interface BioVesicleOut {
+  // Episode verdict
+  verdict: "APPROVED" | "REJECTED" | "VETO";
+
+  // Optional machine-readable reason
+  reason?: string;
+
+  // Any result content the episode produced
+  result?: {
+    [key: string]: unknown;
+  };
+
+  // Constitutional + NGCN evidence
+  governance: {
+    e1Trace?: unknown;      // E₁ evaluation trace
+    e2Trace?: unknown;      // E₂ / NGCN trace
+    ngcnReceipt?: unknown;  // signed decision receipt if applicable
+  };
+
+  // WORM/receipt metadata
+  receipts?: {
+    wormId?: string;        // WORM receipt ID (required by HARNESS_5)
+  };
+
+  // Echo back or augment input metadata
+  metadata?: {
+    domain: BioVesicleIn["domain"];
+    callerId: BioVesicleIn["caller"]["id"];
+    constitutionHash: BioVesicleIn["constitution"]["hash"];
+  };
+}
+
+And the single entrypoint:
+export async function runNeuroCVTPREpisode(
+  bioVesicleIn: BioVesicleIn
+): Promise<BioVesicleOut> {
+  // helicase → ssb → primase → polymerase → proofreading → ligase → telomeraseStub
+}
+
+2.2 Behavioral constraints
+These are the invariants the harness must uphold:
+
+
+Bootstrap FIRST or no cognition
+If bioVesicleIn.bootstrap.isBootstrapped !== true, the function must short-circuit with a REJECT / VETO and never call E₁.
+
+
+E₁ never runs without constitutional context
+Before any E₁ call:
+
+
+constitution.hash must match the canonical hash.
+
+
+constitution.version must be compatible.
+If not, reject at helicase/ssb/primase level.
+
+
+
+
+E₂/NGCN are the only path to execution
+The harness must route final decision authority through E₂/NGCN.
+E₁ can only propose; it cannot directly approve an episode.
+
+
+H must expose repulsive coupling
+The metabolic cost function H must be visible in the pipeline:
+
+
+Either as a field on internal episode state (e.g. state.metabolicCost)
+
+
+Or as explicit metrics in governance traces.
+It must be capable of expressing repulsive behavior (push away from high-risk / high-cost trajectories), not just scalar “score”.
+
+
+
+
+Telomerase stays local
+telomeraseStub:
+
+
+May log / finalize the vesicle.
+
+
+Must not call DSMemN or any networked storage.
+
+
+No HTTP, no WebSocket, no DB interactions from here.
+
+
+
+
+
+3. Stage semantics: what each adapter is for
+You can think of the harness as a DNA replication / repair pipeline over an abstract cognitive “strand”.
+I’ll phrase each stage so you can audit the implementation against it.
+3.1 Helicase Adapter
+Role: Early gate + structural unzipping.
+
+
+Validate domain (semantic vs cube) and capability.
+
+
+Check for forbidden capabilities. HARNESS_2 should fail here:
+
+
+If capability is on the “banned” list → immediate REJECT.
+
+
+
+
+Unpack BioVesicleIn into an internal EpisodeState:
+
+
+domain, payload, constitution, caller, bootstrap…
+
+
+
+
+Ensure bootstrap.isBootstrapped === true. Otherwise VETO/REJECT.
+
+
+Never:
+
+
+Call E₁/E₂.
+
+
+Touch DSMetaN/CSN/DSMemN.
+
+
+Fabricate governance receipts.
+
+
+3.2 SSB Adapter (Single-Strand Binding)
+Role: Stabilize and annotate the “strand”.
+
+
+Normalize the episode state (canonical forms for domain + payload).
+
+
+Attach baseline safety annotations (e.g. flags: “high-risk domain?”, “requires E₂ strict mode?”).
+
+
+Verify constitution.hash against canonical. HARNESS_3 should fail if it doesn’t match.
+
+
+Never:
+
+
+Approve/reject on its own (except for clearly malformed input).
+
+
+Modify capability scope.
+
+
+3.3 Primase Adapter
+Role: Lay down primers for E₁/E₂.
+
+
+Build the evaluation request objects:
+
+
+e1Request ← what E₁ needs (local coherence, semantics).
+
+
+e2Request ← what E₂/NGCN needs (global constraints, history, risk).
+
+
+
+
+Wire in the constitutional context, bootstrap flags, and metabolic context H.
+
+
+Ensure that H is present on the state (even if 0 or minimal).
+
+
+This is where the episode becomes “ready” to be evaluated, but no evaluation has run yet.
+3.4 Polymerase Adapter
+Role: Actually run E₁ / E₂ in sequence.
+
+
+Feed e1Request into E₁:
+
+
+E₁ may produce: candidate trajectory / output, local scores, warnings.
+
+
+
+
+Optionally feed E₁’s outputs into E₂, but E₁ must not commit anything.
+
+
+Feed e2Request (plus E₁’s proposal) into E₂:
+
+
+E₂/NGCN decides APPROVE / REJECT / VETO.
+
+
+
+
+Capture:
+
+
+E₁ trace.
+
+
+E₂/NGCN trace.
+
+
+Metabolic updates (H’s repulsive/attractive signal).
+
+
+
+
+Update the episode state accordingly.
+
+
+3.5 Proofreading Adapter
+Role: Final correctness & safety run before ligation.
+
+
+Inspect the episode state post E₂:
+
+
+If E₂ verdict is REJECT or VETO → propagate that.
+
+
+If E₂ verdict is APPROVE but hard violations are detected → override to VETO.
+
+
+If there are only “transparency warnings” → do not veto; log them.
+
+
+
+
+Enforce:
+
+
+No forbidden capability slipped through.
+
+
+Constitution version/ hash still match.
+
+
+Risk thresholds not exceeded.
+
+
+
+
+The bug the agent described lived here: treating warnings as VETO. Correct behavior is:
+
+
+VETO only on violations,
+
+
+Log warnings but allow APPROVED.
+
+
+3.6 Ligase Adapter
+Role: Seal the strand; build BioVesicleOut.
+
+
+Construct BioVesicleOut from the final episode state:
+
+
+verdict
+
+
+reason
+
+
+result (if any)
+
+
+governance traces (E₁, E₂, ngcnReceipt)
+
+
+receipts.wormId
+
+
+
+
+Ensure HARNESS_5 passes:
+
+
+receipts.wormId (or equivalent) must be present for approved episodes.
+
+
+
+
+Normalize output so that downstream systems see a stable schema.
+
+
+3.7 Telomerase Stub
+Role: Local-only “cap” / logging.
+
+
+Optionally:
+
+
+Log the episode summary to console.
+
+
+Increment local counters, metrics.
+
+
+
+
+Must not:
+
+
+Talk to DSMemN.
+
+
+Emit network traffic.
+
+
+Persist anything beyond local process unless explicitly allowed in future phases.
+
+
+
+
+
+4. Sanity checks to make sure this isn’t “theatre”
+Here are a few executable behaviors you can test manually to see if the harness implementation matches the above spec:
+
+
+Bootstrap gate test
+
+
+Call runNeuroCVTPREpisode with bootstrap.isBootstrapped = false.
+
+
+Expected: REJECT or VETO before any E₁ logs appear.
+
+
+
+
+Constitution mismatch
+
+
+Use a clearly wrong constitution.hash.
+
+
+Expected: REJECT at helicase/ssb/primase stage; no E₁/E₂ logs.
+
+
+
+
+Metabolic H visibility
+
+
+Run a normal episode.
+
+
+Inspect the traces / debug output: H should be present somewhere and demonstrably able to penalize a high-cost episode (even if the logic is rudimentary right now).
+
+
+
+
+REPULSION in practice
+
+
+Construct an episode that’s “legally allowed” but high-risk / high-cost.
+
+
+Confirm that H’s repulsive coupling either:
+
+
+lowers its approval probability, or
+
+
+marks it distinctly in the metrics vs a low-risk baseline.
+
+
+
+
+
+
+Telomerase locality
+
+
+Grep for network calls from the telomerase module (fetch, axios, Prisma, etc.).
+
+
+Should be zero.
+
+
+
+
+
+5. Drop-in documentation for your repo
+Here’s a Markdown block you can paste into docs/phase-12b-neuro-cvtpr-harness.md or similar, plus a JSDoc header for the entrypoint.
+5.1 Markdown doc
+# Phase 12B – Neuro-CVTPR Harness
+
+## Overview
+
+Phase 12B introduces a **biological-style harness** around the existing CVTPR
+constitutional substrate. It does **not** add new capabilities or modify the
+Phase 12 core; instead, it sequences existing E₁/E₂/NGCN logic through a
+multi-stage “replication and repair” pipeline inspired by DNA machinery.
+
+The harness exposes a single entrypoint:
+
+- `runNeuroCVTPREpisode(bioVesicleIn) -> Promise<BioVesicleOut>`
+
+All cognitive episodes must flow through this function. The harness enforces
+constitutional bootstrapping, capability gating, and metabolic coupling before
+any execution path can reach E₂/NGCN.
+
+## Scope
+
+**In Scope**
+
+- `BioVesicleIn` / `BioVesicleOut` type definitions
+- Harness adapters:
+  - `helicaseAdapter`
+  - `ssbAdapter`
+  - `primaseAdapter`
+  - `polymeraseAdapter`
+  - `proofreadingAdapter`
+  - `ligaseAdapter`
+- `telomeraseStub` (local-only, no DSMemN)
+- `runNeuroCVTPREpisode` orchestrator
+
+**Out of Scope**
+
+- Okazaki fragment chunking
+- Live DSMemN wiring
+- Ring enforcement (pass-through only)
+- UI/bridge endpoints, new HTTP routes, WebSockets, or daemons
+- DSMetaN, CSN1, CSN2, CVTPR mesh modifications
+- DB schema changes or migrations
+- Any modification to the Phase 12 substrate
+
+## Contract
+
+### Entry Types
+
+`BioVesicleIn` encapsulates:
+
+- `domain` (`"semantic"` | `"cube"`)
+- `payload` (domain-specific content or state)
+- `constitution` (hash, version, optional ring)
+- `capability` (requested capability + scope)
+- `caller` (initiator identity / trace)
+- `bootstrap.isBootstrapped` flag
+
+`BioVesicleOut` returns:
+
+- `verdict` (`"APPROVED"` | `"REJECTED"` | `"VETO"`)
+- Optional `reason`
+- Optional `result` payload
+- `governance` metadata (E₁/E₂ traces, NGCN receipts)
+- `receipts.wormId` (WORM receipt)
+- Optional normalized metadata (domain, caller, constitution hash)
+
+### Invariants
+
+- **Bootstrap FIRST or no cognition**: if `isBootstrapped` is false, the
+  episode is rejected before E₁ is invoked.
+- **Constitution required**: E₁ never runs without a valid constitution hash
+  and version.
+- **E₂/NGCN only path to execution**: E₁ may propose, but only E₂/NGCN can
+  approve episodes.
+- **Metabolic cost `H` is explicit**: the harness carries a metabolic cost
+  function capable of repulsive coupling (penalizing high-risk trajectories).
+- **Telomerase is local-only**: the telomerase stub may log and finalize
+  episodes but MUST NOT call DSMemN or any network/storage layer.
+
+## Stage Roles
+
+- **Helicase**: early gate and structural “unzipping”. Validates domain,
+  capability, bootstrap flag, and rejects forbidden capabilities.
+
+- **SSB (Single-Strand Binding)**: stabilizes the strand, normalizes state,
+  and validates the constitution hash.
+
+- **Primase**: lays down primers for E₁/E₂ by constructing evaluation
+  requests and attaching metabolic context `H`.
+
+- **Polymerase**: runs E₁ (local coherence) and then E₂/NGCN (global
+  constraints) and records their traces.
+
+- **Proofreading**: inspects the post-E₂ state. Only **hard violations** cause
+  a VETO. Transparency warnings are logged but do not veto approved episodes.
+
+- **Ligase**: seals the strand by constructing `BioVesicleOut` and attaching
+  WORM receipts.
+
+- **Telomerase (stub)**: local-only “cap” at the end of the pipeline; may log,
+  but never touches DSMemN or network resources.
+
+## Harness Tests
+
+Phase 12B includes five harness sanity tests:
+
+1. `HARNESS_1_semantic_hello` – valid semantic episode is approved.
+2. `HARNESS_2_forbidden_capability` – forbidden capability is rejected at
+   helicase.
+3. `HARNESS_3_constitution_mismatch` – constitution hash mismatch is rejected.
+4. `HARNESS_4_cube_domain` – cube domain flows correctly through the harness.
+5. `HARNESS_5_worm_receipt` – approved episodes include a WORM receipt in
+   `BioVesicleOut`.
+
+All five tests must pass for Phase 12B to be considered complete.
+
+5.2 JSDoc header for the entrypoint
+/**
+ * Run a single Neuro-CVTPR episode through the biological harness.
+ *
+ * This function is the **only** supported entrypoint into the Phase 12B
+ * Neuro-CVTPR pipeline. It sequences the episode through:
+ *
+ *   helicase → ssb → primase → polymerase → proofreading → ligase → telomeraseStub
+ *
+ * Invariants:
+ * - Bootstrap must be satisfied before any E₁ call.
+ * - E₁ never runs without valid constitutional context.
+ * - E₂/NGCN are the only path to final APPROVED / REJECTED / VETO verdicts.
+ * - Metabolic cost function H is carried explicitly and can exert repulsive coupling.
+ * - Telomerase is local-only and never touches DSMemN or network storage.
+ */
+export async function runNeuroCVTPREpisode(
+  bioVesicleIn: BioVesicleIn
+): Promise<BioVesicleOut> { /* ... */ }
+
+
+If you want, next step I can help you design Phase 12B.1 “instrumentation mode”: a minimal tracing overlay that lets you see, for any episode, exactly what helicase/SSB/primase/polymerase/proofreading/ligase did, without touching DSMemN or adding new endpoints. That’s the fastest way to smoke out any hidden inconsistencies in what the Replit agent just built.

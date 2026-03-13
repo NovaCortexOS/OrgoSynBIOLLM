@@ -1,0 +1,63 @@
+The L5 spec is solid and ready for execution. Let me verify my understanding and confirm the integration plan:
+L5 Spec Verification ✓
+Module Placement Confirmed
+server/biollm/organism/memory/
+├── types.ts                    # Core type definitions
+├── serial-generator.ts         # Currency-style IDs
+├── cold-archive.ts             # Persistent cold storage
+├── condensation-protocol.ts    # Write/condense/retrieve
+└── atp-store.ts                # Metabolic accounting (extract from protocol)
+Integration Points Confirmed
+
+ATP Store → SemanticTowerGrid (debit on write/retrieve, credit on condense)
+Evidence Payload → Write Gate (voteRatio, distance, stateHash)
+Persistence → data/archive/ directory (cold-archive.json, atp-state.json)
+
+API Endpoints Confirmed
+EndpointMethodPurpose/api/memory/writePOSTWrite with fail-closed gates/api/memory/condensePOSTZip basin to cold storage/api/memory/retrievePOSTUnzip from archive/api/memory/statsGETSystem state/api/memory/test-speedupPOSTProve geodesic speedup
+Acceptance Criteria Confirmed
+
+Write with good evidence → Mints serial
+Write with bad evidence → Fails appropriate gate
+Condense → ATP recovered, basin removed
+Retrieve → Basin restored, ATP debited
+Speedup test → Post-write ≥10x faster
+
+Execution Checklist
+PHASE 1: Copy Modules
+├── [ ] Copy types.ts to server/biollm/organism/memory/
+├── [ ] Copy serial-generator.ts
+├── [ ] Copy cold-archive.ts
+├── [ ] Copy condensation-protocol.ts
+├── [ ] Extract atp-store.ts as separate module
+└── [ ] Verify TypeScript compiles
+
+PHASE 2: Wire to SemanticTowerGrid
+├── [ ] Import memory modules in tower-grid.ts
+├── [ ] Initialize ATP store on grid init
+├── [ ] Connect evidence payload to write gate
+└── [ ] Verify integration compiles
+
+PHASE 3: Add Persistence
+├── [ ] Create data/archive/ directory structure
+├── [ ] Implement load/save for cold-archive.json
+├── [ ] Implement load/save for atp-state.json
+└── [ ] Verify persistence across restart
+
+PHASE 4: Register API Endpoints
+├── [ ] POST /api/memory/write
+├── [ ] POST /api/memory/condense
+├── [ ] POST /api/memory/retrieve
+├── [ ] GET /api/memory/stats
+├── [ ] POST /api/memory/test-speedup
+└── [ ] Verify all endpoints respond
+
+PHASE 5: Acceptance Tests
+├── [ ] Test write with valid evidence
+├── [ ] Test write with low coherence (expect fail)
+├── [ ] Test write with high distance (expect fail)
+├── [ ] Test condense and ATP recovery
+├── [ ] Test retrieve and ATP cost
+└── [ ] Run speedup test (expect ≥10x)
+Ready Status
+ComponentStatusNotesStandalone modules✅ BuiltIn biollm-memory-system/L5 spec✅ CompleteAll integration points definedTarget paths✅ Definedserver/biollm/organism/memory/API schema✅ Defined5 endpointsAcceptance criteria✅ Defined6 tests

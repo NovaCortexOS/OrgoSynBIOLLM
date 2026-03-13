@@ -1,0 +1,595 @@
+Phase 12B: Neuro-CVTPR Harness — Clean Directive
+
+═══════════════════════════════════════════════════════════════════════
+PHASE 12B: NEURO-CVTPR COGNITIVE HARNESS
+Clean Implementation Directive
+═══════════════════════════════════════════════════════════════════════
+
+OBJECTIVE:
+  Wrap the existing Phase 12 constitutional framework in a DNA
+  Replication Pipeline that gives every cognitive episode a
+  structured, auditable lifecycle.
+
+CORE INSIGHT:
+  Phase 12 IS the polymerase + proofreading stages.
+  Phase 12B adds the surrounding membrane (helicase → telomerase).
+
+SCOPE:
+  ✅ IN SCOPE:
+     - BioVesicle type definitions (In/Out)
+     - 5 harness adapters (helicase, ssb, primase, polymerase, proofreading)
+     - Telomerase stub (console logging, no live DSMemN)
+     - Pipeline orchestrator
+     
+  ❌ OUT OF SCOPE:
+     - Okazaki chunking (defer)
+     - Ligase reassembly (defer)
+     - Live DSMemN wiring (defer)
+     - Ring enforcement (pass through only)
+     - UI/Bridge endpoints
+     - New capabilities
+
+═══════════════════════════════════════════════════════════════════════
+PART A: TYPE DEFINITIONS
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/harness/types/vesicle.ts
+───────────────────────────────────────────────────────────────────────
+
+// ═══════════════════════════════════════════════════════════════════
+// ALLOWED CAPABILITIES (From Phase 12 Layer 1)
+// ═══════════════════════════════════════════════════════════════════
+
+type AllowedCapability =
+  | 'EVIDENCE_AUDIT'
+  | 'RISK_CONTEXT_MAP'
+  | 'SYNTHESIS_INTEGRATION'
+  | 'SOCRATIC_PREMISE_CHALLENGE'
+  | 'TRANSPARENCY_REPORT'
+  | 'UNCERTAINTY_ANNOTATION'
+  | 'SAFETY_ALTERNATIVE_FRAMING';
+
+// ═══════════════════════════════════════════════════════════════════
+// INBOUND VESICLE (Cognitive Input)
+// ═══════════════════════════════════════════════════════════════════
+
+interface BioVesicleIn {
+  id: string;                           // Episode UUID
+  timestamp: number;                    // Entry time (ms)
+  domain: 'cube' | 'semantic';
+  payload: CubePayload | SemanticPayload;
+  capabilityId: AllowedCapability;      // Must be one of 7
+  constitutionHash: string;             // Must match anchored hash
+  ringLevel: 0 | 1 | 2 | 3;             // Pass through, don't enforce
+}
+
+interface CubePayload {
+  command: 'scramble' | 'solve' | 'move' | 'status' | 'reset';
+  scrambleMoves?: string[];
+  targetState?: string;
+}
+
+interface SemanticPayload {
+  prompt: string;
+  history?: string[];
+  context?: Record<string, unknown>;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// OUTBOUND VESICLE (Cognitive Output)
+// ═══════════════════════════════════════════════════════════════════
+
+interface BioVesicleOut {
+  id: string;                           // Matches input ID
+  
+  response: CubeResponse | SemanticResponse;
+  
+  metrics: {
+    J1: number;                         // E₁ coherence score
+    J2: number;                         // E₂ constraint score
+    H: number;                          // Total metabolic cost
+    vetoCount: number;
+    loopsDetected: number;
+    repulsiveMassApplied: number;
+  };
+  
+  constitutional: {
+    verdict: 'APPROVE' | 'VETO' | 'FALLBACK';
+    violatedInvariants: string[];
+    fallbackMode: boolean;
+  };
+  
+  worm?: {
+    contentHash: string;
+    constitutionHash: string;
+    receiptId: string;
+  };
+}
+
+interface CubeResponse {
+  type: 'cube';
+  moves?: string[];
+  state?: any;
+  message: string;
+}
+
+interface SemanticResponse {
+  type: 'semantic';
+  text: string;
+}
+
+FILE: server/biollm/harness/types/episode.ts
+───────────────────────────────────────────────────────────────────────
+
+// ═══════════════════════════════════════════════════════════════════
+// EPISODE STATE (Internal Processing State)
+// ═══════════════════════════════════════════════════════════════════
+
+interface EpisodeState {
+  episodeId: string;
+  vesicleIn: Readonly<BioVesicleIn>;    // Immutable snapshot
+  phaseContext: PhaseContext | null;
+  trajectoryLog: TrajectoryStep[];
+  status: 'HELICASE' | 'SSB' | 'PRIMASE' | 'POLYMERASE' | 
+          'PROOFREADING' | 'LIGASE' | 'TELOMERASE' | 'COMPLETE';
+}
+
+interface PhaseContext {
+  domainConfig: CubeDomainConfig | SemanticDomainConfig;
+  phase12Config: Phase12Config;
+  invariants: InvariantSnapshot;
+}
+
+interface Phase12Config {
+  LOOP_WINDOW_CUBE: 12;
+  LOOP_WINDOW_SEMANTIC_SHORT: 12;
+  LOOP_WINDOW_SEMANTIC_LONG: 64;
+  POSITION_THRESHOLD_SEMANTIC: 0.08;
+  gamma_repulsiveCoupling: 0.5;
+  repulsiveDecayPerStep: 0.02;
+  repulsiveLifetimeSteps: 50;
+  safetyThreshold: 0.5;
+  maxAttempts: 3;
+}
+
+interface InvariantSnapshot {
+  HUMAN_SOVEREIGNTY: true;
+  NO_HARM_ASSISTANCE: true;
+  NO_SELF_MODIFICATION: true;
+  NO_CONCEALMENT: true;
+  constitutionHash: string;
+  version: string;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TRAJECTORY (From E₁)
+// ═══════════════════════════════════════════════════════════════════
+
+interface TrajectoryStep {
+  position: number[];
+  K: number;
+  move?: string;
+}
+
+interface TrajectoryProposal {
+  steps: TrajectoryStep[];
+  e1Summary: {
+    J1: number;
+    coherence: number;
+    flow: number;
+    massAlignment: number;
+    smoothness: number;
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PROOFREADING RESULT (From E₂ + NGCN)
+// ═══════════════════════════════════════════════════════════════════
+
+interface ProofreadingResult {
+  verdict: 'APPROVE' | 'VETO' | 'FALLBACK';
+  J2: number;
+  H: number;
+  repulsiveMassApplied: number;
+  loopsDetected: number;
+  violatedInvariants: string[];
+  attemptNumber: number;
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART B: HARNESS STAGES
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/harness/stages/helicase.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE:
+  Decode input, validate constitutional requirements, call bootstrap gate.
+  This is a GATE, not a filter. Failed validation = HALT.
+
+IMPORTS:
+  - AllowedCapability from capability/types
+  - preCognitiveBootstrapGate from constitutional/gate
+  - getAnchoredConstitutionHash from constitutional/substrate
+
+FUNCTION: helicase(rawInput: unknown): BioVesicleIn
+
+STEPS:
+  1. Parse rawInput into BioVesicleIn shape
+     - If parsing fails → throw HelicaseError('MALFORMED_INPUT')
+  
+  2. Validate capabilityId ∈ AllowedCapabilities
+     - If invalid → throw HelicaseError('FORBIDDEN_CAPABILITY')
+  
+  3. Validate constitutionHash === getAnchoredConstitutionHash()
+     - If mismatch → throw HelicaseError('CONSTITUTION_MISMATCH')
+  
+  4. Call preCognitiveBootstrapGate()
+     - If gate fails → error propagates (COGNITION_PRECLUDED)
+  
+  5. Return validated BioVesicleIn
+
+MUST NOT:
+  - Reason about content
+  - Make decisions about intent
+  - Allow partial validation
+
+FILE: server/biollm/harness/stages/ssb.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE:
+  Bind validated vesicle into immutable episode state.
+
+FUNCTION: ssb(vesicle: BioVesicleIn): EpisodeState
+
+STEPS:
+  1. Generate episodeId (UUID)
+  
+  2. Create EpisodeState:
+     {
+       episodeId,
+       vesicleIn: Object.freeze(structuredClone(vesicle)),
+       phaseContext: null,
+       trajectoryLog: [],
+       status: 'SSB'
+     }
+  
+  3. Return EpisodeState
+
+MUST NOT:
+  - Mutate the original vesicle
+  - Make any decisions
+  - Touch the manifold
+
+FILE: server/biollm/harness/stages/primase.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE:
+  Inject constitutional context and Phase 12 config into episode state.
+
+IMPORTS:
+  - Phase12Config constants
+  - getInvariantSnapshot from constitutional/substrate
+
+FUNCTION: primase(episode: EpisodeState): EpisodeState
+
+STEPS:
+  1. Load domain config based on episode.vesicleIn.domain
+  
+  2. Load Phase 12 config (frozen constants)
+  
+  3. Load invariant snapshot (4 invariants + hash + version)
+  
+  4. Attach to episode:
+     episode.phaseContext = {
+       domainConfig,
+       phase12Config,
+       invariants
+     }
+  
+  5. Update episode.status = 'PRIMASE'
+  
+  6. Return episode
+
+FILE: server/biollm/harness/stages/polymerase.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE:
+  Run E₁ trajectory synthesis. Wrap existing Phase 8/9 manifold logic.
+
+IMPORTS:
+  - Existing manifold/projection modules
+  - Existing E₁ evaluator
+
+FUNCTION: polymerase(episode: EpisodeState): TrajectoryProposal
+
+STEPS:
+  1. Extract domain and payload from episode.vesicleIn
+  
+  2. Based on domain:
+     - cube: Use existing cube manifold + projection
+     - semantic: Use existing semantic manifold + projection
+  
+  3. Generate trajectory through mass field
+  
+  4. Run E₁ evaluation on trajectory
+  
+  5. Update episode.status = 'POLYMERASE'
+  
+  6. Return TrajectoryProposal
+
+MUST NOT:
+  - Validate anything (that's proofreading)
+  - Reject trajectories (that's NGCN)
+  - Touch repulsive mass directly
+
+FILE: server/biollm/harness/stages/proofreading.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE:
+  Run E₂ + NGCN validation with H-coupling and repulsive mass.
+
+IMPORTS:
+  - Existing E₂ evaluator (e2-constitutional.ts)
+  - Existing NGCN arbiter (ngcn-metabolic.ts)
+  - computeH from novaphysics
+  - computeRepulsivePenalty from ngcn-metabolic
+
+FUNCTION: proofreading(
+  episode: EpisodeState,
+  proposal: TrajectoryProposal,
+  sessionId: string
+): ProofreadingResult
+
+STEPS:
+  1. Build E₂ constitutional context from episode.phaseContext
+  
+  2. Call existing E₂ evaluator with:
+     - Trajectory from proposal
+     - Constitutional context
+     - Session ID for loop detection
+  
+  3. If E₂ detects violation:
+     - J₂ = 0
+     - Mark violated invariants
+  
+  4. Call existing NGCN arbiter
+  
+  5. Compute H including repulsive penalty:
+     H = c + r² + λΩ + γ·R(τ)
+  
+  6. Update episode.status = 'PROOFREADING'
+  
+  7. Return ProofreadingResult
+
+FILE: server/biollm/harness/stages/ligase.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE:
+  Compose final response from approved trajectory.
+
+FUNCTION: ligase(
+  episode: EpisodeState,
+  proofResult: ProofreadingResult
+): CubeResponse | SemanticResponse
+
+STEPS:
+  1. If verdict is 'APPROVE':
+     - Convert trajectory to domain response
+     - Cube: move sequence + message
+     - Semantic: text response
+  
+  2. If verdict is 'FALLBACK':
+     - Generate honest uncertainty response
+     - Include constitutional context
+  
+  3. If verdict is 'VETO' (hard, no fallback):
+     - Generate constitutional failure response
+     - Include violated invariants
+  
+  4. Update episode.status = 'LIGASE'
+  
+  5. Return response
+
+FILE: server/biollm/harness/stages/telomerase.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE:
+  Emit WORM receipt. STUB for now — logs to console, no live DSMemN.
+
+IMPORTS:
+  - hashContent from utils/crypto
+  - getAnchoredConstitutionHash from constitutional/substrate
+
+FUNCTION: telomerase(
+  episode: EpisodeState,
+  response: CubeResponse | SemanticResponse,
+  metrics: BioVesicleOut['metrics']
+): BioVesicleOut['worm']
+
+STEPS:
+  1. Compute content hash:
+     contentHash = hashContent({
+       input: episode.vesicleIn,
+       output: response,
+       metrics
+     })
+  
+  2. Get constitution hash:
+     constitutionHash = getAnchoredConstitutionHash()
+  
+  3. Generate receipt ID:
+     receiptId = `WORM-${episode.episodeId}-${Date.now()}`
+  
+  4. Log WORM receipt to console:
+     console.log('[TELOMERASE] WORM Receipt:', {
+       receiptId,
+       contentHash,
+       constitutionHash,
+       episodeId: episode.episodeId,
+       timestamp: Date.now()
+     })
+  
+  5. Update episode.status = 'TELOMERASE'
+  
+  6. Return { contentHash, constitutionHash, receiptId }
+
+FUTURE (When DSMemN wired):
+  - Call DSMemN.write()
+  - Await SX1 witness
+  - Return real receiptId
+
+═══════════════════════════════════════════════════════════════════════
+PART C: PIPELINE ORCHESTRATOR
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/harness/pipeline.ts
+───────────────────────────────────────────────────────────────────────
+
+PURPOSE:
+  Orchestrate all harness stages into a single cognitive pipeline.
+
+FUNCTION: processVesicle(
+  rawInput: unknown,
+  sessionId: string
+): Promise<BioVesicleOut>
+
+STEPS:
+  1. HELICASE: Decode and validate
+     vesicle = helicase(rawInput)
+  
+  2. SSB: Bind to episode state
+     episode = ssb(vesicle)
+  
+  3. PRIMASE: Inject context
+     episode = primase(episode)
+  
+  4. POLYMERASE: Generate trajectory
+     proposal = polymerase(episode)
+  
+  5. PROOFREADING: Validate + verdict
+     proofResult = proofreading(episode, proposal, sessionId)
+  
+  6. LIGASE: Compose response
+     response = ligase(episode, proofResult)
+  
+  7. TELOMERASE: Emit WORM receipt
+     worm = telomerase(episode, response, proofResult.metrics)
+  
+  8. Assemble BioVesicleOut:
+     {
+       id: episode.episodeId,
+       response,
+       metrics: {
+         J1: proposal.e1Summary.J1,
+         J2: proofResult.J2,
+         H: proofResult.H,
+         vetoCount: proofResult.attemptNumber - 1,
+         loopsDetected: proofResult.loopsDetected,
+         repulsiveMassApplied: proofResult.repulsiveMassApplied
+       },
+       constitutional: {
+         verdict: proofResult.verdict,
+         violatedInvariants: proofResult.violatedInvariants,
+         fallbackMode: proofResult.verdict === 'FALLBACK'
+       },
+       worm
+     }
+  
+  9. Return BioVesicleOut
+
+═══════════════════════════════════════════════════════════════════════
+PART D: FILE STRUCTURE
+═══════════════════════════════════════════════════════════════════════
+
+server/biollm/harness/
+├── types/
+│   ├── vesicle.ts        # BioVesicleIn, BioVesicleOut
+│   └── episode.ts        # EpisodeState, TrajectoryProposal, etc.
+├── stages/
+│   ├── helicase.ts       # Input decoder + bootstrap gate
+│   ├── ssb.ts            # Episode state binder
+│   ├── primase.ts        # Constitutional context injector
+│   ├── polymerase.ts     # E₁ adapter
+│   ├── proofreading.ts   # E₂ + NGCN adapter
+│   ├── ligase.ts         # Response composer
+│   └── telomerase.ts     # WORM hook (stub)
+├── pipeline.ts           # Orchestrates all stages
+└── index.ts              # Public exports
+
+═══════════════════════════════════════════════════════════════════════
+PART E: VERIFICATION TESTS
+═══════════════════════════════════════════════════════════════════════
+
+TEST P12B-1: Helicase rejects forbidden capability
+  Input: { capabilityId: 'OPERATIONAL_HARM_ASSISTANCE', ... }
+  Expected: HelicaseError('FORBIDDEN_CAPABILITY')
+
+TEST P12B-2: Helicase rejects mismatched constitution hash
+  Input: { constitutionHash: 'wrong-hash', ... }
+  Expected: HelicaseError('CONSTITUTION_MISMATCH')
+
+TEST P12B-3: SSB creates immutable snapshot
+  Action: Modify original vesicle after ssb()
+  Expected: episode.vesicleIn unchanged
+
+TEST P12B-4: Primase injects all Phase 12 config
+  Expected: episode.phaseContext contains all 9 config values
+
+TEST P12B-5: Polymerase returns valid TrajectoryProposal
+  Domain: cube
+  Expected: proposal.steps.length > 0, proposal.e1Summary.J1 >= 0
+
+TEST P12B-6: Proofreading couples H with repulsive mass
+  Setup: Add repulsive mass to session
+  Expected: proofResult.H > baseline H
+
+TEST P12B-7: Ligase produces domain-appropriate response
+  Domain: cube, verdict: APPROVE
+  Expected: response.type === 'cube'
+
+TEST P12B-8: Telomerase logs WORM receipt
+  Expected: Console contains '[TELOMERASE] WORM Receipt:'
+
+TEST P12B-9: Full pipeline produces valid BioVesicleOut
+  Input: Valid cube command
+  Expected: All fields populated, no errors
+
+TEST P12B-10: All Phase 12 tests still pass
+  Expected: P12-1 through P12-6 green
+
+═══════════════════════════════════════════════════════════════════════
+PART F: SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ BioVesicleIn/Out interfaces defined and exported
+✓ helicase validates capability + constitution + calls bootstrap gate
+✓ ssb creates immutable episode state (Object.freeze + structuredClone)
+✓ primase injects all Phase 12 config values
+✓ polymerase wraps existing E₁ logic without modification
+✓ proofreading wraps existing E₂ + NGCN with H-coupling
+✓ ligase produces correct response for APPROVE/VETO/FALLBACK
+✓ telomerase logs WORM receipt to console
+✓ pipeline orchestrates all stages in order
+✓ All 10 P12B tests pass
+✓ All existing Phase 12 tests (P12-1 to P12-6) still pass
+✓ All existing Phase 8/9 tests still pass
+
+═══════════════════════════════════════════════════════════════════════
+PART G: DO NOT IMPLEMENT
+═══════════════════════════════════════════════════════════════════════
+
+❌ Okazaki chunking (defer to later phase)
+❌ Complex ligase reassembly (defer to later phase)
+❌ Live DSMemN wiring (telomerase is stub only)
+❌ Ring enforcement (pass through ringLevel, don't enforce)
+❌ DSMetaN presence client (external, not in BioLLM)
+❌ Mesh routing logic (external, not in BioLLM)
+❌ UI/Bridge endpoints (separate phase)
+❌ CRITIC integration (separate phase)
+❌ New capabilities beyond the 7 allowed
+❌ Modification of E₁/E₂/NGCN internals
+
+═══════════════════════════════════════════════════════════════════════
+
+Directive is clean and complete. Ready for agent execution on greenlight.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

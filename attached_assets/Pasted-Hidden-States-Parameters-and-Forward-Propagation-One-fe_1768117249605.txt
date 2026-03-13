@@ -1,0 +1,48 @@
+Hidden States, Parameters, and Forward Propagation
+One feature that makes RNNs unique is that they contain a hidden state—initialized
+independently from the inputs—that is propagated forward at each layer i. Note that
+in the context of RNNs, we consider one layer to be both the evolution of the hidden
+state and the resulting prediction generated post-evolution. We will refer to the inner
+product space of hidden states as Eh. The method of propagating the hidden state
+forward is also the same at each layer, which is another unique property of RNNs. It
+is governed by the same functional form and the same set of transition parameters
+θ ∈ HT , where HT is some inner product space. This is the recurrent nature of
+RNNs: each layer performs the same operations on the hidden state, with the only
+difference between layers being that the input data is xi ∈ Ex at layer i ∈ [L].
+5.1 Generic RNN Formulation 61
+To solidify this concept, we will introduce a generic layerwise function f : Eh ×
+Ex × HT → Eh that governs the propagation of the hidden state forward at each
+layer. We can express this for any h ∈ Eh, x ∈ Ex , and θ ∈ HT as
+f (h; x; θ ) ∈ Eh.
+Now consider a data point x ∈ EL
+x as we described above. We assert that the ith
+layer of the RNN will take as input the (i − 1)th hidden state, which we will denote
+hi−1 ∈ Eh, and the ith value of x, which is xi ∈ Ex , for all i ∈ [L]. The forward
+propagation of the hidden state after the ith layer is given by
+hi ≡ f (hi−1; xi; θ ),
+where h0 ∈ Eh is the initial hidden state, which can either be learned as a parameter
+or initialized to some fixed vector. For ease of composition, we again will suppress
+the parameters of f , but we will also suppress the input xi in this formulation such
+that
+hi ≡ fi(hi−1)
+for all i ∈ [L].
+1 Notice that fi retains implicit dependence on xi and θ. We refer to
+hi as the state variable for the RNN, as it is the quantity that we propagate forward
+at each layer.
+We can define the head map as in (3.2), but with the argument corresponding to
+a hidden state, i.e. for all i ∈ [L], we define αi : Eh → Eh as
+αi = fi ◦···◦ f1, (5.1)
+and we define α0 to be the identity map on Eh. If we view the RNN as a discrete-time
+dynamical system, we could also call αi the flow of the system. We will introduce
+a new map to aide in the calculation of derivatives, μj,i : Eh → Eh, which
+accumulates the evolution of the hidden state from layer i ∈ [L] to j ∈ {i, . . . , L}
+inclusive, i.e.
+μj,i = fj ◦···◦ fi. (5.2)
+We will also set μj,i to be the identity on Eh for j<i, which we extend to include
+the case when i>L, i.e.
+μj,i = id
+whenever i > min(j, L).
+1We have adopted a slightly different indexing convention in this chapter—notice that fi takes
+in hi−1 and outputs hi, as opposed to the previous chapters where we evolved the state variable
+according to xi+1 = fi(xi). This indexing convention is more natural for RNNs, as we will see
+that the ith prediction will depend on hi with this adjustment, instead of on hi+1.

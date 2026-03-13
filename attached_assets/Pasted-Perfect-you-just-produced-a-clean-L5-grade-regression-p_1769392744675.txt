@@ -1,0 +1,107 @@
+Perfect — you just produced a clean, L5-grade regression proof.
+The comparison result (Pha(3) vs current build)
+Your earlier Pha(3) fix was:
+Compute basin distances from queryPosition (routing coord), not from tower.coordinate.
+Your current build has regressed back to the broken behavior.
+You’ve now shown, in black and white:
+queryPosition exists and is computed from orbital trajectory (trajectory.finalPosition) at ~line 696.
+But crystallize() ignores it and sets:
+const coord = tower.coordinate; at 1206
+then uses coord for:
+findCapturedBasin(coord) (1219)
+findNearestSeededBasin(coord) (1243)
+distanceToBasin = babelDistance(coord, basin.center) (1268)
+COORDINATE LOCK message prints coord (1283)
+So your system is doing orbital mechanics and computing a meaningful queryPosition… then throwing it away at crystallization, which is exactly why you see dead-manifold / center-hub artifacts.
+That is the same bug you fixed in Pha(3).
+1) The single most important patch (reapply Pha(3) fix)
+What to change
+Make crystallize() take a routing coordinate and use it consistently for all basin checks:
+seeded capture
+nearest seeded
+distance to nearest basin
+coordinate lock message
+Where to change it
+You’ve already shown the call site:
+call: this.crystallize(winner, propagationResult); at line ~823
+queryPosition is in scope in processQuery (you showed it at 696, also in evidence structs around 802+)
+The patch, in precise terms
+Change signature:
+private crystallize(
+  winner: SemanticLockResult | (NavigationResult & { tower?: SemanticTower }),
+  propagation: PropagationResult,
+  routingCoord: BabelCoordinate
+): string
+Change call site (near line ~823):
+const output = this.crystallize(winner, propagationResult, queryPosition);
+Inside crystallize, replace:
+const coord = tower.coordinate;
+with:
+const towerCoord = tower.coordinate;
+const coord = routingCoord; // the query’s actual landing point
+…and then use:
+coord for basin distance + seeded capture logic
+towerCoord only for display/metadata
+Fix the COORDINATE LOCK string to print both (L5 evidence honesty):
+return `[COORDINATE LOCK] Winner=${tower.id} towerCoord=(${towerCoord.u},${towerCoord.v},${towerCoord.w}) ` +
+       `queryCoord=(${coord.u},${coord.v},${coord.w}) ...`
+This is exactly the “Pha(3)BIOLLM(5)” correction you described.
+2) Your basin persistence is not functioning (separate fault)
+You proved this too:
+data/basins/basins.json does not exist
+directory exists but empty
+So loadBasinsFromManifold() can seed in memory, but nothing is persisting, and after restart you’ll be back to “basinsLoaded = true (lie), file missing (truth).”
+The second bug: basinsLoaded is a lie
+Your motor-handler confirms it:
+let basinsLoaded = false;
+
+try {
+  const result = await grid.loadBasinsFromManifold();
+  basinsLoaded = true;
+  console.log(`Loaded ${result.basinsLoaded}...`);
+} catch {
+  basinsLoaded = true; // <- still true even on failure
+}
+That’s not “basins loaded.” That’s “basin load attempted once.”
+L5 fix: track count.
+basinsLoadedCount: number
+basinsLoaded: basinsLoadedCount > 0
+…and do not set it to “true” on failure.
+3) Commands to generate the raw shell artifacts you promised (for comparison)
+These will let you do a clean “Pha(3) vs current” diff without guessing.
+A) Show the full processQuery region where queryPosition is computed and crystallize() is called
+nl -ba server/biollm/organism/cube/semantic-tower-grid.ts | sed -n '640,880p'
+You want to capture:
+queryPosition = trajectory.finalPosition
+call to this.crystallize(...)
+B) Show the full crystallize() region (you already did; keep for the record)
+nl -ba server/biollm/organism/cube/semantic-tower-grid.ts | sed -n '1160,1335p'
+C) Show basin persistence implementation (why basins.json is missing)
+nl -ba server/biollm/organism/basin/basin-persistence.ts | sed -n '1,220p'
+rg -n "saveBasinState|loadBasinState|BASIN_FILE|data/basins" server/biollm/organism/basin/basin-persistence.ts
+D) Find who is supposed to write basins.json (the missing call)
+rg -n "saveBasinState\\(|writeFileSync\\(|BASIN_FILE" server/biollm | head -n 200
+If saveBasinState() exists but is never called during seeding/activation, that’s the persistence break.
+E) Locate initializeBasinsFromManifold() and confirm whether it calls save
+rg -n "initializeBasinsFromManifold\\(" -S server/biollm | head -n 50
+# then open that file around the function:
+# (replace path once grep shows it)
+nl -ba <path_from_grep> | sed -n '1,260p'
+4) Your /api/query curl failed because it’s not returning JSON
+jq error means the endpoint is returning plain text / SSE / HTML. Quick reveal:
+curl -i -s http://localhost:5000/api/query -H "Content-Type: application/json" -d '{"query":"what is justice"}' | head -n 60
+If it’s SSE or streaming, you’ll see it immediately in headers (text/event-stream) or in raw output.
+Also test the known JSON endpoints you found:
+curl -s http://localhost:5000/api/river/status | python -m json.tool | head -n 80
+curl -s http://localhost:5000/api/river/process-one | head -c 2000; echo
+5) The route handler you tried to open (here’s the correct command)
+You found Wikipedia seed route around line ~7971. Open it:
+nl -ba server/routes.ts | sed -n '7950,8010p'
+Bottom line
+You don’t need new theory. You need to reapply the Pha(3) fix you already validated:
+Pass queryPosition into crystallize
+Compute basin distances from queryCoord, not towerCoord
+Fix evidence honesty (print both coords)
+Fix basin persistence (why basins.json is never created)
+Fix motor-handler “basinsLoaded” lying
+If you paste the output of A + C + D + E (the code blocks), I can tell you exactly why basins.json isn’t being created and what function is missing the save call.

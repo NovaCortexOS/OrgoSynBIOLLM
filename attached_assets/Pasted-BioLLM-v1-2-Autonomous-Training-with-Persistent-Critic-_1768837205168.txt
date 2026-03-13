@@ -1,0 +1,47 @@
+BioLLM v1.2 — Autonomous Training with Persistent Critic
+What I Built (Tying the Knot)
+New FileLinesPurposetelemetry/telemetry-spine.ts~400HomeostasisPacket with α, δ, τ; Critic as pure functionsentinel/csn-1.ts~350Authority layer (ALLOW/DENY/VETO/SKELETON)training/training-controller.ts~450Autonomous training loop with 5 lessonstraining/sse-adapter.ts~300SSE streaming for Replit routes.ts
+Architecture (Canon Now)
+┌─────────────────────────────────────────────────────────────────┐
+│                    AUTONOMOUS TRAINING LOOP                      │
+├─────────────────────────────────────────────────────────────────┤
+│  1. Proposer (Adam) → suggests navigation target                │
+│  2. Telemetry Spine → computes α, δ, τ (HomeostasisPacket)      │
+│  3. Critic (pure fn) → advises PROCEED/THROTTLE/VETO            │
+│  4. CSN-1 Sentinel → DECIDES (authority), invokes Articles      │
+│  5. Execute with throttle factor if authorized                  │
+│  6. Record failures SEMANTICALLY (anchor + physiology)          │
+│  7. Emit to UI via SSE stream                                   │
+└─────────────────────────────────────────────────────────────────┘
+Integration for Replit routes.ts
+typescriptimport { handleTrainingStream } from './training/sse-adapter';
+
+// Add this route
+app.get('/api/training/stream', handleTrainingStream);
+UI Events Emitted
+Event TypeDatahomeostasisα, δ, τ, ATP, flowState, alignmentcritic_updateτ, reason, recommendationthoughtClaude-style plain English narrationcsn1_decisionaction, reason, articleInvokedprogresscurrentLesson, completedLessons, failedLessonslesson_start / lesson_complete / lesson_failedlesson details
+Key Equations Implemented
+typescript// Effective cost (alignment-aware)
+effective_cost = metabolic_cost / alignment^1.5
+
+// Critic tension factors
+τ = 0.3α + 0.3δ + history_penalty + move_cost_penalty
+
+// CSN-1 thresholds
+τ ≥ 0.85 → VETO
+τ ≥ 0.60 → THROTTLE (60% capacity)
+α > 0.80 → SKELETON mode
+ATP < 5 → EMERGENCY_HALT
+Semantic Memory (Not XYZ)
+Failures stored as:
+typescript{
+  anchorId: "ARTICLE_II",           // What was being pursued
+  logicProteins: ["NAVIGATE_CONSTITUTION"],
+  physiologySnapshot: { α, δ, τ, atp, alignment },
+  failureType: "ATP_EXHAUSTION",
+  costIncurred: 45                  // ATP spent
+}
+Not as { x: 0.45, y: -1.2, z: 0.8 } — coordinates are metadata, not primary.
+
+For BIOLLM(6) Agent
+Directive: Extract telemetry-spine.ts, csn-1.ts, training-controller.ts, and sse-adapter.ts from the archive. Wire handleTrainingStream into your routes.ts. The Critic is NOT a separate module — it's a pure function inside the Telemetry Spine. CSN-1 has authority. The constitution defines efficiency.Biollm unified geometry v1.2 autonomous.tarGZ DownloadClaude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

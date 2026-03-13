@@ -1,0 +1,150 @@
+DIRECTIVE FOR BIOLLM(2) AGENT: TIER 2 WIRING
+
+TASK: Wire Four Gaps in Sequential Order
+Execute each gap one at a time. Raw output verification after each. Do not proceed to next gap until current gap passes all tests.
+
+GAP 1: Lorenz → Geodesic Coupling
+Files to modify:
+
+server/biollm/organism/temporal/temporal-pipeline.ts
+
+Implementation:
+
+In the temporal pipeline tick handler, after lorenzStep() executes:
+Get Lorenz state from TickClock: const lorenz = this.tickClock.getLorenzState();
+Normalize to manifold bounds:
+
+typescriptconst lorenzBias = {
+  u: lorenz.x / 10,  // Lorenz x ∈ [-20, 20] → u ∈ [-1, 1]
+  v: lorenz.y / 10,  // Lorenz y ∈ [-30, 30] → v ∈ [-1, 1]  
+  w: (lorenz.z - 25) / 25  // Lorenz z ∈ [0, 50] → w ∈ [-1, 1]
+};
+
+Pass to geodesic step: this.geodesicEngine.step(tick, lorenzBias);
+
+Test: Create lorenz-geodesic.test.ts - Verify that Lorenz state influences geodesic trajectory. Run two identical navigations with different Lorenz seeds. Paths must diverge.
+
+GAP 2: Horizon Enforcement
+Files to create:
+
+server/biollm/organism/cosmology/horizons.ts
+
+Files to modify:
+
+server/biollm/organism/cosmology/index.ts (add export)
+server/biollm/organism/temporal/temporal-pipeline.ts (enforce before step)
+
+Implementation:
+typescript// horizons.ts
+import { LATTICE } from './lattice-constants';
+
+export function computeHorizonRadius(
+  energyBudget: number,
+  curvature: number,
+  maxEnergy: number = LATTICE.H_MAX
+): number {
+  const energyFactor = 1 / Math.sqrt(1 - Math.pow(energyBudget / maxEnergy, 2) + 0.01);
+  const curvatureFactor = Math.exp(curvature / LATTICE.KAPPA_MAX);
+  return LATTICE.D_L / (energyFactor * curvatureFactor);
+}
+
+export function isWithinHorizon(
+  currentPos: ManifoldCoordinate,
+  targetPos: ManifoldCoordinate,
+  horizonRadius: number
+): boolean {
+  const distance = Math.sqrt(
+    Math.pow(targetPos.u - currentPos.u, 2) +
+    Math.pow(targetPos.v - currentPos.v, 2) +
+    Math.pow(targetPos.w - currentPos.w, 2)
+  );
+  return distance <= horizonRadius;
+}
+Enforcement: Before each geodesic step in temporal-pipeline, compute horizon. If target exceeds horizon, throw COSMO_HORIZON_BREACH.
+Test: Create horizon-enforcement.test.ts - Verify that navigation to distant target with low energy budget throws violation.
+
+GAP 3: ATP Debit
+Files to modify:
+
+server/biollm/organism/temporal/temporal-pipeline.ts
+
+Implementation:
+After geodesic step returns energyCost:
+typescriptconst step = this.geodesicEngine.step(tick, lorenzBias);
+this.metabolicState.currentATP -= step.energyCost;
+
+if (this.metabolicState.currentATP <= 0) {
+  throw new CosmologyViolation('COSMO_ENERGY_BREACH', {
+    required: step.energyCost,
+    available: this.metabolicState.currentATP + step.energyCost,
+    tick: tick.sequence
+  });
+}
+Test: Create atp-debit.test.ts - Run navigation until ATP exhausted. Verify COSMO_ENERGY_BREACH thrown at correct tick.
+
+GAP 4: E2 COSMO_* Checks
+Files to modify:
+
+server/biollm/organism/regulation/e2-constitutional.ts
+
+Implementation:
+Add Layer 3 cosmology validation:
+typescriptfunction validateCosmology(
+  currentPos: ManifoldCoordinate,
+  targetPos: ManifoldCoordinate,
+  curvature: number,
+  energyBudget: number
+): E2ValidationResult {
+  // Check curvature bounds
+  if (curvature > LATTICE.KAPPA_MAX) {
+    return { 
+      valid: false, 
+      code: 'COSMO_CURVATURE_BREACH',
+      severity: 'VIOLATION'
+    };
+  }
+  
+  // Check horizon
+  const horizon = computeHorizonRadius(energyBudget, curvature);
+  if (!isWithinHorizon(currentPos, targetPos, horizon)) {
+    return {
+      valid: false,
+      code: 'COSMO_HORIZON_BREACH', 
+      severity: 'VIOLATION'
+    };
+  }
+  
+  return { valid: true };
+}
+```
+
+Wire into E2 validation pipeline at Layer 3.
+
+**Test:** Create `e2-cosmology.test.ts` - Verify all COSMO_* violation codes trigger correctly.
+
+---
+
+## EXECUTION ORDER
+```
+1. GAP 1 → Test → Raw Output → Confirm Pass
+2. GAP 2 → Test → Raw Output → Confirm Pass
+3. GAP 3 → Test → Raw Output → Confirm Pass
+4. GAP 4 → Test → Raw Output → Confirm Pass
+5. Full Suite → Raw Output → Report Total
+SUCCESS CRITERIA
+
+Each gap has dedicated test file
+All new tests pass
+Full BioLLM(2) suite passes (191 baseline + new tests)
+TSC clean
+No modifications to BioLLM(1)
+
+FAILURE PROTOCOL
+If any gap breaks existing tests:
+
+Report raw failure output
+Do not attempt silent fix
+Await directive
+
+
+Execute to the highest degree.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

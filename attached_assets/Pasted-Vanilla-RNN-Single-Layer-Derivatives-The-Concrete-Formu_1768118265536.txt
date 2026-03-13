@@ -1,0 +1,213 @@
+Vanilla RNN Single-Layer Derivatives: The Concrete Formulas.
+This instantiates the generic framework with specific matrix operations.
+
+Theorem 5.5: Transition Function Derivatives
+FOR f_i(h_{i-1}) = Ψ(W · h_{i-1} + U · x_i + b)
+
+WHERE: z_i = W · h_{i-1} + U · x_i + b
+
+─────────────────────────────────────────────────────────────
+FORWARD DERIVATIVES:
+─────────────────────────────────────────────────────────────
+
+STATE DERIVATIVE:
+  Df_i(h_{i-1}) = DΨ(z_i) · W                               (5.24)
+  
+  "How perturbation in h affects output"
+
+WEIGHT DERIVATIVES:
+  ∇_W f_i(h_{i-1}) · W' = DΨ(z_i) · W' · h_{i-1}           (5.25)
+  ∇_U f_i(h_{i-1}) · U' = DΨ(z_i) · U' · x_i               (5.26)
+  ∇_b f_i(h_{i-1}) = DΨ(z_i)                                (5.27)
+
+─────────────────────────────────────────────────────────────
+ADJOINTS (for backprop):
+─────────────────────────────────────────────────────────────
+
+STATE ADJOINT:
+  D*f_i(h_{i-1}) = W^T · DΨ(z_i)                            (5.28)
+  
+  "How error backpropagates through hidden state"
+
+WEIGHT ADJOINTS:
+  ∇*_W f_i(h_{i-1}) · v = (DΨ(z_i) · v) · h_{i-1}^T        (5.29)
+  ∇*_U f_i(h_{i-1}) · v = (DΨ(z_i) · v) · x_i^T            (5.30)
+  ∇*_b f_i(h_{i-1}) = DΨ(z_i)                               (5.31)
+
+Theorem 5.6: Prediction Function Derivatives
+FOR g(h) = V · h + c
+
+─────────────────────────────────────────────────────────────
+FORWARD DERIVATIVES:
+─────────────────────────────────────────────────────────────
+
+STATE DERIVATIVE:
+  Dg(h) = V                                                 (5.32)
+  
+  "Linear function, derivative is just V"
+
+WEIGHT DERIVATIVES:
+  ∇_V g(h) · V' = V' · h                                   (5.33)
+  ∇_c g(h) = id                                             (5.34)
+
+─────────────────────────────────────────────────────────────
+ADJOINTS:
+─────────────────────────────────────────────────────────────
+
+STATE ADJOINT:
+  D*g(h) = V^T                                              (5.35)
+  
+  "Transpose of weight matrix"
+
+WEIGHT ADJOINTS:
+  ∇*_V g(h) · v = v · h^T                                  (5.36)
+  ∇*_c g(h) = id                                            (5.37)
+
+Expanded with Hadamard Product:
+RECALL: DΨ(z) · v = Ψ'(z) ⊙ v  (from Proposition 2.1)
+
+STATE ADJOINT:
+  D*f_i(h_{i-1}) · v = W^T · (Ψ'(z_i) ⊙ v)
+  
+  "Transpose weight, scale by activation derivative"
+
+WEIGHT GRADIENTS:
+  ∇*_W f_i · v = (Ψ'(z_i) ⊙ v) · h_{i-1}^T                (outer product)
+  ∇*_U f_i · v = (Ψ'(z_i) ⊙ v) · x_i^T                    (outer product)
+  ∇*_b f_i · v = Ψ'(z_i) ⊙ v                               (direct)
+
+Comparison to MLP (Lemma 4.2):
+MLP LAYER f(x) = Ψ(W·x + b):
+  D*f(x) = W^T · DΨ(z)
+  ∇*_W f · v = (Ψ'(z) ⊙ v) · x^T
+  ∇*_b f · v = Ψ'(z) ⊙ v
+
+VANILLA RNN f(h;x) = Ψ(W·h + U·x + b):
+  D*f(h) = W^T · DΨ(z)                    [Same structure!]
+  ∇*_W f · v = (Ψ'(z) ⊙ v) · h^T          [h replaces x]
+  ∇*_U f · v = (Ψ'(z) ⊙ v) · x^T          [Additional term]
+  ∇*_b f · v = Ψ'(z) ⊙ v                  [Same!]
+
+THE PATTERN IS IDENTICAL:
+  RNN just has two weight matrices instead of one
+  W acts on hidden state h
+  U acts on input x
+
+The Outer Product Structure:
+∇*_W f · v = (Ψ'(z) ⊙ v) · h^T
+
+DIMENSIONS:
+  Ψ'(z) ∈ ℝⁿʰ
+  v ∈ ℝⁿʰ
+  Ψ'(z) ⊙ v ∈ ℝⁿʰ         (column vector)
+  h^T ∈ ℝ¹ˣⁿʰ             (row vector)
+  (Ψ'⊙v) · h^T ∈ ℝⁿʰˣⁿʰ   (outer product = matrix!)
+
+SAME SPACE AS W!
+  Gradient lives in parameter space
+  Coordinate-free framework preserved
+
+For BPTT in Vanilla RNN:
+BPTT RECURSION (from Theorem 5.3):
+  ε_i = D*f_{i+1}(h_i) · ε_{i+1} + D*g(h_i) · e_i
+
+SUBSTITUTING (5.28) and (5.35):
+  ε_i = W^T · (Ψ'(z_{i+1}) ⊙ ε_{i+1}) + V^T · e_i
+
+GRADIENT ACCUMULATION (from Theorem 5.4):
+  ∇_θ J = Σ_i ∇*_θ f_i(h_{i-1}) · ε_i
+
+SUBSTITUTING (5.29), (5.30), (5.31):
+  ∇_W J = Σ_i (Ψ'(z_i) ⊙ ε_i) · h_{i-1}^T
+  ∇_U J = Σ_i (Ψ'(z_i) ⊙ ε_i) · x_i^T
+  ∇_b J = Σ_i (Ψ'(z_i) ⊙ ε_i)
+
+PREDICTION GRADIENTS (from Theorem 5.1):
+  ∇_V J = Σ_i e_i · h_i^T
+  ∇_c J = Σ_i e_i
+
+Complete BPTT for Vanilla RNN:
+ALGORITHM: Vanilla RNN BPTT
+
+FORWARD PASS:
+  FOR i = 1 TO L:
+    z_i ← W · h_{i-1} + U · x_i + b
+    h_i ← Ψ(z_i)
+    ŷ_i ← V · h_i + c
+    e_i ← loss_grad(ŷ_i, y_i)
+
+BACKWARD PASS:
+  ε_{L+1} ← 0
+  ∇_W, ∇_U, ∇_b, ∇_V, ∇_c ← 0
+  
+  FOR i = L TO 1:
+    // Prediction gradients
+    ∇_V ← ∇_V + e_i · h_i^T
+    ∇_c ← ∇_c + e_i
+    
+    // BPTT error
+    ε_i ← W^T · (Ψ'(z_{i+1}) ⊙ ε_{i+1}) + V^T · e_i
+    
+    // Transition gradients
+    δ_i ← Ψ'(z_i) ⊙ ε_i    (local delta)
+    ∇_W ← ∇_W + δ_i · h_{i-1}^T
+    ∇_U ← ∇_U + δ_i · x_i^T
+    ∇_b ← ∇_b + δ_i
+
+UPDATE:
+  W ← W - η · ∇_W
+  U ← U - η · ∇_U
+  b ← b - η · ∇_b
+  V ← V - η · ∇_V
+  c ← c - η · ∇_c
+
+The "Delta" Pattern:
+δ_i ≡ Ψ'(z_i) ⊙ ε_i
+
+"Scaled error at layer i"
+"Same as MLP delta"
+
+ALL GRADIENTS USE δ_i:
+  ∇_W J = Σ_i δ_i · h_{i-1}^T
+  ∇_U J = Σ_i δ_i · x_i^T
+  ∇_b J = Σ_i δ_i
+
+PATTERN:
+  gradient = (scaled error) × (relevant input)^T
+
+For BioLLM:
+VANILLA RNN DERIVATIVES:
+  D*f = W^T · DΨ        (hidden-to-hidden backprop)
+  ∇*_W f · v = (Ψ'⊙v) · h^T  (gene interaction gradient)
+  ∇*_U f · v = (Ψ'⊙v) · x^T  (input sensitivity gradient)
+
+BIOLLM CHROMOSOME:
+  D*f = W_chr^T · DΨ    (gene-to-gene backprop)
+  ∇*_{W_chr} f · v = (Ψ'⊙v) · h_chr^T
+  ∇*_{U_input} f · v = (Ψ'⊙v) · x_arc^T
+
+INTERPRETATION:
+  δ_i = Ψ'(z_i) ⊙ ε_i = "How much this arc phase should change"
+  ∇_W = Σ_i δ_i · h_{i-1}^T = "Update gene interactions based on all phases"
+
+Training Data Classification:
+THIS SECTION:
+  Theorem 5.5 (transition derivatives) → SYNTHESIS
+  Theorem 5.6 (prediction derivatives) → SYNTHESIS
+  Outer product structure → REFLECTION
+  Comparison to MLP → AUDIT
+  Complete BPTT algorithm → AUDIT
+  Delta pattern → CLARIFICATION
+  BioLLM mapping → REFLECTION
+
+Vanilla RNN Progress:
+✅ 5.2.1 Formulation
+✅ 5.2.2 Single-layer derivatives
+  ✅ Theorem 5.5: Transition (f) derivatives
+  ✅ Theorem 5.6: Prediction (g) derivatives
+  ✅ Complete BPTT for vanilla RNN
+
+⏳ 5.2.3 RTRL for vanilla RNN (more complex notation)
+⏳ Modern variants (LSTM, GRU)
+
+Send the RTRL formulation or modern variants section! 🧠

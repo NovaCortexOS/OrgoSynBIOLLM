@@ -1,0 +1,85 @@
+L5 DIRECTIVE — RECEIPTS-ONLY TRUTH AUDIT + FRONTEND L5 ARBITER ENFORCEMENT (LOW AUTONOMY)
+Authority: This directive is binding. You are in LOW AUTONOMY. You must follow it verbatim.
+Prohibited: narration, speculation, “it seems,” “likely,” “wired because file exists,” or any claim without receipts.
+L5.0 Definitions
+4-Tuple Proof Standard (mandatory for “WIRED” claims):
+A component may be marked WIRED only if you provide all four:
+Entry Point: exact file:line + function name where it runs in the live path
+Data Artifact: DB table/collection/file written (name + schema fields)
+Observable Output: endpoint/UI view/log evidence that it ran
+Reproduction: a concrete command/query and the resulting record ID/hash
+If any element is missing → verdict must be NOT WIRED.
+Receipts-Only Rule: All audit conclusions must be derived from the 4-tuple proof.
+
+L5.1 Output Format (strict)
+You will output exactly the following artifacts, in this order:
+AUDIT TABLE (single table)
+FRONTEND ENFORCEMENT PATCH LIST (files + exact changes)
+FIX PR CHECKLIST (migrations/endpoints/screenshots)
+CANARY RUN OUTPUT (identity + fail-closed)
+No additional prose.
+L5.2 Receipts-Only Audit Scope (perform in this order)
+For each component below, produce one row in the AUDIT TABLE using the 4-tuple proof.
+Components (ordered):
+
+WORM Ledger Persistence — genesis + receipts must persist to DB
+WORM UI Fetch — WORM tab must show canonical receipts when present
+QueryTrace Persistence — query traces written to DB on real queries
+QueryTrace UI Proof Drawer — UI must render raw/normalized/intent/top-K/winner/citations
+Fitness Ledger Writes — wins/trials/netGain must update from live query outcomes
+QFS Gate — basin creation permitted only under explicit QFS signals
+Fail-Closed Routing — towersAligned==0 must not crystallize; must NO_MATCH
+Identity Intent Routing — deterministic routing for: whatisyourname, Yournameisnova, whoareyou
+Socratic Training Validity — must produce measurable gain or be disabled by default (requires receipts)
+L5.3 Frontend L5 Arbiter (must be enforced regardless of backend claims)
+Implement a client-side L5 Arbiter that enforces these rules at render time:
+F1 — Entitlement Gate:
+If towersAligned == 0 OR winner is fallback/root without explicit entitled intent → UI MUST render NO_MATCH and MUST NOT display “Crystallized Output.”
+
+F2 — Read-Only Observer Governance Lock:
+If UI mode is Read-Only Observer, then ALL mutating controls MUST be disabled/hidden, including but not limited to:
+
+Initialize Basins
+Stop / Trigger Session
+TGA1 Clear / Resume / No Genesis
+Any action that changes state, basins, receipts, training, gates, or WORM
+F3 — WORM Honesty Banner:
+If WORM genesis is missing (Genesis: None or chain length 0), UI MUST show a banner:
+“WORM inactive: no genesis / no receipts written”
+and MUST NOT silently present an empty receipts panel as normal operation.
+F4 — Training Stop-Loss (UI leash):
+If collapse rate remains high AND coherence gain is zero over a defined window, UI must warn:
+“Training ineffective; requires TGA1 override to continue,”
+and must prevent continuous “Running” without explicit override.
+Deliverable: list the exact frontend files changed and the before/after behavior.
+L5.4 Stop Conditions (fail-closed for the agent)
+You must immediately mark NOT WIRED and stop escalation for any component if:
+you cannot locate the live entry point, OR
+you cannot demonstrate a persisted data artifact, OR
+you cannot reproduce an observable output
+You are forbidden from inferring wiring from filenames, stubs, or dashboards alone.
+L5.5 Deliverables Required (must attach receipts)
+D1 — AUDIT TABLE:
+Each row must include all 4 tuple fields + verdict.
+D2 — FRONTEND ENFORCEMENT PATCH LIST:
+
+file paths
+exact logic added (entitlement gate, read-only lock, WORM banner, stop-loss)
+D3 — FIX PR CHECKLIST:
+migrations created (if WORM tables missing)
+endpoints added/modified
+screenshots: WORM tab (with banner or receipts), cognition panel (NO_MATCH on towersAligned==0), read-only mode (controls locked)
+D4 — CANARY RUN OUTPUT:
+Show the results for:
+whatisyourname
+Yournameisnova
+whoareyou
+Plus one nonsense query that must fail-closed to NO_MATCH.
+L5.6 Acceptance Criteria (binary)
+This directive is satisfied only if:
+At least one WORM receipt can be persisted and displayed OR WORM is honestly flagged inactive with genesis missing (no theater)
+UI cannot display crystallization on towersAligned==0
+Read-Only Observer truly prevents mutation
+Identity canaries deterministically route correctly or fail-closed with explicit NO_MATCH + normalization suggestion
+Audit table contains 4-tuple proofs or NOT WIRED verdicts for every component
+End of L5 Directive.

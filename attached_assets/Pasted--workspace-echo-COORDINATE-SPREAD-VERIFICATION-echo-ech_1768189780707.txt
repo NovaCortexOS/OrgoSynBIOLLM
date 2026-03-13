@@ -1,0 +1,91 @@
+~/workspace$ echo "=== COORDINATE SPREAD VERIFICATION ==="
+echo ""
+
+echo "1. MATH - Theorem 3.3:"
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is Theorem 3.3?"}' | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, response: .response[0:80]}'
+
+echo ""
+echo "2. MATH - LSTM:"
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is LSTM?"}' | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, response: .response[0:80]}'
+
+echo ""
+echo "3. NEURO - Axon density:"
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is axon density?"}' | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, response: .response[0:80]}'
+
+echo ""
+echo "4. GENERAL - Hello:"
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "Hello how are you?"}' | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, response: .response[0:80]}'
+
+echo ""
+echo "5. RANDOM - Banana:"
+curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is a banana?"}' | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, response: .response[0:80]}'
+
+echo ""
+echo "=== SPREAD CALCULATION ==="
+```
+
+## What We're Looking For
+
+**PASS (topology fixed):**
+```
+Theorem 3.3:  u=2.26, v=1.06  ← MATH: high u, low v
+LSTM:         u=2.11, v=1.20  ← MATH: high u, lov range: 0.02 ✗=1.47, v=0.90✓ ← CENTER lower u, 
+=== COORDINATE SPREAD VERIFICATION ===
+
+1. MATH - Theorem 3.3:
+{
+  "u": null,
+  "v": null,
+  "response": "[CLARIFICATION: No templates available]"
+}
+
+2. MATH - LSTM:
+{
+  "u": null,
+  "v": null,
+  "response": "[CLARIFICATION: No templates available]"
+}
+
+3. NEURO - Axon density:
+{
+  "u": null,
+  "v": null,
+  "response": "[CLARIFICATION: No templates available]"
+}
+
+4. GENERAL - Hello:
+{
+  "u": null,
+  "v": null,
+  "response": "[PROMPT: No templates available]"
+}
+
+5. RANDOM - Banana:
+{
+  "u": null,
+  "v": null,
+  "response": "[CLARIFICATION: No templates available]"
+}
+
+=== SPREAD CALCULATION ===
+bash: command substitution: line 5: syntax error near unexpected token `topology'
+bash: command substitution: line 5: `**PASS (topology fixed):**'
+bash: Theorem: command not found
+bash: LSTM:: command not found
+bash: Axon: command not found
+bash: Hello:: command not found
+bash: Banana:: command not found
+bash: u: command not found
+v: command not installed, but was located via Nix.
+package: vlang  0.4.4  Simple, fast, safe, compiled language for developing maintainable software
+Would you like to run v from Nix and add it to your project? [Yn]: 

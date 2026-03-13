@@ -1,0 +1,151 @@
+What Poggio–Mhaskar–Rosasco–Miranda–Liao give you is a clean theorem-level criterion for when “depth” is not an aesthetic choice but an information-theoretic escape hatch from the curse of dimensionality: deep wins exponentially when the target mapping is compositional with small local fan-in (hierarchically local computation), not primarily because of weight sharing.
+The core result, stripped to its engine
+They compare two approximation regimes (sup-norm, distribution-free), with smoothness 
+m
+m and input dimension 
+n
+n:
+Shallow (one hidden layer) for generic 
+m
+m-smooth functions in 
+n
+n variables needs
+N
+shallow
+=
+O
+ ⁣
+(
+ε
+−
+ 
+n
+/
+m
+)
+N 
+shallow
+​	
+ =O(ε 
+−n/m
+ )
+units/complexity to guarantee error 
+≤
+ε
+≤ε. That exponent 
+n
+/
+m
+n/m is the curse.
+Deep compositional (DAG / tree) with local fan-in 
+d
+d, where the function is a composition of constituent functions each living in only 
+d
+d variables (e.g., binary tree with 
+d
+=
+2
+d=2), needs roughly
+N
+deep
+=
+O
+ ⁣
+(
+∣
+V
+∣
+  
+ε
+−
+ 
+d
+/
+m
+)
+N 
+deep
+​	
+ =O(∣V∣ε 
+−d/m
+ )
+where 
+∣
+V
+∣
+∣V∣ is the number of internal nodes in the composition graph. If 
+d
+d is fixed while 
+n
+n grows, you have replaced 
+ε
+−
+n
+/
+m
+ε 
+−n/m
+  with 
+ε
+−
+d
+/
+m
+ε 
+−d/m
+  up to a linear factor—an exponential gap in 
+n
+n.
+They package this as an “effective dimension” idea: the learnability/approximability is governed by the largest local effective dimension in the computation graph, not the raw ambient 
+n
+n.
+And the conceptual punchline you’re already orbiting in BioLLM terms:
+Depth is a computational prior: it bakes in the hypothesis that the world’s mapping is built out of reusable, low-arity parts.
+Why this completes your BioLLM puzzle
+BioLLM is explicitly betting that “meaning” is not a monolithic function 
+f
+:
+R
+n
+→
+R
+f:R 
+n
+ →R, but a program graph: codons → genes → proteins → chromosomes → basins → motor text, with routing/gating and local interactions at each step.
+Poggio et al. tell you exactly when that bet pays off:
+1) Your “tower/basin” design is a compositional prior
+A semantic tower that only “sees” a bounded neighborhood (local manifold patch, local basin features, a small set of active genes) is precisely the bounded fan-in 
+d
+d assumption. If your query→response mapping is indeed built from these local constituents, your system can scale without paying 
+ε
+−
+n
+/
+m
+ε 
+−n/m
+ .
+2) “Locality” is the real source of the exponential advantage
+They explicitly argue that convolutional depth wins because of hierarchical locality; weight sharing is secondary. That aligns with your architecture: you don’t need every node to be identical; you need every node to be low-order (small input arity / degrees of freedom).
+3) Your “zipped gravity geometry” memory idea becomes mathematically legible
+Hierarchical locality implies a compression scheme: instead of storing/learning one giant table in 
+n
+n variables, you store/learn many small tables in 
+d
+d variables arranged in a DAG. Their discussion connects compositionality to compressibility (and even to hierarchical tensor decompositions). That’s essentially your “condense in geometry, balloon on demand” premise stated in approximation-theory language.
+Concrete design constraints for BioLLM (if you want the theorem to actually apply)
+If you want to force the system into the regime where the theory is predictive, the non-negotiables are:
+Bound the fan-in at every computational locus
+Every “meaningful” transformation step (tower vote, basin formation, gene gating, decoder choice) should depend on few upstream degrees of freedom—think 
+d
+d as a hard architectural invariant (your HOX-style constraint, but for approximation).
+Make composition explicit (DAG-first), not emergent (dense mixing)
+Dense early mixing pushes you back toward the shallow/generic regime. You can still have rich behavior—just ensure the rich behavior is assembled by many small computations, not one global blender.
+Treat routing/gating as structure discovery
+In their frame, deep networks win when the architecture (or a supergraph) contains the target’s compositional graph. In BioLLM language: routing should discover which basin-subgraph is relevant, then compute locally inside it.
+Measure “effective dimension” operationally
+A BioLLM-native proxy: for each stage, track how many independent latent factors actually change the output (local Jacobian rank / perturbation sensitivity / degrees-of-freedom consumed). You want those numbers small and stable.
+The “tell” that you’re in the right regime
+If you ablate locality (let towers read everything, let basins pull global state, let decoding depend on huge concatenations) and performance collapses disproportionately relative to parameter count, that’s exactly the signature their theory predicts: you left the compositional class and re-entered the generic 
+n
+n-dimensional function class.

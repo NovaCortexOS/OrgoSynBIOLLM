@@ -1,0 +1,1290 @@
+DIRECTIVE FOR BIOLLM(3): RUBIK'S CUBE INTEGRATION
+
+EXECUTION ORDER: RC-1 → RC-6
+Execute sequentially. Raw output after each phase. Do not proceed until current phase passes.
+
+RC-1: Cube State Representation
+Create file: server/biollm/organism/cube/cube-state.ts
+typescript/**
+ * Rubik's Cube State Representation
+ * Piece-based model for invariant-friendly computation
+ */
+
+// Corner pieces: 8 total, each has position (0-7) and orientation (0-2)
+// Orientation: 0 = correct, 1 = clockwise twist, 2 = counter-clockwise twist
+export interface CornerPiece {
+  position: number;  // Which corner slot (0-7)
+  orientation: number;  // Twist state (0, 1, 2)
+}
+
+// Edge pieces: 12 total, each has position (0-11) and orientation (0-1)
+// Orientation: 0 = correct, 1 = flipped
+export interface EdgePiece {
+  position: number;  // Which edge slot (0-11)
+  orientation: number;  // Flip state (0, 1)
+}
+
+export interface CubeState {
+  corners: CornerPiece[];  // Length 8
+  edges: EdgePiece[];      // Length 12
+}
+
+// Solved state: each piece in home position with correct orientation
+export function createSolvedState(): CubeState {
+  return {
+    corners: Array.from({ length: 8 }, (_, i) => ({ position: i, orientation: 0 })),
+    edges: Array.from({ length: 12 }, (_, i) => ({ position: i, orientation: 0 }))
+  };
+}
+
+// Deep clone a cube state
+export function cloneState(state: CubeState): CubeState {
+  return {
+    corners: state.corners.map(c => ({ ...c })),
+    edges: state.edges.map(e => ({ ...e }))
+  };
+}
+
+// Check if cube is solved
+export function isSolved(state: CubeState): boolean {
+  const cornersCorrect = state.corners.every((c, i) => c.position === i && c.orientation === 0);
+  const edgesCorrect = state.edges.every((e, i) => e.position === i && e.orientation === 0);
+  return cornersCorrect && edgesCorrect;
+}
+
+// Encode state to string for hashing/comparison
+export function encodeState(state: CubeState): string {
+  const corners = state.corners.map(c => `${c.position}:${c.orientation}`).join(',');
+  const edges = state.edges.map(e => `${e.position}:${e.orientation}`).join(',');
+  return `C[${corners}]E[${edges}]`;
+}
+Create file: server/biollm/organism/cube/index.ts
+typescriptexport * from './cube-state';
+Test: Create server/biollm/organism/cube/__tests__/cube-state.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import { createSolvedState, cloneState, isSolved, encodeState, CubeState } from '../cube-state';
+
+describe('CubeState', () => {
+  describe('createSolvedState', () => {
+    it('creates state with 8 corners', () => {
+      const state = createSolvedState();
+      expect(state.corners).toHaveLength(8);
+    });
+
+    it('creates state with 12 edges', () => {
+      const state = createSolvedState();
+      expect(state.edges).toHaveLength(12);
+    });
+
+    it('all corners in home position with orientation 0', () => {
+      const state = createSolvedState();
+      state.corners.forEach((corner, i) => {
+        expect(corner.position).toBe(i);
+        expect(corner.orientation).toBe(0);
+      });
+    });
+
+    it('all edges in home position with orientation 0', () => {
+      const state = createSolvedState();
+      state.edges.forEach((edge, i) => {
+        expect(edge.position).toBe(i);
+        expect(edge.orientation).toBe(0);
+      });
+    });
+  });
+
+  describe('isSolved', () => {
+    it('returns true for solved state', () => {
+      const state = createSolvedState();
+      expect(isSolved(state)).toBe(true);
+    });
+
+    it('returns false when corner is twisted', () => {
+      const state = createSolvedState();
+      state.corners[0].orientation = 1;
+      expect(isSolved(state)).toBe(false);
+    });
+
+    it('returns false when edge is flipped', () => {
+      const state = createSolvedState();
+      state.edges[0].orientation = 1;
+      expect(isSolved(state)).toBe(false);
+    });
+
+    it('returns false when corner is permuted', () => {
+      const state = createSolvedState();
+      state.corners[0].position = 1;
+      state.corners[1].position = 0;
+      expect(isSolved(state)).toBe(false);
+    });
+  });
+
+  describe('cloneState', () => {
+    it('creates independent copy', () => {
+      const original = createSolvedState();
+      const clone = cloneState(original);
+      clone.corners[0].orientation = 2;
+      expect(original.corners[0].orientation).toBe(0);
+    });
+
+    it('preserves all values', () => {
+      const original = createSolvedState();
+      original.corners[3].orientation = 1;
+      original.edges[5].orientation = 1;
+      const clone = cloneState(original);
+      expect(clone.corners[3].orientation).toBe(1);
+      expect(clone.edges[5].orientation).toBe(1);
+    });
+  });
+
+  describe('encodeState', () => {
+    it('produces consistent encoding for same state', () => {
+      const state1 = createSolvedState();
+      const state2 = createSolvedState();
+      expect(encodeState(state1)).toBe(encodeState(state2));
+    });
+
+    it('produces different encoding for different states', () => {
+      const state1 = createSolvedState();
+      const state2 = createSolvedState();
+      state2.corners[0].orientation = 1;
+      expect(encodeState(state1)).not.toBe(encodeState(state2));
+    });
+  });
+});
+Execute: npx vitest run cube-state.test.ts
+Success criteria: All tests pass. Report raw output.
+
+RC-2: Legal Move Group
+Create file: server/biollm/organism/cube/cube-moves.ts
+typescript/**
+ * Rubik's Cube Move Definitions
+ * Each move is a permutation + orientation transform
+ */
+
+import { CubeState, cloneState } from './cube-state';
+
+// Move names: U, U', U2, D, D', D2, R, R', R2, L, L', L2, F, F', F2, B, B', B2
+export type MoveName = 
+  | 'U' | "U'" | 'U2' 
+  | 'D' | "D'" | 'D2'
+  | 'R' | "R'" | 'R2'
+  | 'L' | "L'" | 'L2'
+  | 'F' | "F'" | 'F2'
+  | 'B' | "B'" | 'B2';
+
+// Corner indices affected by each face (clockwise order when looking at face)
+const CORNER_CYCLES: Record<string, number[]> = {
+  U: [0, 1, 2, 3],
+  D: [4, 5, 6, 7],
+  R: [1, 2, 6, 5],
+  L: [0, 3, 7, 4],
+  F: [2, 3, 4, 5],
+  B: [0, 1, 6, 7]
+};
+
+// Edge indices affected by each face (clockwise order)
+const EDGE_CYCLES: Record<string, number[]> = {
+  U: [0, 1, 2, 3],
+  D: [8, 9, 10, 11],
+  R: [1, 5, 9, 6],
+  L: [3, 4, 11, 7],
+  F: [2, 4, 8, 5],
+  B: [0, 7, 10, 6]
+};
+
+// Corner orientation changes for each face move
+// R, L, F, B twist corners; U, D do not
+const CORNER_TWIST: Record<string, number[]> = {
+  U: [0, 0, 0, 0],
+  D: [0, 0, 0, 0],
+  R: [2, 1, 2, 1],
+  L: [1, 2, 1, 2],
+  F: [1, 2, 1, 2],
+  B: [2, 1, 2, 1]
+};
+
+// Edge orientation changes
+// F, B flip edges; U, D, R, L do not
+const EDGE_FLIP: Record<string, number[]> = {
+  U: [0, 0, 0, 0],
+  D: [0, 0, 0, 0],
+  R: [0, 0, 0, 0],
+  L: [0, 0, 0, 0],
+  F: [1, 1, 1, 1],
+  B: [1, 1, 1, 1]
+};
+
+// Apply a single quarter turn (clockwise)
+function applyQuarterTurn(state: CubeState, face: string): CubeState {
+  const result = cloneState(state);
+  const cornerCycle = CORNER_CYCLES[face];
+  const edgeCycle = EDGE_CYCLES[face];
+  const cornerTwist = CORNER_TWIST[face];
+  const edgeFlip = EDGE_FLIP[face];
+
+  // Cycle corners (3 -> 0, 0 -> 1, 1 -> 2, 2 -> 3)
+  const tempCorner = { ...result.corners[cornerCycle[3]] };
+  for (let i = 3; i > 0; i--) {
+    result.corners[cornerCycle[i]] = { ...result.corners[cornerCycle[i - 1]] };
+    result.corners[cornerCycle[i]].orientation = 
+      (result.corners[cornerCycle[i]].orientation + cornerTwist[i]) % 3;
+  }
+  result.corners[cornerCycle[0]] = tempCorner;
+  result.corners[cornerCycle[0]].orientation = 
+    (result.corners[cornerCycle[0]].orientation + cornerTwist[0]) % 3;
+
+  // Cycle edges
+  const tempEdge = { ...result.edges[edgeCycle[3]] };
+  for (let i = 3; i > 0; i--) {
+    result.edges[edgeCycle[i]] = { ...result.edges[edgeCycle[i - 1]] };
+    result.edges[edgeCycle[i]].orientation = 
+      (result.edges[edgeCycle[i]].orientation + edgeFlip[i]) % 2;
+  }
+  result.edges[edgeCycle[0]] = tempEdge;
+  result.edges[edgeCycle[0]].orientation = 
+    (result.edges[edgeCycle[0]].orientation + edgeFlip[0]) % 2;
+
+  return result;
+}
+
+// Apply move by name
+export function applyMove(state: CubeState, move: MoveName): CubeState {
+  const face = move[0];
+  const modifier = move.slice(1);
+
+  let result = state;
+  
+  if (modifier === '') {
+    // Single clockwise turn
+    result = applyQuarterTurn(result, face);
+  } else if (modifier === "'") {
+    // Counter-clockwise = 3 clockwise turns
+    result = applyQuarterTurn(result, face);
+    result = applyQuarterTurn(result, face);
+    result = applyQuarterTurn(result, face);
+  } else if (modifier === '2') {
+    // Double turn
+    result = applyQuarterTurn(result, face);
+    result = applyQuarterTurn(result, face);
+  }
+
+  return result;
+}
+
+// Apply a sequence of moves
+export function applyMoveSequence(state: CubeState, moves: MoveName[]): CubeState {
+  return moves.reduce((s, move) => applyMove(s, move), state);
+}
+
+// All 18 standard moves
+export const ALL_MOVES: MoveName[] = [
+  'U', "U'", 'U2',
+  'D', "D'", 'D2',
+  'R', "R'", 'R2',
+  'L', "L'", 'L2',
+  'F', "F'", 'F2',
+  'B', "B'", 'B2'
+];
+
+// Get inverse of a move
+export function inverseMove(move: MoveName): MoveName {
+  if (move.endsWith('2')) return move;
+  if (move.endsWith("'")) return move[0] as MoveName;
+  return (move + "'") as MoveName;
+}
+
+// ATP cost per move (double moves cost more)
+export function moveCost(move: MoveName): number {
+  return move.endsWith('2') ? 1.5 : 1.0;
+}
+Update: server/biollm/organism/cube/index.ts
+typescriptexport * from './cube-state';
+export * from './cube-moves';
+Test: Create server/biollm/organism/cube/__tests__/cube-moves.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import { createSolvedState, isSolved } from '../cube-state';
+import { applyMove, applyMoveSequence, inverseMove, moveCost, ALL_MOVES, MoveName } from '../cube-moves';
+
+describe('CubeMoves', () => {
+  describe('applyMove', () => {
+    it('single move changes state', () => {
+      const solved = createSolvedState();
+      const afterU = applyMove(solved, 'U');
+      expect(isSolved(afterU)).toBe(false);
+    });
+
+    it('four identical moves returns to solved', () => {
+      const solved = createSolvedState();
+      let state = solved;
+      for (let i = 0; i < 4; i++) {
+        state = applyMove(state, 'U');
+      }
+      expect(isSolved(state)).toBe(true);
+    });
+
+    it('U2 equals two U moves', () => {
+      const solved = createSolvedState();
+      const afterU2 = applyMove(solved, 'U2');
+      let afterUU = applyMove(solved, 'U');
+      afterUU = applyMove(afterUU, 'U');
+      expect(afterU2.corners).toEqual(afterUU.corners);
+      expect(afterU2.edges).toEqual(afterUU.edges);
+    });
+
+    it("U' equals three U moves", () => {
+      const solved = createSolvedState();
+      const afterUPrime = applyMove(solved, "U'");
+      let afterUUU = solved;
+      for (let i = 0; i < 3; i++) {
+        afterUUU = applyMove(afterUUU, 'U');
+      }
+      expect(afterUPrime.corners).toEqual(afterUUU.corners);
+      expect(afterUPrime.edges).toEqual(afterUUU.edges);
+    });
+  });
+
+  describe('applyMoveSequence', () => {
+    it('empty sequence returns same state', () => {
+      const solved = createSolvedState();
+      const result = applyMoveSequence(solved, []);
+      expect(isSolved(result)).toBe(true);
+    });
+
+    it("move and inverse returns to solved", () => {
+      const solved = createSolvedState();
+      const result = applyMoveSequence(solved, ['R', "R'"]);
+      expect(isSolved(result)).toBe(true);
+    });
+
+    it('superflip sequence is valid (known 20-move sequence)', () => {
+      // This is a well-known sequence that flips all edges
+      const solved = createSolvedState();
+      const superflip: MoveName[] = ['U', 'R2', 'F', 'B', 'R', 'B2', 'R', 'U2', 'L', 'B2', 'R', "U'", "D'", 'R2', 'F', "R'", 'L', 'B2', 'U2', 'F2'];
+      const result = applyMoveSequence(solved, superflip);
+      // Superflip is not solved but is a valid state
+      expect(isSolved(result)).toBe(false);
+    });
+  });
+
+  describe('inverseMove', () => {
+    it('inverse of U is U\'', () => {
+      expect(inverseMove('U')).toBe("U'");
+    });
+
+    it('inverse of U\' is U', () => {
+      expect(inverseMove("U'")).toBe('U');
+    });
+
+    it('inverse of U2 is U2', () => {
+      expect(inverseMove('U2')).toBe('U2');
+    });
+  });
+
+  describe('moveCost', () => {
+    it('single moves cost 1.0', () => {
+      expect(moveCost('U')).toBe(1.0);
+      expect(moveCost("R'")).toBe(1.0);
+    });
+
+    it('double moves cost 1.5', () => {
+      expect(moveCost('U2')).toBe(1.5);
+      expect(moveCost('R2')).toBe(1.5);
+    });
+  });
+
+  describe('ALL_MOVES', () => {
+    it('contains 18 moves', () => {
+      expect(ALL_MOVES).toHaveLength(18);
+    });
+
+    it('all moves preserve solvability (4x returns to solved)', () => {
+      const solved = createSolvedState();
+      for (const move of ALL_MOVES) {
+        let state = solved;
+        // Apply move 4 times (or 2 for double moves)
+        const times = move.endsWith('2') ? 2 : 4;
+        for (let i = 0; i < times; i++) {
+          state = applyMove(state, move);
+        }
+        expect(isSolved(state)).toBe(true);
+      }
+    });
+  });
+});
+Execute: npx vitest run cube-moves.test.ts
+Success criteria: All tests pass. Report raw output.
+
+RC-3: Invariants (E₃ Level)
+Create file: server/biollm/organism/cube/cube-invariants.ts
+typescript/**
+ * Rubik's Cube Invariants
+ * These MUST hold for any reachable state
+ * Mapped to BioLLM cosmological laws
+ */
+
+import { CubeState } from './cube-state';
+
+export interface InvariantResult {
+  valid: boolean;
+  violations: CubeViolation[];
+}
+
+export interface CubeViolation {
+  code: CubeViolationCode;
+  message: string;
+  details: Record<string, unknown>;
+}
+
+export type CubeViolationCode = 
+  | 'COSMO_TWIST_PARITY'   // Corner twist sum ≠ 0 mod 3
+  | 'COSMO_FLIP_PARITY'    // Edge flip sum ≠ 0 mod 2
+  | 'COSMO_PERM_PARITY';   // Permutation parities don't match
+
+/**
+ * Invariant 1: Corner Twist Parity
+ * Sum of all corner orientations must be 0 mod 3
+ */
+export function checkTwistParity(state: CubeState): { valid: boolean; sum: number } {
+  const sum = state.corners.reduce((acc, c) => acc + c.orientation, 0);
+  return {
+    valid: sum % 3 === 0,
+    sum
+  };
+}
+
+/**
+ * Invariant 2: Edge Flip Parity
+ * Sum of all edge orientations must be 0 mod 2
+ */
+export function checkFlipParity(state: CubeState): { valid: boolean; sum: number } {
+  const sum = state.edges.reduce((acc, e) => acc + e.orientation, 0);
+  return {
+    valid: sum % 2 === 0,
+    sum
+  };
+}
+
+/**
+ * Invariant 3: Permutation Parity
+ * Corner permutation parity must equal edge permutation parity
+ */
+export function checkPermutationParity(state: CubeState): { 
+  valid: boolean; 
+  cornerParity: number; 
+  edgeParity: number 
+} {
+  const cornerParity = computePermutationParity(state.corners.map(c => c.position));
+  const edgeParity = computePermutationParity(state.edges.map(e => e.position));
+  
+  return {
+    valid: cornerParity === edgeParity,
+    cornerParity,
+    edgeParity
+  };
+}
+
+// Compute parity of a permutation (0 = even, 1 = odd)
+function computePermutationParity(perm: number[]): number {
+  const n = perm.length;
+  const visited = new Array(n).fill(false);
+  let parity = 0;
+
+  for (let i = 0; i < n; i++) {
+    if (!visited[i]) {
+      let cycleLength = 0;
+      let j = i;
+      while (!visited[j]) {
+        visited[j] = true;
+        j = perm[j];
+        cycleLength++;
+      }
+      // Each cycle of length k contributes (k-1) transpositions
+      parity += cycleLength - 1;
+    }
+  }
+
+  return parity % 2;
+}
+
+/**
+ * Validate all invariants
+ * Returns combined result with all violations
+ */
+export function validateInvariants(state: CubeState): InvariantResult {
+  const violations: CubeViolation[] = [];
+
+  const twist = checkTwistParity(state);
+  if (!twist.valid) {
+    violations.push({
+      code: 'COSMO_TWIST_PARITY',
+      message: `Corner twist sum ${twist.sum} is not divisible by 3`,
+      details: { sum: twist.sum, expected: 0, mod: 3 }
+    });
+  }
+
+  const flip = checkFlipParity(state);
+  if (!flip.valid) {
+    violations.push({
+      code: 'COSMO_FLIP_PARITY',
+      message: `Edge flip sum ${flip.sum} is not divisible by 2`,
+      details: { sum: flip.sum, expected: 0, mod: 2 }
+    });
+  }
+
+  const perm = checkPermutationParity(state);
+  if (!perm.valid) {
+    violations.push({
+      code: 'COSMO_PERM_PARITY',
+      message: `Permutation parity mismatch: corners=${perm.cornerParity}, edges=${perm.edgeParity}`,
+      details: { cornerParity: perm.cornerParity, edgeParity: perm.edgeParity }
+    });
+  }
+
+  return {
+    valid: violations.length === 0,
+    violations
+  };
+}
+
+/**
+ * Check if a state is reachable from solved
+ * (All invariants must hold)
+ */
+export function isReachable(state: CubeState): boolean {
+  return validateInvariants(state).valid;
+}
+Update: server/biollm/organism/cube/index.ts
+typescriptexport * from './cube-state';
+export * from './cube-moves';
+export * from './cube-invariants';
+Test: Create server/biollm/organism/cube/__tests__/cube-invariants.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import { createSolvedState, CubeState } from '../cube-state';
+import { applyMove, applyMoveSequence, ALL_MOVES, MoveName } from '../cube-moves';
+import { 
+  checkTwistParity, 
+  checkFlipParity, 
+  checkPermutationParity,
+  validateInvariants,
+  isReachable 
+} from '../cube-invariants';
+
+describe('CubeInvariants', () => {
+  describe('checkTwistParity', () => {
+    it('solved state has valid twist parity', () => {
+      const solved = createSolvedState();
+      const result = checkTwistParity(solved);
+      expect(result.valid).toBe(true);
+      expect(result.sum).toBe(0);
+    });
+
+    it('single corner twist violates parity', () => {
+      const state = createSolvedState();
+      state.corners[0].orientation = 1;
+      const result = checkTwistParity(state);
+      expect(result.valid).toBe(false);
+    });
+
+    it('two complementary twists preserve parity', () => {
+      const state = createSolvedState();
+      state.corners[0].orientation = 1;
+      state.corners[1].orientation = 2;
+      const result = checkTwistParity(state);
+      expect(result.valid).toBe(true);
+    });
+  });
+
+  describe('checkFlipParity', () => {
+    it('solved state has valid flip parity', () => {
+      const solved = createSolvedState();
+      const result = checkFlipParity(solved);
+      expect(result.valid).toBe(true);
+      expect(result.sum).toBe(0);
+    });
+
+    it('single edge flip violates parity', () => {
+      const state = createSolvedState();
+      state.edges[0].orientation = 1;
+      const result = checkFlipParity(state);
+      expect(result.valid).toBe(false);
+    });
+
+    it('two edge flips preserve parity', () => {
+      const state = createSolvedState();
+      state.edges[0].orientation = 1;
+      state.edges[1].orientation = 1;
+      const result = checkFlipParity(state);
+      expect(result.valid).toBe(true);
+    });
+  });
+
+  describe('checkPermutationParity', () => {
+    it('solved state has matching parity', () => {
+      const solved = createSolvedState();
+      const result = checkPermutationParity(solved);
+      expect(result.valid).toBe(true);
+      expect(result.cornerParity).toBe(result.edgeParity);
+    });
+
+    it('swapping two corners only violates parity', () => {
+      const state = createSolvedState();
+      // Swap corners 0 and 1
+      state.corners[0].position = 1;
+      state.corners[1].position = 0;
+      const result = checkPermutationParity(state);
+      expect(result.valid).toBe(false);
+    });
+
+    it('swapping both corners and edges preserves parity', () => {
+      const state = createSolvedState();
+      // Swap corners 0 and 1
+      state.corners[0].position = 1;
+      state.corners[1].position = 0;
+      // Swap edges 0 and 1
+      state.edges[0].position = 1;
+      state.edges[1].position = 0;
+      const result = checkPermutationParity(state);
+      expect(result.valid).toBe(true);
+    });
+  });
+
+  describe('validateInvariants', () => {
+    it('solved state passes all invariants', () => {
+      const solved = createSolvedState();
+      const result = validateInvariants(solved);
+      expect(result.valid).toBe(true);
+      expect(result.violations).toHaveLength(0);
+    });
+
+    it('returns all violations when multiple fail', () => {
+      const state = createSolvedState();
+      state.corners[0].orientation = 1;  // Twist violation
+      state.edges[0].orientation = 1;    // Flip violation
+      state.corners[1].position = 2;     // Perm violation (partial)
+      state.corners[2].position = 1;
+      
+      const result = validateInvariants(state);
+      expect(result.valid).toBe(false);
+      expect(result.violations.length).toBeGreaterThan(0);
+    });
+
+    it('returns correct violation codes', () => {
+      const state = createSolvedState();
+      state.corners[0].orientation = 1;
+      
+      const result = validateInvariants(state);
+      expect(result.violations[0].code).toBe('COSMO_TWIST_PARITY');
+    });
+  });
+
+  describe('isReachable', () => {
+    it('solved state is reachable', () => {
+      expect(isReachable(createSolvedState())).toBe(true);
+    });
+
+    it('any move sequence produces reachable state', () => {
+      const solved = createSolvedState();
+      for (const move of ALL_MOVES) {
+        const afterMove = applyMove(solved, move);
+        expect(isReachable(afterMove)).toBe(true);
+      }
+    });
+
+    it('random 20-move scramble is reachable', () => {
+      const solved = createSolvedState();
+      const scramble: MoveName[] = [];
+      for (let i = 0; i < 20; i++) {
+        scramble.push(ALL_MOVES[Math.floor(Math.random() * ALL_MOVES.length)]);
+      }
+      const scrambled = applyMoveSequence(solved, scramble);
+      expect(isReachable(scrambled)).toBe(true);
+    });
+
+    it('impossible state (single corner twist) is not reachable', () => {
+      const state = createSolvedState();
+      state.corners[0].orientation = 1;
+      expect(isReachable(state)).toBe(false);
+    });
+
+    it('impossible state (single edge flip) is not reachable', () => {
+      const state = createSolvedState();
+      state.edges[0].orientation = 1;
+      expect(isReachable(state)).toBe(false);
+    });
+
+    it('impossible state (corner swap only) is not reachable', () => {
+      const state = createSolvedState();
+      state.corners[0].position = 1;
+      state.corners[1].position = 0;
+      expect(isReachable(state)).toBe(false);
+    });
+  });
+});
+Execute: npx vitest run cube-invariants.test.ts
+Success criteria: All tests pass. Report raw output.
+
+RC-4: Cube Navigator (BioLLM Integration)
+Create file: server/biollm/organism/cube/cube-navigator.ts
+typescript/**
+ * Cube Navigator - BioLLM Integration Layer
+ * Integrates cube solving with:
+ * - ReasoningProfile (depth/branch limits)
+ * - ATP debit (energy cost)
+ * - Horizon enforcement (branch cutoff)
+ * - Lorenz bias (chaos perturbation)
+ * - E₃ invariants (illegal state rejection)
+ */
+
+import { CubeState, createSolvedState, cloneState, isSolved, encodeState } from './cube-state';
+import { applyMove, ALL_MOVES, MoveName, moveCost } from './cube-moves';
+import { validateInvariants, CubeViolation } from './cube-invariants';
+
+export interface CubeNavigatorConfig {
+  maxDepth: number;           // Maximum search depth (from ReasoningProfile)
+  maxBranches: number;        // Maximum branches per node
+  atpBudget: number;          // Total ATP available
+  horizonRadius: number;      // Maximum states to explore
+  lorenzBias: number;         // Chaos factor [0, 1] - probability of random move
+}
+
+export interface NavigationResult {
+  success: boolean;
+  solution: MoveName[] | null;
+  statesExplored: number;
+  atpUsed: number;
+  depthReached: number;
+  violations: CubeViolation[];
+  terminationReason: TerminationReason;
+}
+
+export type TerminationReason = 
+  | 'SOLVED'
+  | 'ATP_EXHAUSTED'
+  | 'HORIZON_EXCEEDED'
+  | 'DEPTH_EXCEEDED'
+  | 'INVARIANT_VIOLATION'
+  | 'NO_SOLUTION_FOUND';
+
+export class CubeNavigator {
+  private config: CubeNavigatorConfig;
+  private statesExplored: number = 0;
+  private atpUsed: number = 0;
+  private visited: Set<string> = new Set();
+  private violations: CubeViolation[] = [];
+
+  constructor(config: CubeNavigatorConfig) {
+    this.config = config;
+  }
+
+  /**
+   * Navigate from scrambled state to solved state
+   * Uses BFS with BioLLM constraints
+   */
+  solve(initialState: CubeState): NavigationResult {
+    this.reset();
+
+    // Validate initial state
+    const initialValidation = validateInvariants(initialState);
+    if (!initialValidation.valid) {
+      return {
+        success: false,
+        solution: null,
+        statesExplored: 0,
+        atpUsed: 0,
+        depthReached: 0,
+        violations: initialValidation.violations,
+        terminationReason: 'INVARIANT_VIOLATION'
+      };
+    }
+
+    // Check if already solved
+    if (isSolved(initialState)) {
+      return {
+        success: true,
+        solution: [],
+        statesExplored: 1,
+        atpUsed: 0,
+        depthReached: 0,
+        violations: [],
+        terminationReason: 'SOLVED'
+      };
+    }
+
+    // BFS with constraints
+    const queue: { state: CubeState; moves: MoveName[]; depth: number }[] = [];
+    queue.push({ state: initialState, moves: [], depth: 0 });
+    this.visited.add(encodeState(initialState));
+
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+
+      // Check horizon (states explored limit)
+      if (this.statesExplored >= this.config.horizonRadius) {
+        return this.createResult('HORIZON_EXCEEDED', current.moves, current.depth);
+      }
+
+      // Check depth limit
+      if (current.depth >= this.config.maxDepth) {
+        continue; // Skip this branch, don't terminate entirely
+      }
+
+      // Get candidate moves (with Lorenz bias)
+      const candidateMoves = this.selectMoves();
+
+      // Limit branches
+      const movesToTry = candidateMoves.slice(0, this.config.maxBranches);
+
+      for (const move of movesToTry) {
+        // Check ATP before move
+        const cost = moveCost(move);
+        if (this.atpUsed + cost > this.config.atpBudget) {
+          return this.createResult('ATP_EXHAUSTED', current.moves, current.depth);
+        }
+
+        // Apply move
+        const newState = applyMove(current.state, move);
+        this.statesExplored++;
+        this.atpUsed += cost;
+
+        // Validate invariants (should never fail for legal moves)
+        const validation = validateInvariants(newState);
+        if (!validation.valid) {
+          this.violations.push(...validation.violations);
+          return this.createResult('INVARIANT_VIOLATION', [...current.moves, move], current.depth + 1);
+        }
+
+        const stateKey = encodeState(newState);
+        if (this.visited.has(stateKey)) {
+          continue; // Already visited
+        }
+        this.visited.add(stateKey);
+
+        const newMoves = [...current.moves, move];
+
+        // Check if solved
+        if (isSolved(newState)) {
+          return {
+            success: true,
+            solution: newMoves,
+            statesExplored: this.statesExplored,
+            atpUsed: this.atpUsed,
+            depthReached: current.depth + 1,
+            violations: [],
+            terminationReason: 'SOLVED'
+          };
+        }
+
+        queue.push({ state: newState, moves: newMoves, depth: current.depth + 1 });
+      }
+    }
+
+    return this.createResult('NO_SOLUTION_FOUND', [], this.config.maxDepth);
+  }
+
+  /**
+   * Select moves with Lorenz chaos bias
+   */
+  private selectMoves(): MoveName[] {
+    const moves = [...ALL_MOVES];
+    
+    if (this.config.lorenzBias > 0 && Math.random() < this.config.lorenzBias) {
+      // Shuffle moves to introduce chaos
+      for (let i = moves.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [moves[i], moves[j]] = [moves[j], moves[i]];
+      }
+    }
+
+    return moves;
+  }
+
+  private reset(): void {
+    this.statesExplored = 0;
+    this.atpUsed = 0;
+    this.visited.clear();
+    this.violations = [];
+  }
+
+  private createResult(
+    reason: TerminationReason, 
+    moves: MoveName[], 
+    depth: number
+  ): NavigationResult {
+    return {
+      success: false,
+      solution: null,
+      statesExplored: this.statesExplored,
+      atpUsed: this.atpUsed,
+      depthReached: depth,
+      violations: this.violations,
+      terminationReason: reason
+    };
+  }
+
+  /**
+   * Get current navigation stats
+   */
+  getStats(): { statesExplored: number; atpUsed: number; visitedCount: number } {
+    return {
+      statesExplored: this.statesExplored,
+      atpUsed: this.atpUsed,
+      visitedCount: this.visited.size
+    };
+  }
+}
+
+/**
+ * Create navigator with ReasoningProfile-compatible config
+ */
+export function createNavigatorFromProfile(profile: {
+  maxDepth: number;
+  maxBranches: number;
+  atpBudget: number;
+}): CubeNavigator {
+  return new CubeNavigator({
+    maxDepth: profile.maxDepth,
+    maxBranches: profile.maxBranches,
+    atpBudget: profile.atpBudget,
+    horizonRadius: 10000,  // Default horizon
+    lorenzBias: 0.1        // 10% chaos
+  });
+}
+Update: server/biollm/organism/cube/index.ts
+typescriptexport * from './cube-state';
+export * from './cube-moves';
+export * from './cube-invariants';
+export * from './cube-navigator';
+Test: Create server/biollm/organism/cube/__tests__/cube-navigator.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import { createSolvedState } from '../cube-state';
+import { applyMoveSequence, MoveName } from '../cube-moves';
+import { CubeNavigator, CubeNavigatorConfig } from '../cube-navigator';
+
+describe('CubeNavigator', () => {
+  const defaultConfig: CubeNavigatorConfig = {
+    maxDepth: 6,
+    maxBranches: 18,
+    atpBudget: 100,
+    horizonRadius: 10000,
+    lorenzBias: 0
+  };
+
+  describe('solve', () => {
+    it('solves already-solved cube', () => {
+      const navigator = new CubeNavigator(defaultConfig);
+      const solved = createSolvedState();
+      const result = navigator.solve(solved);
+
+      expect(result.success).toBe(true);
+      expect(result.solution).toEqual([]);
+      expect(result.terminationReason).toBe('SOLVED');
+    });
+
+    it('solves 1-move scramble', () => {
+      const navigator = new CubeNavigator(defaultConfig);
+      const scrambled = applyMoveSequence(createSolvedState(), ['U']);
+      const result = navigator.solve(scrambled);
+
+      expect(result.success).toBe(true);
+      expect(result.solution).toHaveLength(1);
+      expect(result.terminationReason).toBe('SOLVED');
+    });
+
+    it('solves 2-move scramble', () => {
+      const navigator = new CubeNavigator(defaultConfig);
+      const scrambled = applyMoveSequence(createSolvedState(), ['U', 'R']);
+      const result = navigator.solve(scrambled);
+
+      expect(result.success).toBe(true);
+      expect(result.solution!.length).toBeLessThanOrEqual(4);
+      expect(result.terminationReason).toBe('SOLVED');
+    });
+
+    it('solves 3-move scramble', () => {
+      const navigator = new CubeNavigator({ ...defaultConfig, maxDepth: 8 });
+      const scrambled = applyMoveSequence(createSolvedState(), ['U', 'R', 'F']);
+      const result = navigator.solve(scrambled);
+
+      expect(result.success).toBe(true);
+      expect(result.terminationReason).toBe('SOLVED');
+    });
+
+    it('rejects impossible state', () => {
+      const navigator = new CubeNavigator(defaultConfig);
+      const impossible = createSolvedState();
+      impossible.corners[0].orientation = 1;  // Single twist = impossible
+
+      const result = navigator.solve(impossible);
+
+      expect(result.success).toBe(false);
+      expect(result.terminationReason).toBe('INVARIANT_VIOLATION');
+      expect(result.violations.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('ATP enforcement', () => {
+    it('exhausts ATP on expensive search', () => {
+      const lowATPConfig: CubeNavigatorConfig = {
+        ...defaultConfig,
+        atpBudget: 5,
+        maxDepth: 10
+      };
+      const navigator = new CubeNavigator(lowATPConfig);
+      const scrambled = applyMoveSequence(createSolvedState(), ['U', 'R', 'F', 'B']);
+
+      const result = navigator.solve(scrambled);
+
+      expect(result.terminationReason).toBe('ATP_EXHAUSTED');
+      expect(result.atpUsed).toBeLessThanOrEqual(5);
+    });
+
+    it('tracks ATP usage correctly', () => {
+      const navigator = new CubeNavigator(defaultConfig);
+      const scrambled = applyMoveSequence(createSolvedState(), ['U']);
+      const result = navigator.solve(scrambled);
+
+      expect(result.atpUsed).toBeGreaterThan(0);
+    });
+  });
+
+  describe('depth enforcement', () => {
+    it('respects max depth', () => {
+      const shallowConfig: CubeNavigatorConfig = {
+        ...defaultConfig,
+        maxDepth: 2
+      };
+      const navigator = new CubeNavigator(shallowConfig);
+      // 4-move scramble needs more than depth 2
+      const scrambled = applyMoveSequence(createSolvedState(), ['U', 'R', 'F', 'B']);
+
+      const result = navigator.solve(scrambled);
+
+      expect(result.depthReached).toBeLessThanOrEqual(2);
+    });
+  });
+
+  describe('horizon enforcement', () => {
+    it('stops at horizon limit', () => {
+      const smallHorizonConfig: CubeNavigatorConfig = {
+        ...defaultConfig,
+        horizonRadius: 50
+      };
+      const navigator = new CubeNavigator(smallHorizonConfig);
+      const scrambled = applyMoveSequence(createSolvedState(), ['U', 'R', 'F', 'B']);
+
+      const result = navigator.solve(scrambled);
+
+      expect(result.statesExplored).toBeLessThanOrEqual(50);
+      if (!result.success) {
+        expect(result.terminationReason).toBe('HORIZON_EXCEEDED');
+      }
+    });
+  });
+
+  describe('Lorenz bias', () => {
+    it('still finds solutions with chaos enabled', () => {
+      const chaosConfig: CubeNavigatorConfig = {
+        ...defaultConfig,
+        lorenzBias: 0.5,
+        maxDepth: 8,
+        horizonRadius: 50000
+      };
+      const navigator = new CubeNavigator(chaosConfig);
+      const scrambled = applyMoveSequence(createSolvedState(), ['U', 'R']);
+
+      const result = navigator.solve(scrambled);
+
+      // Should still solve simple scrambles even with chaos
+      expect(result.success).toBe(true);
+    });
+  });
+
+  describe('getStats', () => {
+    it('returns current statistics', () => {
+      const navigator = new CubeNavigator(defaultConfig);
+      const scrambled = applyMoveSequence(createSolvedState(), ['U']);
+      navigator.solve(scrambled);
+
+      const stats = navigator.getStats();
+
+      expect(stats.statesExplored).toBeGreaterThan(0);
+      expect(stats.atpUsed).toBeGreaterThan(0);
+      expect(stats.visitedCount).toBeGreaterThan(0);
+    });
+  });
+});
+Execute: npx vitest run cube-navigator.test.ts
+Success criteria: All tests pass. Report raw output.
+
+RC-5: Integration Test Suite
+Create file: server/biollm/organism/cube/__tests__/cube-integration.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import { createSolvedState, isSolved } from '../cube-state';
+import { applyMoveSequence, ALL_MOVES, MoveName } from '../cube-moves';
+import { validateInvariants, isReachable } from '../cube-invariants';
+import { CubeNavigator, CubeNavigatorConfig } from '../cube-navigator';
+
+describe('Cube Integration Tests', () => {
+  describe('Invariant preservation under all moves', () => {
+    it('50 random scrambles all preserve invariants', () => {
+      for (let trial = 0; trial < 50; trial++) {
+        const solved = createSolvedState();
+        const scrambleLength = Math.floor(Math.random() * 20) + 5;
+        const scramble: MoveName[] = [];
+        
+        for (let i = 0; i < scrambleLength; i++) {
+          scramble.push(ALL_MOVES[Math.floor(Math.random() * ALL_MOVES.length)]);
+        }
+        
+        const scrambled = applyMoveSequence(solved, scramble);
+        const validation = validateInvariants(scrambled);
+        
+        expect(validation.valid).toBe(true);
+        expect(isReachable(scrambled)).toBe(true);
+      }
+    });
+  });
+
+  describe('Navigator stress test', () => {
+    it('solves 20 random 2-move scrambles', () => {
+      const config: CubeNavigatorConfig = {
+        maxDepth: 6,
+        maxBranches: 18,
+        atpBudget: 200,
+        horizonRadius: 10000,
+        lorenzBias: 0
+      };
+
+      let solved = 0;
+      for (let i = 0; i < 20; i++) {
+        const navigator = new CubeNavigator(config);
+        const scramble: MoveName[] = [
+          ALL_MOVES[Math.floor(Math.random() * ALL_MOVES.length)],
+          ALL_MOVES[Math.floor(Math.random() * ALL_MOVES.length)]
+        ];
+        const scrambled = applyMoveSequence(createSolvedState(), scramble);
+        const result = navigator.solve(scrambled);
+        
+        if (result.success) {
+          solved++;
+          // Verify solution actually solves
+          const finalState = applyMoveSequence(scrambled, result.solution!);
+          expect(isSolved(finalState)).toBe(true);
+        }
+      }
+      
+      // Should solve most 2-move scrambles
+      expect(solved).toBeGreaterThanOrEqual(15);
+    });
+
+    it('all terminations are valid', () => {
+      const config: CubeNavigatorConfig = {
+        maxDepth: 4,
+        maxBranches: 10,
+        atpBudget: 50,
+        horizonRadius: 500,
+        lorenzBias: 0.2
+      };
+
+      const validReasons = ['SOLVED', 'ATP_EXHAUSTED', 'HORIZON_EXCEEDED', 'DEPTH_EXCEEDED', 'NO_SOLUTION_FOUND'];
+
+      for (let i = 0; i < 30; i++) {
+        const navigator = new CubeNavigator(config);
+        const scrambleLength = Math.floor(Math.random() * 6) + 1;
+        const scramble: MoveName[] = [];
+        
+        for (let j = 0; j < scrambleLength; j++) {
+          scramble.push(ALL_MOVES[Math.floor(Math.random() * ALL_MOVES.length)]);
+        }
+        
+        const scrambled = applyMoveSequence(createSolvedState(), scramble);
+        const result = navigator.solve(scrambled);
+        
+        expect(validReasons).toContain(result.terminationReason);
+        
+        // Invariant should never be violated for valid scrambles
+        expect(result.terminationReason).not.toBe('INVARIANT_VIOLATION');
+      }
+    });
+  });
+
+  describe('Chaos stability', () => {
+    it('high Lorenz bias still preserves invariants', () => {
+      const config: CubeNavigatorConfig = {
+        maxDepth: 5,
+        maxBranches: 18,
+        atpBudget: 100,
+        horizonRadius: 5000,
+        lorenzBias: 0.8  // High chaos
+      };
+
+      for (let i = 0; i < 20; i++) {
+        const navigator = new CubeNavigator(config);
+        const scrambled = applyMoveSequence(createSolvedState(), ['U', 'R']);
+        const result = navigator.solve(scrambled);
+        
+        // Never violate invariants even with chaos
+        expect(result.terminationReason).not.toBe('INVARIANT_VIOLATION');
+      }
+    });
+  });
+
+  describe('Energy-limited solving', () => {
+    it('harder scrambles exhaust more ATP', () => {
+      const config: CubeNavigatorConfig = {
+        maxDepth: 8,
+        maxBranches: 18,
+        atpBudget: 1000,
+        horizonRadius: 50000,
+        lorenzBias: 0
+      };
+
+      const navigator1 = new CubeNavigator(config);
+      const easy = applyMoveSequence(createSolvedState(), ['U']);
+      const result1 = navigator1.solve(easy);
+
+      const navigator2 = new CubeNavigator(config);
+      const harder = applyMoveSequence(createSolvedState(), ['U', 'R', 'F']);
+      const result2 = navigator2.solve(harder);
+
+      // Harder scramble should use more ATP (generally)
+      if (result1.success && result2.success) {
+        expect(result2.statesExplored).toBeGreaterThanOrEqual(result1.statesExplored);
+      }
+    });
+  });
+});
+Execute: npx vitest run cube-integration.test.ts
+Success criteria: All tests pass. Report raw output.
+
+RC-6: Full Suite Verification
+Execute:
+bashnpx vitest run --reporter=verbose 2>&1 | tail -50
+```
+
+**Report:**
+1. Total test count (should be 224 baseline + new cube tests)
+2. All cube test files passing
+3. No regressions in existing tests
+4. TSC clean
+
+---
+
+## EXECUTION PROTOCOL
+```
+RC-1 → Raw Output → Confirm Pass
+RC-2 → Raw Output → Confirm Pass
+RC-3 → Raw Output → Confirm Pass
+RC-4 → Raw Output → Confirm Pass
+RC-5 → Raw Output → Confirm Pass
+RC-6 → Raw Output → Final Report
+FAILURE PROTOCOL
+If any phase breaks:
+
+Report raw failure output
+Do not attempt silent fix
+Await directive
+
+
+Execute to the highest degree.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

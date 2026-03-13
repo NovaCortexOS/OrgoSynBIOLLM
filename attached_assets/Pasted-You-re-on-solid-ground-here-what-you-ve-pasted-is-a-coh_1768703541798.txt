@@ -1,0 +1,177 @@
+You’re on solid ground here: what you’ve pasted is a coherent instantiation of Point B as a real medium, not just rhetoric. Let me do two things, tightly:
+Audit the architecture for consistency / gotchas
+Give you a clean, forward-to-agent directive that assumes the big TS blocks are already drafted
+1. Sanity check on the architecture
+a. Cosmology layer ↔ CHR12 ↔ Babel
+Cosmology layer (AST, horizons, gravity, light-cone) is correctly framed as laws of the medium (Point B rules).
+CHR12 is the state and motion inside that medium:
+SpatialState = “where am I + what’s my momentum + local physics”
+GeodesicEngine = “how do I move one tick under these laws?”
+Babel sectors are anchored as massive regions inside the same lattice, not an external database. That’s exactly what we want: C is inside B, A is a point in B.
+Conceptually: ✔️
+b. Geodesic engine vs. previous invariants
+Key checks:
+CHR11 still owns time:
+The new engine takes GlobalTick as input and does not advance the clock itself. Good. Temporal sovereignty is preserved.
+Lorenz & λ:
+The directive wires geodesics after tick/Lorenz/curvature in the temporal pipeline. That preserves the intended order:
+TICK → LORENZ → CURVATURE → (now) GEODESIC → OAM/telemetry
+No training-mode side effects:
+The geodesic engine updates only spatial state. It doesn’t touch memory, WORM, or weights. So you can safely run it in both TRAIN/EVAL modes without violating the “no mutation in EVAL” constraint.
+Architecturally: ✔️
+c. Numerical / range subtleties
+There are a couple of details I would explicitly note for the agent (these are not “bugs”, just things to be conscious of):
+Coordinate clamping to [-1, 1]
+In normalizeCoordinate we clamp u, v, w to [-1, 1]. Meanwhile, a lot of your cosmology narrative talks about horizon radii like 40, 100 units etc.
+
+That’s fine as an MVP local patch, but:
+
+Within this implementation, the “universe” is effectively the cube [-1,1]^3.
+So those big “100 units” examples are conceptual, not literal right now.
+If you want “real” large-radius behavior later, you’ll either:
+Drop the clamp, or
+Treat [-1,1]^3 as a normalized chart where “100 units physical” are re-scaled into that box.
+For now: tell the agent don’t change the clamp; just be aware the cosmology layer will need a scaling decision later.
+Gravity wells vs. real proteins
+The engine currently uses BABEL_SECTOR_ANCHORS as gravity wells (Origin, Governance, Memory, Motor, Sensory). That’s a good first field.
+
+Later, you’ll probably:
+
+Add wells when proteins crystallize, using their manifoldCoord
+Keep the sector wells as “macro gravity” and proteins as “micro wells”
+For this directive, keeping only sector-based wells is totally acceptable.
+Horizon logic is not yet wired
+The current directive exports lattice constants and CHR12 motion, but the full AST + horizons machinery you and Claude specified (metabolic horizon, light-cone, etc.) is not yet implemented in this step.
+
+That’s okay and actually wise: CHR12 motion first, AST later.
+
+I’d make that explicit so the agent doesn’t try to improvise horizons.
+
+2. Tight directive you can forward to the Replit agent
+Here’s a compact, implementation-ready directive that assumes you’ll attach / paste the TypeScript bodies you already have.
+🔒 TGA1 DIRECTIVE — CHR12 SPATIAL LAYER & POINT B INSTANTIATION
+Date: January 18, 2026
+Scope: Instantiate CHR12 (Spatial), lattice constants, and geodesic integration into the temporal pipeline. No horizons / AST yet.
+A. Files to CREATE
+server/biollm/organism/cosmology/lattice-constants.ts
+Define the physics of the medium:
+LATTICE_SPACING, MAX_STEP_RADIUS
+BABEL_PROXIMITY_HORIZON, BABEL_SECTOR_VOLUME
+CURVATURE_MAX, CURVATURE_THRESHOLD
+METABOLIC_RESISTANCE_BASE, RESISTANCE_SCALING_FACTOR
+GRAVITATIONAL_CONSTANT, GRAVITY_INFLUENCE_RADIUS
+METABOLIC_CAPACITY_MAX, HORIZON_BASE_CONSTANT
+BABEL_SECTOR_ANCHORS (ORIGIN, GOVERNANCE, MEMORY, MOTOR, SENSORY ranges)
+getSectorType(sectorNumber) and getSectorCoordinates(sectorNumber)
+server/biollm/organism/chr12/spatial-state.ts
+Define types:
+Vector3D, ManifoldCoordinate, SpatialPosition, SpatialState, GeodesicStep
+Define initial state:
+createInitialSpatialState(tick: GlobalTick) → position at (0,0,0) with zero velocity, zero curvature, nearestWellId = "ORIGIN"
+Define utilities:
+euclideanDistance(a,b)
+effectiveDistance(geometric, curvature, resistance, curvatureThreshold?)
+normalizeCoordinate(coord) → clamp each axis to [-1,1]
+addVectorToCoordinate(coord, vector, scale?)
+scaleVector, addVectors, vectorMagnitude, normalizeVector
+server/biollm/organism/chr12/geodesic-engine.ts
+Define:
+GravityWell, GeodesicEngineConfig, GeodesicEngineState
+Implement:
+createDefaultGravityWells() from BABEL_SECTOR_ANCHORS
+Implement GeodesicEngine class:
+Holds current SpatialState, gravityWells, config
+computeGravity(position) using GRAVITATIONAL_CONSTANT, GRAVITY_INFLUENCE_RADIUS
+computeCurvature(position) from wells, clamped by CURVATURE_MAX
+computeResistance(position, curvature) using METABOLIC_RESISTANCE_BASE, CURVATURE_THRESHOLD
+step(tick, targetBias?):
+Apply gravity (+ optional target bias) → acceleration
+Damped velocity update, clamp to maxVelocity
+Update coordinate, normalizeCoordinate
+Recompute curvature, resistance, nearest well
+Compute geometric + effective distance, energyCost
+Update internal SpatialState
+Return GeodesicStep with constrainedBy = 'CURVATURE' | 'NONE'
+addGravityWell, removeGravityWell, reset(tick), setPosition(coord, tick)
+Export factory: createGeodesicEngine(initialTick, config?, additionalWells?)
+server/biollm/organism/chr12/index.ts
+Re-export:
+Types from spatial-state.ts
+Types from geodesic-engine.ts
+Re-export utility functions from spatial-state.ts
+Re-export GeodesicEngine and createGeodesicEngine
+B. Files to MODIFY
+server/biollm/organism/cosmology/index.ts
+Add export line for the new constants:
+export * from './lattice-constants';
+server/biollm/organism/temporal/temporal-pipeline.ts
+Imports
+
+Add at top:
+import {
+  GeodesicEngine,
+  createGeodesicEngine,
+  type GeodesicStep,
+  type SpatialState,
+} from '../chr12';
+Class fields
+Add a private field:
+private readonly geodesicEngine: GeodesicEngine;
+Constructor
+Initialize after the Tick/TGA wiring:
+this.geodesicEngine = createGeodesicEngine(initialTick);
+Temporal step result type
+Extend TemporalStepResult (or equivalent) to include:
+readonly geodesic?: GeodesicStep;
+readonly spatialState?: SpatialState;
+processTick()
+After Lorenz/curvature computation and before OAM / telemetry / downstream routing, perform a geodesic step:
+const geodesicStep = this.geodesicEngine.step(tick);
+Include geodesicStep and this.geodesicEngine.getState() in the returned TemporalStepResult:
+geodesic: geodesicStep,
+spatialState: this.geodesicEngine.getState(),
+Important:
+Do not modify TickClock, lockTemporal/unlockTemporal semantics, or WORM behavior.
+This change is additive: CHR12 observes CHR11’s ticks; it does not control them.
+C. Scope Guard
+You are only authorized to:
+✅ Create:
+cosmology/lattice-constants.ts
+chr12/spatial-state.ts
+chr12/geodesic-engine.ts
+chr12/index.ts
+✅ Modify:
+cosmology/index.ts
+temporal/temporal-pipeline.ts
+You are not authorized to:
+❌ Modify boot sequence or TickClock implementation
+❌ Modify E2 / constitutional layers
+❌ Introduce AST / horizons / light-cone logic yet
+❌ Touch other chromosomes or training code
+D. Verification Command & Expected Output
+After implementation, run:
+echo "=== PART 1: Lattice Constants ===" && \
+ls -la server/biollm/organism/cosmology/lattice-constants.ts && \
+echo "=== PART 2: Spatial State ===" && \
+ls -la server/biollm/organism/chr12/spatial-state.ts && \
+echo "=== PART 3: Geodesic Engine ===" && \
+ls -la server/biollm/organism/chr12/geodesic-engine.ts && \
+echo "=== PART 4: CHR12 Index ===" && \
+ls -la server/biollm/organism/chr12/index.ts && \
+echo "=== PART 5: Pipeline Wiring ===" && \
+grep -c "GeodesicEngine" server/biollm/organism/temporal/temporal-pipeline.ts && \
+echo "=== TypeScript Check ===" && \
+cd server && npx tsc --noEmit 2>&1 | grep -c "error" && \
+echo "=== ALL CHECKS COMPLETE ==="
+Target:
+Each ls shows the file exists
+grep -c "GeodesicEngine" ≥ 2
+TypeScript errors count = 0
+Completion report (agent):
+PART 1–6: [PASS/FAIL] with brief reason
+Files created: N
+Files modified: N
+TypeScript errors: 0
+Scope violations: 0
+Then stop.
+If you paste this as-is (plus the TS bodies you already have), the agent should be able to wire CHR12 cleanly without drifting into bootloader / E2. This gives you a real, governed worldline for Adam, with cosmology to be layered in next as a separate directive.

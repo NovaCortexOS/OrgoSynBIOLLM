@@ -1,0 +1,38 @@
+The task list is solid. Here’s the final, corrected version with two critical adjustments (ordering + scope) so it can be executed without drifting back into “dashboard-first” or “memory-competition.”
+Final check: SX1 execution task list
+Create foundational type definitions ✅
+sx1-types.ts (ProprioceptiveVector, ZoneLensResult, WitnessReceipt, ProvenanceAnchor, PainSignal)
+Create sensor readings for vectors ✅
+proprioceptive-nerve.ts (read-only taps; gradients + entropy; no labels)
+Derive zone results from vectors ✅
+lens-projector.ts (pure function; versioned; recomputable from vector)
+Build receipt with history ✅ (rename “history” → “ledger”)
+witness-ledger.ts (receipt construction + hash chain + bounded window + replay hook)
+Connect sensor to data stream ✅
+SSE stream from ledger output (not from raw taps directly)
+Add alerts for system failures ✅
+PainSignal emission on: derivability failure, chain break, replay gaps
+Create ways to access data ✅
+/api/sx1/witness/latest
+/api/sx1/witness/stream
+/api/sx1/replay/:tick (if supported by canonical chain)
+Create initial system receipt ✅
+Genesis witness receipt at boot anchored to constitutional hash / canonical state hash
+Build interface for viewing data ✅ (must remain non-authoritative)
+UI is optional and must display vectors + lenses together
+Never let UI logic become a gate (“if forbidden, block”)—display only
+Train system to detect patterns ✅ (must be scoped correctly)
+Pattern detection may output attention signals only
+Must not override basin selection / decoder / governance
+Store pattern learning in canonical training path, not SX1 ledger
+Verify system rules are followed ✅
+Minimum tests:
+No-actuation test (static + runtime)
+Lens recomputation test (vector → zone deterministic)
+Derivability test (receipt → matches sourceStateHash)
+Restart replay test (no empty start)
+Integrity break → PainSignal test
+Two small but important notes
+Do not build the interface before the ledger + APIs, or you’ll accidentally shape the system around developer UX instead of organism proprioception.
+“Receipt with history” must not become a second memory. Keep it bounded and replayable from canonical sources.
+If you execute in this order, you’ll stay inside the L5 invariants and SX1 will remain an “eye,” not an authority.

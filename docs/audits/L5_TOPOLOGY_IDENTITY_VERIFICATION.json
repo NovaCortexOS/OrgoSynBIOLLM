@@ -1,0 +1,57 @@
+{
+  "testName": "L5_TOPOLOGY_IDENTITY_VERIFICATION",
+  "timestamp": "2026-02-04T21:21:15.000Z",
+  "purpose": "Verify instanceId/deployId match between API headers and UI overlay",
+  "verificationSteps": [
+    {
+      "step": 1,
+      "description": "Check API Response Headers",
+      "endpoint": "GET /api/audit/harness/status",
+      "results": {
+        "X-BioLLM-Instance-ID": "BIOLLM-ml8j6qu1-4a8fc177",
+        "X-BioLLM-Deploy-ID": "repl-6dba9e2f",
+        "X-BioLLM-Uptime-MS": 64200,
+        "status": "PRESENT"
+      }
+    },
+    {
+      "step": 2,
+      "description": "Check Percept Packet TruthFrame",
+      "endpoint": "GET /api/pap/percept",
+      "results": {
+        "truthFrame.instanceId": "BIOLLM-ml8j6qu1-4a8fc177",
+        "truthFrame.deployId": "repl-6dba9e2f",
+        "status": "PRESENT"
+      }
+    },
+    {
+      "step": 3,
+      "description": "Verify UI Overlay Component",
+      "file": "client/src/components/ui/truth-overlay.tsx",
+      "verification": {
+        "displaysInstanceId": true,
+        "displaysDeployId": true,
+        "dataSource": "truthFrame from percept packet",
+        "status": "VERIFIED"
+      }
+    }
+  ],
+  "identityAlignment": {
+    "apiHeaders": {
+      "instanceId": "BIOLLM-ml8j6qu1-4a8fc177",
+      "deployId": "repl-6dba9e2f"
+    },
+    "perceptPacket": {
+      "instanceId": "BIOLLM-ml8j6qu1-4a8fc177",
+      "deployId": "repl-6dba9e2f"
+    },
+    "match": true
+  },
+  "verdict": "PASS",
+  "notes": [
+    "Instance ID format: BIOLLM-{random8}-{hash8}",
+    "Deploy ID: repl-{deployment_hash}",
+    "All sources return consistent identity values",
+    "UI overlay (truth-overlay.tsx) displays both values from truthFrame"
+  ]
+}

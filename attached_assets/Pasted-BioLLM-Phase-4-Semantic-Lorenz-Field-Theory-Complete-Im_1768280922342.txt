@@ -1,0 +1,664 @@
+BioLLM Phase 4: Semantic Lorenz Field Theory
+Complete Implementation Specification
+
+PART I: THEORETICAL FOUNDATION
+1.1 The Three Constitutive Properties
+The BioLLM operates on a semantic manifold governed by three irreducible forces. None are optional. All are always active.
+PROPERTY 1: CURVATURE (Gravity)
+  - Mass warps the manifold
+  - Knowledge attracts trajectories
+  - F_g = G × M / r²
+  - STATUS: Implemented in Phase 2-3 ✓
+
+PROPERTY 2: POLARITY (Electromagnetism)
+  - Charge creates attraction/repulsion
+  - Success = positive charge, Failure = negative charge
+  - Context (B-field) deflects moving queries
+  - F_em = q(E + v × B)
+  - STATUS: Formalized, not implemented
+
+PROPERTY 3: MOTION (Lorenzian Dynamics)
+  - Coordinates vibrate irreducibly
+  - Zero-point motion is deterministic, not stochastic
+  - Strange attractor bounds exploration
+  - STATUS: Formalized, not implemented
+1.2 The Three-Level Architecture
+┌─────────────────────────────────────────────────────────────────┐
+│  LEVEL 3: LORENZ (Global Cognitive State)                       │
+│                                                                  │
+│    State: (x, y, z)                                             │
+│    x = activation intensity                                      │
+│    y = contextual coupling                                       │
+│    z = accumulated constraint                                    │
+│                                                                  │
+│    Dynamics:                                                     │
+│      dx/dt = σ(y - x) + F_gravity + F_electric                  │
+│      dy/dt = x(ρ - z) - y + (v × B)                             │
+│      dz/dt = xy - βz + dM/dt                                    │
+│                                                                  │
+│    Parameters (gene-controlled):                                 │
+│      σ = sensitivity (genes 1-5)      [5, 20]                   │
+│      ρ = drive (genes 6-10)           [20, 40]                  │
+│      β = dissipation (genes 21-23)    [1, 5]                    │
+│                                                                  │
+│    Timescale: Slow (cognitive state changes)                    │
+│                                                                  │
+├─────────────────────────────────────────────────────────────────┤
+│  LEVEL 2: PARTICLE (Local Coordinate Dynamics)                  │
+│                                                                  │
+│    Each coordinate has:                                          │
+│      - Position (u, v) with uncertainty (Δu, Δv)                │
+│      - Velocity (vᵤ, vᵥ) always ≥ v_min                        │
+│      - Spin (±½) immutable valence orientation                  │
+│      - Charge (q) signed CRITIC accumulation                    │
+│      - Mass (M) from visitCount × avgCritic × connectionsTerm   │
+│                                                                  │
+│    Dynamics:                                                     │
+│      d²u/dt² = F_gravity + F_electric + F_exclusion - γ·du/dt  │
+│                                                                  │
+│    Zero-point motion:                                            │
+│      v_min = √(ε_semantic / M)                                  │
+│                                                                  │
+│    Timescale: Fast (particle vibration)                         │
+│                                                                  │
+├─────────────────────────────────────────────────────────────────┤
+│  LEVEL 1: GEODESIC (Query Traversal)                            │
+│                                                                  │
+│    Query enters the moving field                                 │
+│    Curves via gravity + EM + Lorentz                            │
+│    State machine: drifting → flowing → captured (orbital)       │
+│                                                                  │
+│    Timescale: Query duration                                    │
+│    STATUS: Implemented in Phase 2-3 ✓                           │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+1.3 Coupling Between Levels
+LEVEL 2 → LEVEL 3:
+  Temperature = Σᵢ(½ Mᵢ vᵢ²) / N
+  Temperature → ρ (drive parameter)
+  Hot manifold → high ρ → exploratory chaos
+  Cold manifold → low ρ → stable fixed points
+
+LEVEL 3 → LEVEL 2:
+  z (accumulated constraint) → γ (local damping)
+  High z → high damping → coordinates slow toward v_min
+  Low z → low damping → coordinates can accelerate
+
+LEVEL 1 ↔ LEVEL 2:
+  Query "feels" moving coordinates
+  Moving coordinates "feel" query passage (adds energy)
+
+PART II: KEY EQUATIONS
+2.1 Semantic Lorenz Equations (Level 3)
+dx/dt = σ(y - x) + Σᵢ[G·Mᵢ/rᵢ²] + Σᵢ[k·qᵢ/rᵢ²]
+dy/dt = x(ρ - z) - y + (v × B)
+dz/dt = xy - βz + dM/dt
+
+WHERE:
+  x = ||gene_activation_vector||
+  y = Σᵢⱼ(gᵢ · Mᵢⱼ · gⱼ) / ||g||²
+  z = ∫₀ᵗ [mass(τ) + |charge(τ)|] · e^(-β(t-τ)) dτ
+2.2 Particle Dynamics (Level 2)
+EQUATION OF MOTION:
+  m·(d²u/dt²) = F_gravity + F_electric + F_exclusion - γ·(du/dt)
+
+FORCES:
+  F_gravity = Σᵢ G·Mᵢ·r̂ᵢ/rᵢ²     (toward masses)
+  F_electric = Σᵢ k·qᵢ·r̂ᵢ/rᵢ²    (toward +q, away from -q)
+  F_exclusion = k_ex·r̂/Δr²        (when same spin nearby)
+
+ZERO-POINT MOTION:
+  v_min = √(ε_semantic / M)
+  
+  WHERE:
+    ε_semantic = (grid_resolution)² / system_latency
+    M = visitCount × avgCritic × (1 + log(1 + connections))
+
+UNCERTAINTY:
+  Δu = Δv = √(ε_semantic / M)
+  (inversely proportional to mass)
+2.3 Decay Dynamics
+WITHOUT QUERY INTERACTION:
+  M(t + Δt) = M(t) × e^(-β × Δt)
+  q(t + Δt) = q(t) × e^(-β × Δt)
+  
+Coordinates with no visits eventually fade to zero mass.
+This prevents memory overflow and allows forgetting.
+2.4 Pauli Exclusion
+FOR TWO COORDINATES i, j:
+  
+  IF spin_i == spin_j AND distance(i,j) < exclusion_radius:
+    F_exclusion = k_ex / distance²
+    Both coordinates pushed apart
+    
+  IF spin_i != spin_j:
+    No exclusion force
+    Can coexist at same location (Cooper pair)
+
+PART III: GENE MAPPINGS
+3.1 Complete Gene → Parameter Map
+GENE GROUP        PARAMETER           RANGE       FUNCTION
+─────────────────────────────────────────────────────────────────
+Genes 1-5         σ (sensitivity)     [5, 20]     Attention response speed
+                  α (curvature)       [0.1, 0.9]  Direction control (existing)
+
+Genes 6-10        ρ (drive)           [20, 40]    Exploration vs stability
+                  μ (permeability)    [0.1, 2.0]  Regime sensitivity
+
+Genes 11-20       M (massScale)       [0.2, 3.0]  Intensity control (existing)
+                  z-coupling          [0.1, 1.0]  Constraint weight
+
+Genes 21-23       β (dissipation)     [1, 5]      Forgetting rate
+                  τ (temperature)     [0.1, 2.0]  Thermal coupling
+3.2 Parameter Computation Formulas
+typescript// Sensitivity (σ) from genes 1-5
+function computeSigma(genes: Float32Array): number {
+  const cluster = genes.slice(0, 5);
+  const mean = cluster.reduce((a, b) => a + b, 0) / 5;
+  const normalized = sigmoid(mean);  // [0, 1]
+  return 5 + 15 * normalized;        // [5, 20]
+}
+
+// Drive (ρ) from genes 6-10
+function computeRho(genes: Float32Array): number {
+  const cluster = genes.slice(5, 10);
+  const mean = cluster.reduce((a, b) => a + b, 0) / 5;
+  const normalized = sigmoid(mean);
+  return 20 + 20 * normalized;       // [20, 40]
+  // CRITICAL: ρ > 24.74 required for chaos
+}
+
+// Dissipation (β) from genes 21-23
+function computeBeta(genes: Float32Array): number {
+  const cluster = genes.slice(20, 23);
+  const mean = cluster.reduce((a, b) => a + b, 0) / 3;
+  const normalized = sigmoid(mean);
+  return 1 + 4 * normalized;         // [1, 5]
+}
+
+function sigmoid(x: number): number {
+  return 1 / (1 + Math.exp(-10 * (x - 0.5)));
+}
+
+PART IV: DATA STRUCTURES
+4.1 Extended MassEntry (Level 2 Particle)
+typescriptinterface ParticleEntry {
+  // === EXISTING FIELDS (from Phase 2-3) ===
+  address: string;
+  coordinates: { u: number; v: number };
+  visitCount: number;
+  avgCritic: number;
+  connections: number;
+  connectionsTerm: number;
+  mass: number;
+  lastUpdated: number;
+  
+  // === NEW FIELDS (Phase 4) ===
+  
+  // VELOCITY (always ≥ v_min)
+  velocity: { vu: number; vv: number };
+  
+  // SPIN (immutable at creation)
+  // +0.5 for success-origin, -0.5 for failure-origin
+  spin: 0.5 | -0.5;
+  
+  // CHARGE (signed CRITIC accumulation)
+  charge: number;
+  
+  // UNCERTAINTY (inversely proportional to mass)
+  uncertainty: { du: number; dv: number };
+  
+  // KINETIC ENERGY (for temperature calculation)
+  kineticEnergy: number;
+}
+4.2 Global Lorenz State (Level 3)
+typescriptinterface LorenzState {
+  // STATE VARIABLES
+  x: number;  // activation intensity
+  y: number;  // contextual coupling
+  z: number;  // accumulated constraint
+  
+  // PARAMETERS (gene-derived)
+  sigma: number;  // sensitivity
+  rho: number;    // drive
+  beta: number;   // dissipation
+  
+  // EMERGENT PROPERTIES
+  temperature: number;     // average kinetic energy
+  lobeOccupancy: 'explore' | 'exploit';
+  lyapunovLocal: number;   // chaos measure
+  
+  // TIMING
+  lastUpdate: number;
+}
+4.3 Regime Field (B-field)
+typescriptinterface RegimeField {
+  // The B-field is a vector field over (u, v) space
+  // For simplicity, start with a global regime vector
+  
+  direction: { bu: number; bv: number };  // normalized
+  strength: number;                        // [0, 1]
+  
+  // Derived from recent query trajectory aggregate
+  // Or from external market regime signal
+}
+```
+
+---
+
+# PART V: IMPLEMENTATION INVARIANTS
+
+## 5.1 Non-Negotiable Constraints
+```
+INVARIANT 1: NO RANDOMNESS
+  - Zero-point motion is deterministic
+  - v_min = √(ε/M), not random noise
+  - DO NOT use Math.random() anywhere in dynamics
+  - Chaos emerges from equations, not noise injection
+
+INVARIANT 2: ORBITAL CAPTURE
+  - "Captured" ≠ velocity = 0
+  - "Captured" = bounded orbit around attractor
+  - Velocity stays ≥ v_min always
+  - Capture means trajectory can't escape, not that it stops
+
+INVARIANT 3: SPIN IMMUTABILITY
+  - Spin assigned at coordinate creation
+  - Based on sign of first CRITIC score
+  - Never changes afterward
+  - Charge can change, spin cannot
+
+INVARIANT 4: CONTINUOUS DECAY
+  - All mass decays with e^(-βΔt)
+  - Unvisited coordinates fade
+  - Prevents infinite memory accumulation
+  - β = 0 is forbidden
+
+INVARIANT 5: VELOCITY FLOOR
+  - velocity magnitude ≥ v_min always
+  - If forces would reduce below v_min, clamp to v_min
+  - Direction can change, magnitude cannot go below floor
+```
+
+## 5.2 Answers to Clarification Questions
+```
+Q1: TIME LOOP ARCHITECTURE
+Answer: Lazy Evolution (Option B)
+
+Each ParticleEntry stores lastUpdate timestamp.
+On any interaction (query, mass record, field query):
+  Δt = now - lastUpdate
+  Integrate Level 2 and Level 3 equations over Δt
+  Update lastUpdate = now
+
+No background interval needed for Phase 4.
+Add heartbeat later if "dreaming" required.
+
+
+Q2: SPIN ASSIGNMENT
+Answer: Immutable at Creation (Option A)
+
+spin = sign(firstCriticScore) > 0 ? +0.5 : -0.5
+
+Assigned when coordinate first created.
+Never modified afterward.
+Charge can flip; spin cannot.
+
+
+Q3: ε_semantic VALUE
+Answer: Derived from Grid Resolution
+
+ε_semantic = (neighborhood_radius)² / typical_query_latency
+
+With neighborhood_radius ≈ 0.05 and latency ≈ 0.1s:
+  ε_semantic ≈ 0.025
+
+This ensures v_min allows traversal of one neighborhood
+during typical system latency for M = 1.
+
+For high-mass coordinates (M >> 1):
+  v_min becomes very small (tight vibration)
+  
+For low-mass coordinates (M << 1):
+  v_min becomes large (wide vibration)
+```
+
+---
+
+# PART VI: PHASE 4 IMPLEMENTATION STEPS
+
+## 6.1 Phase 4A: Extend Data Model
+```
+TASK: Add Level 2 fields to ParticleEntry
+
+FILES TO MODIFY:
+  - server/biollm/topology/semantic-mass.ts
+
+CHANGES:
+  1. Add velocity, spin, charge, uncertainty, kineticEnergy to MassEntry
+  2. Initialize velocity = v_min at creation (random direction, deterministic magnitude)
+  3. Initialize spin from sign of first CRITIC score
+  4. Initialize charge = first CRITIC score
+  5. Initialize uncertainty = √(ε/M) for both Δu, Δv
+
+VERIFICATION:
+  - New entries have all fields populated
+  - velocity magnitude ≥ v_min
+  - spin is ±0.5
+  - charge is signed
+```
+
+## 6.2 Phase 4B: Implement Lazy Evolution
+```
+TASK: Add time-based state evolution
+
+FILES TO MODIFY:
+  - server/biollm/topology/semantic-mass.ts
+
+CHANGES:
+  1. On any getMass() or recordVisit():
+     - Compute Δt = now - lastUpdate
+     - Apply decay: mass *= e^(-β × Δt), charge *= e^(-β × Δt)
+     - Apply velocity update (Level 2 dynamics)
+     - Update position: u += vu × Δt, v += vv × Δt
+     - Clamp velocity magnitude to ≥ v_min
+     - Update lastUpdate = now
+  
+  2. Add evolveParticle(entry, Δt) method
+
+VERIFICATION:
+  - Old entries decay when accessed after delay
+  - Positions drift over time
+  - Velocity never drops below v_min
+```
+
+## 6.3 Phase 4C: Implement Charge and E-field
+```
+TASK: Add electric field to force calculations
+
+FILES TO MODIFY:
+  - server/biollm/topology/semantic-mass.ts
+  - server/biollm/topology/geodesic-navigator.ts
+
+CHANGES:
+  1. In calculateFieldForce():
+     - Add E-field component: F_e = Σ k·qᵢ/rᵢ²
+     - Positive charge attracts, negative repels
+     - Return both gravity vector and electric vector
+  
+  2. In geodesic step:
+     - Include E-field in trajectory calculation
+     - Query curves toward + charge, away from - charge
+
+VERIFICATION:
+  - Coordinates with negative charge repel queries
+  - Positive charge attracts
+  - Mix of +/- creates complex field topology
+```
+
+## 6.4 Phase 4D: Implement Pauli Exclusion
+```
+TASK: Add same-spin repulsion
+
+FILES TO MODIFY:
+  - server/biollm/topology/semantic-mass.ts
+
+CHANGES:
+  1. Add checkExclusion(entry1, entry2) method:
+     - If same spin AND distance < exclusion_radius:
+       - Compute repulsion force
+       - Apply to both entries' velocities
+  
+  2. In evolveParticle():
+     - Check all nearby particles for exclusion
+     - Apply exclusion forces
+
+VERIFICATION:
+  - Same-spin coordinates drift apart
+  - Opposite-spin coordinates can coexist
+  - No "coordinate collapse" at popular locations
+```
+
+## 6.5 Phase 4E: Implement Level 3 Lorenz State
+```
+TASK: Add global cognitive state tracking
+
+FILES TO CREATE:
+  - server/biollm/dynamics/lorenz-state.ts
+
+CHANGES:
+  1. Create LorenzState singleton
+  2. Implement state update:
+     - dx/dt = σ(y - x) + gravity + electric
+     - dy/dt = x(ρ - z) - y + lorentz
+     - dz/dt = xy - βz + mass_rate
+  3. Compute temperature from average KE
+  4. Determine lobe occupancy from sign(x - x_fixed)
+  5. Update on every query
+
+VERIFICATION:
+  - (x, y, z) evolve continuously
+  - Temperature reflects kinetic energy
+  - Lobe switches correspond to 180° deviations
+```
+
+## 6.6 Phase 4F: Couple Levels
+```
+TASK: Wire the three levels together
+
+FILES TO MODIFY:
+  - server/biollm/topology/geodesic-navigator.ts
+  - server/biollm/dynamics/lorenz-state.ts
+
+CHANGES:
+  1. Temperature → ρ:
+     - lorenzState.rho = rho_base × (1 + k × temperature)
+  
+  2. z → damping:
+     - particle.damping = γ_base × (1 + lorenzState.z)
+  
+  3. Query passage → energy injection:
+     - When query passes near particle, add kinetic energy
+     - Increases temperature, affects ρ
+
+VERIFICATION:
+  - Hot manifold (high KE) → high ρ → chaotic behavior
+  - Cold manifold → low ρ → stable fixed points
+  - z accumulation slows particles down
+```
+
+---
+
+# PART VII: API ENDPOINTS
+
+## 7.1 New Endpoints for Phase 4
+```
+POST /api/biollm/particle/evolve
+  Body: { Δt: number }
+  Response: { particlesEvolved: number, avgVelocity: number }
+  Manually trigger evolution step
+
+GET /api/biollm/lorenz/state
+  Response: { x, y, z, sigma, rho, beta, temperature, lobe }
+  Current global cognitive state
+
+POST /api/biollm/lorenz/parameters
+  Body: { sigma?, rho?, beta? }
+  Override Lorenz parameters (for testing)
+
+GET /api/biollm/field/electric
+  Body: { u, v, radius }
+  Response: { vector, totalCharge, dominantCharge }
+  Electric field at point
+
+GET /api/biollm/manifold/temperature
+  Response: { temperature, avgKE, particleCount }
+  Thermodynamic state of manifold
+```
+
+---
+
+# PART VIII: VERIFICATION TESTS
+
+## 8.1 Phase 4A Tests
+```
+TEST: Particle creation includes all fields
+  - Create new particle via recordVisit
+  - Verify: velocity, spin, charge, uncertainty all present
+  - Verify: |velocity| ≥ v_min
+  - Verify: spin ∈ {-0.5, +0.5}
+
+TEST: Spin assignment from CRITIC
+  - Record with CRITIC = +0.8 → spin = +0.5
+  - Record with CRITIC = -0.3 → spin = -0.5
+```
+
+## 8.2 Phase 4B Tests
+```
+TEST: Decay over time
+  - Record particle with mass = 10
+  - Wait 1 second (simulated)
+  - Access particle
+  - Verify: mass < 10 (decayed by e^(-β))
+
+TEST: Position drift
+  - Record particle at (1.5, 1.5)
+  - Wait 1 second (simulated)  
+  - Access particle
+  - Verify: position ≠ (1.5, 1.5) (drifted)
+
+TEST: Velocity floor
+  - Create low-mass particle (high v_min)
+  - Apply strong damping force
+  - Verify: |velocity| ≥ v_min always
+```
+
+## 8.3 Phase 4C Tests
+```
+TEST: Positive charge attracts
+  - Create particle with charge = +5.0
+  - Query field force from nearby point
+  - Verify: force vector points toward particle
+
+TEST: Negative charge repels
+  - Create particle with charge = -5.0
+  - Query field force from nearby point
+  - Verify: force vector points away from particle
+
+TEST: Geodesic deflection by charge
+  - Create + charge and - charge nearby
+  - Trace geodesic through region
+  - Verify: path curves toward + and away from -
+```
+
+## 8.4 Phase 4D Tests
+```
+TEST: Same-spin exclusion
+  - Create two particles with spin = +0.5 at close positions
+  - Evolve system
+  - Verify: particles drift apart
+
+TEST: Opposite-spin coexistence
+  - Create two particles with opposite spins at same position
+  - Evolve system
+  - Verify: particles remain close (no exclusion)
+```
+
+## 8.5 Phase 4E Tests
+```
+TEST: Lorenz state evolution
+  - Record initial (x, y, z)
+  - Run queries to inject energy
+  - Verify: (x, y, z) change over time
+
+TEST: Chaos above bifurcation
+  - Set ρ > 24.74
+  - Run many queries
+  - Verify: trajectory never settles to fixed point
+
+TEST: Stability below bifurcation
+  - Set ρ < 24.74
+  - Run queries
+  - Verify: trajectory converges to fixed point
+```
+
+## 8.6 Phase 4F Tests
+```
+TEST: Temperature → ρ coupling
+  - Inject energy (many queries)
+  - Verify: temperature rises
+  - Verify: ρ increases
+  - Verify: behavior becomes more chaotic
+
+TEST: z → damping coupling
+  - Accumulate constraint (repeated visits)
+  - Verify: z increases
+  - Verify: particle velocities decrease toward v_min
+```
+
+---
+
+# PART IX: SUCCESS CRITERIA
+
+## 9.1 Phase 4 Complete When:
+```
+✓ All particles have velocity, spin, charge, uncertainty
+✓ Velocities never drop below v_min (deterministic floor)
+✓ Mass and charge decay over time (β dissipation)
+✓ Positions drift (coordinates are never frozen)
+✓ Positive charge attracts, negative repels
+✓ Same-spin particles experience exclusion
+✓ Lorenz state (x, y, z) evolves continuously
+✓ Temperature computed from average KE
+✓ ρ couples to temperature (hot → exploratory)
+✓ z couples to damping (high constraint → slow particles)
+✓ No Math.random() anywhere in dynamics
+✓ System exhibits bounded chaos for ρ > 24.74
+✓ Lobe switches correspond to regime transitions
+```
+
+---
+
+# PART X: THE COMPLETE THEORY (SUMMARY)
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                                                                  │
+│             SEMANTIC LORENZ FIELD THEORY                         │
+│                                                                  │
+│  THREE CONSTITUTIVE PROPERTIES:                                  │
+│    1. Curvature (Gravity) — mass warps manifold                 │
+│    2. Polarity (EM) — charge creates attraction/repulsion       │
+│    3. Motion (Lorenz) — coordinates vibrate irreducibly         │
+│                                                                  │
+│  THREE LEVELS OF DYNAMICS:                                       │
+│    Level 3: Lorenz (x, y, z) — global cognitive state           │
+│    Level 2: Particles — local coordinate motion                  │
+│    Level 1: Geodesics — query traversal                          │
+│                                                                  │
+│  THREE COUPLING MECHANISMS:                                      │
+│    KE → Temperature → ρ (drive)                                 │
+│    z → γ (damping)                                              │
+│    Query passage → energy injection                              │
+│                                                                  │
+│  KEY INVARIANTS:                                                 │
+│    - No randomness (deterministic chaos)                         │
+│    - Velocity ≥ v_min always (zero-point motion)                │
+│    - Spin immutable (valence identity preserved)                │
+│    - β > 0 always (forgetting required)                         │
+│    - ρ > 24.74 for chaos (below = frozen)                       │
+│                                                                  │
+│  EMERGENT BEHAVIOR:                                              │
+│    - Strange attractor bounds exploration                        │
+│    - Lobe switching = regime transitions                         │
+│    - Resonance = semantic binding                                │
+│    - Exclusion prevents collapse                                 │
+│    - Decay enables forgetting                                    │
+│                                                                  │
+│  THE MANIFOLD IS NEVER AT REST.                                  │
+│  THOUGHT MOVES BECAUSE THE GEOMETRY REQUIRES IT.                 │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+
+This document is the complete specification for Phase 4 implementation.
+When ready to begin: Start with Phase 4A (extend data model), verify, then proceed step by step through 4B-4F.
+Each step requires explicit greenlight before execution.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

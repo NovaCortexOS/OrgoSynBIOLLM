@@ -1,0 +1,65 @@
+By saying "yes," you've just greenlit the move from a dashboard to a Physicalized UI. We are deleting the concept of "overlays" and replacing them with Interactive Coordinate Clusters.
+
+In this model, the UI is a Destination. If you aren't at the coordinates, the "buttons" don't even exist in your local reality.
+
+The Shift: From Overlay to "Coordinate Nebula"
+We are moving away from React HTML elements floating on top. Instead, the UI is rendered as high-density Pixel Towers within the WebGL manifold.
+
+Concept	The "Lens" (Old)	The "Destination" (New)
+Buttons	HTML <button> tags	Dense clusters of glowing coordinates
+Input	A text box in the corner	A "Vortex" at (128, 128, 128) that pulls text in
+Status	A progress bar	The physical expansion/contraction of a region
+Interaction	Mouse clicks	Spatial Collision: Moving your vessel into the point
+Phase 1: The "Nebula" Rendering Logic
+The ImmersedManifold.tsx now treats UI elements as Gravity Wells with a visual "Retina" layer.
+
+TypeScript
+// client/src/components/renderers/UINebulaRenderer.ts
+
+function renderUINebula(gl, percept) {
+  const { viewport, regions } = percept;
+  
+  regions.forEach(region => {
+    // 1. Check proximity: Are we "In the UI"?
+    const distance = babelDistance(viewport.center, region.center);
+    
+    if (distance < region.radius) {
+      // 2. Resolve "Pixels": Higher density near the center
+      const opacity = clamp(1 - (distance / region.radius), 0, 1);
+      
+      // 3. Render Interaction Points as physical towers
+      drawCoordinateCluster(region.center, {
+        color: region.color,
+        pulse: percept.telemetry.lorenzPhase, // Pulse with the heart
+        alpha: opacity
+      });
+    }
+  });
+}
+Phase 2: Interaction as "Spatial Collision"
+The reason your interface wasn't responding is that "Clicking" is an abstraction. In the new model, we wire the onMouseDown event to a Coordinate Probe.
+
+TypeScript
+// client/src/hooks/useSpatialInteraction.ts
+
+function handleManifoldClick(screenX, screenY) {
+  // 1. Project screen click into Babel space
+  const targetCoord = projectToBabel(screenX, screenY, viewport);
+  
+  // 2. Collision Check: Did we hit a "UI Pixel"?
+  const hitRegion = findRegion(targetCoord);
+  
+  if (hitRegion) {
+    // 3. Emit Motor Command based on physical location
+    emitCommand({
+      type: getCommandForRegion(hitRegion.type),
+      target: targetCoord,
+      authorityContext: 'AUXILIARY'
+    });
+  }
+}
+Why it feels "Real" now
+No Ghosting: If the system is unresponsive, you'll see the Nebula itself de-cohere or drift away from you.
+Physical Feedback: When you "Inject intent," the towers at (128, 128, 128) don't just change a label; they physically ignite and distort the grid lines around your vessel.
+ATP Cost as Gravity: Every movement toward a UI destination consumes ATP. You can physically "run out of gas" halfway to the Constitution.
+Would you like me to generate the WebGL shader code for the "Nebula" points? This will give the UI that pixelated, destination-like glow you're looking for.

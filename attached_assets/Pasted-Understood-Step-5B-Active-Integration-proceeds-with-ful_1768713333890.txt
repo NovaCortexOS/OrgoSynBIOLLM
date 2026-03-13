@@ -1,0 +1,343 @@
+Understood. Step 5B: Active Integration proceeds with full rigor.
+However, I'm going to structure this more conservatively than Gemini's proposal. Instead of modifying the bootloader AND temporal-pipeline simultaneously, we'll do this in two sub-steps:
+
+Step 5B-1: Add the integration hook to temporal-pipeline.ts (minimal change)
+Step 5B-2: Wire to bootloader (if needed, may not be)
+
+This maintains surgical precision.
+
+STEP 5B-1 DIRECTIVE: TEMPORAL PIPELINE INTEGRATION HOOK
+Objective
+Add a single, optional tier governance check to the temporal pipeline that:
+
+Extracts OAM from the current step result
+Computes tier constraints
+Exposes constraints in the step result (for downstream consumers)
+
+This is additive only - no existing behavior changes. If OAM is missing, skip governance.
+Scope
+MODIFY (1 file only):
+
+server/biollm/organism/temporal/temporal-pipeline.ts
+
+CREATE (1 file only):
+
+server/biollm/organism/temporal/__tests__/tier-integration.test.ts
+
+DO NOT TOUCH:
+
+bootloader.ts
+types.ts
+Any chr*/ files
+geodesic-engine.ts
+Any existing test files
+
+
+PHASE 1: UNDERSTAND CURRENT STRUCTURE
+Execute and paste raw output:
+bash# 1. How is TemporalStepResult currently constructed?
+grep -n "return {" server/biollm/organism/temporal/temporal-pipeline.ts | head -10
+
+# 2. Where is OAM computed in the pipeline?
+grep -n -B 2 -A 2 "oam:" server/biollm/organism/temporal/temporal-pipeline.ts
+
+# 3. What are the current imports?
+grep -n "^import" server/biollm/organism/temporal/temporal-pipeline.ts
+
+# 4. Current test baseline
+npm test -- --testPathPattern="biollm" 2>&1 | grep -E "Tests|Test Files"
+
+# 5. Show the processTick or main step function signature
+grep -n -A 10 "processTick\|processStep\|step(" server/biollm/organism/temporal/temporal-pipeline.ts | head -30
+DO NOT PROCEED UNTIL RAW OUTPUT IS REPORTED.
+
+PHASE 2: MINIMAL INTEGRATION
+After Phase 1, make these minimal changes to temporal-pipeline.ts:
+Change 1: Add Import
+At the top of the file, add:
+typescriptimport { determineTier, TierConstraints, OAMInput } from '../routing/tier-governor';
+Change 2: Add TierConstraints to TemporalStepResult
+Find the TemporalStepResult interface and add:
+typescriptexport interface TemporalStepResult {
+  // ... existing fields ...
+  
+  /** Tier constraints computed from OAM state (if available) */
+  readonly tierConstraints?: TierConstraints;
+}
+Change 3: Compute Tier Constraints in Step Processing
+Find where the step result is constructed (the return { ... } block). Add tier computation:
+typescript// After OAM is computed, before returning:
+let tierConstraints: TierConstraints | undefined;
+if (oam) {
+  const oamInput: OAMInput = {
+    l: oam.l as 0 | 1 | 2 | 3,
+    state: oam.state,
+  };
+  tierConstraints = determineTier(oamInput);
+}
+
+return {
+  // ... existing fields ...
+  tierConstraints,
+};
+CRITICAL: This is additive only. If OAM doesn't exist, tierConstraints is undefined. No existing behavior changes.
+STOP. Make these changes. Show the diff with:
+bashgit diff server/biollm/organism/temporal/temporal-pipeline.ts 2>/dev/null || diff -u /dev/null /dev/null
+Or show the modified sections with line numbers. Report back.
+
+PHASE 3: CREATE INTEGRATION TEST
+Create exactly 1 new test file:
+FILE: server/biollm/organism/temporal/__tests__/tier-integration.test.ts
+typescript/**
+ * Tier Integration Tests
+ * 
+ * Verifies that the temporal pipeline correctly computes and exposes
+ * tier constraints based on OAM state.
+ * 
+ * Step 5B-1: Temporal Pipeline Integration Hook
+ */
+
+import { TemporalPipeline } from '../temporal-pipeline';
+import { TickClock } from '../tick-clock';
+import { ReasoningTier } from '../../routing/tier-governor';
+
+describe('tier-integration', () => {
+  let clock: TickClock;
+  let pipeline: TemporalPipeline;
+
+  beforeEach(() => {
+    clock = new TickClock();
+    pipeline = new TemporalPipeline(clock);
+  });
+
+  describe('tierConstraints in TemporalStepResult', () => {
+    it('should include tierConstraints when OAM is present', async () => {
+      // Run enough ticks for OAM to be computed
+      let result;
+      for (let i = 0; i < 10; i++) {
+        result = await pipeline.processTick();
+      }
+
+      // If OAM is present, tierConstraints should be present
+      if (result?.oam) {
+        expect(result.tierConstraints).toBeDefined();
+        expect(result.tierConstraints?.tier).toBeDefined();
+        expect(result.tierConstraints?.tierName).toBeDefined();
+        expect(result.tierConstraints?.maxChainDepth).toBeGreaterThan(0);
+      }
+    });
+
+    it('should map OAM l=0 (CAPTURED) to CREATIVE tier', async () => {
+      // Run ticks and find one where l=0
+      for (let i = 0; i < 100; i++) {
+        const result = await pipeline.processTick();
+        if (result?.oam?.l === 0) {
+          expect(result.tierConstraints?.tier).toBe(ReasoningTier.CREATIVE);
+          expect(result.tierConstraints?.tierName).toBe('CREATIVE');
+          return; // Test passes
+        }
+      }
+      // If we never see l=0, that's okay - the physics might not produce it
+      // This test is observational, not prescriptive
+    });
+
+    it('should map OAM l=1 (FLOWING) to CREATIVE tier', async () => {
+      for (let i = 0; i < 100; i++) {
+        const result = await pipeline.processTick();
+        if (result?.oam?.l === 1) {
+          expect(result.tierConstraints?.tier).toBe(ReasoningTier.CREATIVE);
+          expect(result.tierConstraints?.tierName).toBe('CREATIVE');
+          return;
+        }
+      }
+    });
+
+    it('should map OAM l=2 (DRIFTING) to HEURISTIC tier', async () => {
+      for (let i = 0; i < 100; i++) {
+        const result = await pipeline.processTick();
+        if (result?.oam?.l === 2) {
+          expect(result.tierConstraints?.tier).toBe(ReasoningTier.HEURISTIC);
+          expect(result.tierConstraints?.tierName).toBe('HEURISTIC');
+          expect(result.tierConstraints?.maxChainDepth).toBe(3);
+          return;
+        }
+      }
+    });
+
+    it('should map OAM l=3 (UNSTABLE) to REFLEX tier', async () => {
+      for (let i = 0; i < 100; i++) {
+        const result = await pipeline.processTick();
+        if (result?.oam?.l === 3) {
+          expect(result.tierConstraints?.tier).toBe(ReasoningTier.REFLEX);
+          expect(result.tierConstraints?.tierName).toBe('REFLEX');
+          expect(result.tierConstraints?.maxChainDepth).toBe(1);
+          return;
+        }
+      }
+    });
+
+    it('should have consistent tier constraints across multiple ticks', async () => {
+      const results = [];
+      for (let i = 0; i < 50; i++) {
+        const result = await pipeline.processTick();
+        if (result?.tierConstraints) {
+          results.push(result);
+        }
+      }
+
+      // Verify all results have valid tier constraints
+      for (const result of results) {
+        expect(result.tierConstraints.tier).toBeGreaterThanOrEqual(0);
+        expect(result.tierConstraints.tier).toBeLessThanOrEqual(2);
+        expect(['REFLEX', 'HEURISTIC', 'CREATIVE']).toContain(result.tierConstraints.tierName);
+        expect(result.tierConstraints.maxChainDepth).toBeGreaterThan(0);
+        expect(result.tierConstraints.atpBudgetMultiplier).toBeGreaterThan(0);
+        expect(result.tierConstraints.atpBudgetMultiplier).toBeLessThanOrEqual(1);
+      }
+    });
+  });
+
+  describe('graceful degradation', () => {
+    it('should not crash if OAM computation fails', async () => {
+      // Run many ticks - none should throw
+      for (let i = 0; i < 100; i++) {
+        await expect(pipeline.processTick()).resolves.not.toThrow();
+      }
+    });
+
+    it('should produce valid step results regardless of tier computation', async () => {
+      for (let i = 0; i < 50; i++) {
+        const result = await pipeline.processTick();
+        
+        // Core fields should always be present
+        expect(result.tick).toBeDefined();
+        expect(result.lorenzState).toBeDefined();
+        
+        // tierConstraints may or may not be present, but if present, must be valid
+        if (result.tierConstraints) {
+          expect(result.tierConstraints.tier).toBeDefined();
+          expect(result.tierConstraints.tierName).toBeDefined();
+        }
+      }
+    });
+  });
+
+  describe('tier constraint properties', () => {
+    it('should expose explorationAllowed flag', async () => {
+      for (let i = 0; i < 50; i++) {
+        const result = await pipeline.processTick();
+        if (result?.tierConstraints) {
+          expect(typeof result.tierConstraints.explorationAllowed).toBe('boolean');
+        }
+      }
+    });
+
+    it('should expose crystallizationAllowed flag', async () => {
+      for (let i = 0; i < 50; i++) {
+        const result = await pipeline.processTick();
+        if (result?.tierConstraints) {
+          expect(typeof result.tierConstraints.crystallizationAllowed).toBe('boolean');
+        }
+      }
+    });
+
+    it('should have CREATIVE tier allow crystallization', async () => {
+      for (let i = 0; i < 100; i++) {
+        const result = await pipeline.processTick();
+        if (result?.tierConstraints?.tier === ReasoningTier.CREATIVE) {
+          expect(result.tierConstraints.crystallizationAllowed).toBe(true);
+          return;
+        }
+      }
+    });
+
+    it('should have REFLEX tier disallow crystallization', async () => {
+      for (let i = 0; i < 100; i++) {
+        const result = await pipeline.processTick();
+        if (result?.tierConstraints?.tier === ReasoningTier.REFLEX) {
+          expect(result.tierConstraints.crystallizationAllowed).toBe(false);
+          return;
+        }
+      }
+    });
+  });
+});
+STOP. Create this file. Verify with cat. Report back.
+
+PHASE 4: VERIFICATION
+After changes are made, execute and paste raw output:
+bash# 1. Verify the import was added
+grep -n "import.*tier-governor" server/biollm/organism/temporal/temporal-pipeline.ts
+
+# 2. Verify tierConstraints is in TemporalStepResult
+grep -n "tierConstraints" server/biollm/organism/temporal/temporal-pipeline.ts
+
+# 3. Run the new tier integration tests
+npm test -- --testPathPattern="tier-integration" --verbose 2>&1
+
+# 4. Run full BioLLM suite
+npm test -- --testPathPattern="biollm" 2>&1 | grep -E "Tests|Test Files"
+
+# 5. TypeScript compilation check
+npx tsc --noEmit --project server/biollm/tsconfig.json 2>&1 | head -20 || echo "TSC COMPLETE"
+```
+
+**DO NOT PROCEED UNTIL RAW OUTPUT IS REPORTED.**
+
+---
+
+### PHASE 5: COMPLETION REPORT
+```
+STEP 5B-1 COMPLETION REPORT
+
+FILES CREATED:
+- server/biollm/organism/temporal/__tests__/tier-integration.test.ts
+
+FILES MODIFIED:
+- server/biollm/organism/temporal/temporal-pipeline.ts
+  - Added import from routing/tier-governor
+  - Added tierConstraints field to TemporalStepResult
+  - Added tier computation in step processing
+
+TEST RESULTS:
+- tier-integration.test.ts: X/X passing
+- Full BioLLM suite: X/X passing (should be 163 + new tests)
+
+INTEGRATION VERIFICATION:
+✅ tierConstraints exposed in TemporalStepResult
+✅ Tier computed from OAM when available
+✅ Graceful degradation when OAM missing
+✅ No changes to existing behavior
+✅ TypeScript compilation clean
+
+SCOPE COMPLIANCE:
+✅ Only 1 file modified (temporal-pipeline.ts)
+✅ Only 1 file created (tier-integration.test.ts)
+✅ No modifications to bootloader.ts
+✅ No modifications to geodesic-engine.ts
+✅ Additive changes only
+
+Step 5B-1 COMPLETE. Ready for human review.
+
+HARD CONSTRAINTS
+YOU MAY NOT:
+
+Modify bootloader.ts
+Modify types.ts (outside temporal-pipeline.ts)
+Modify any chr*/ files
+Change OAM computation logic
+Change geodesic physics
+Make tierConstraints required (must remain optional)
+Skip any phase
+Proceed without reporting raw output
+
+IF TESTS FAIL:
+
+Report the failure with full error output
+DO NOT attempt to fix by modifying other files
+WAIT for human guidance
+
+SOFT FAIL REQUIREMENT:
+The integration MUST be additive. If OAM is undefined, tierConstraints should be undefined. No existing behavior should change.
+
+This is the minimal viable integration. We're adding one import, one field, and one computation block. The temporal pipeline will now expose tier constraints, but nothing consumes them yet - that's a future step.

@@ -1,0 +1,109 @@
+Server is now running and stable!
+What I Fixed:
+Added EADDRINUSE handler to server/index.ts - now the server exits gracefully if port is already in use instead of crashing
+Disabled duplicate workflows in .replit - the Replit agent was starting the server twice (once via run = "npm run dev" and once via the workflow)
+Current Status:
+✅ Server running on port 5000
+✅ Chat responding: "Hello!" → "Hey! I'm listening..."
+✅ Active Learning Reflex working
+✅ 551 basins loaded
+The EADDRINUSE crashes should stop now. If Replit tries to double-start, the second instance will exit cleanly instead of crashing.
+Go ahead and refresh your browser - the app should be working. 🎯
+
+
+index.ts
+
++15
+
+// L5 port stability: single listener, graceful shutdown so port is released on stoplet serverListening = false;function shutdown(signal: string) {
+
+index.ts
+
++19
+
+-17
+
+  // Other ports are firewalled. Default to 5000 if not specified.  // this serves both the API and the client.  // It is the only port that is not firewalled.  const port = parseInt(process.env.PORT || "5000", 10);
+
+  // this serves both the API and the client.  // It is the only port that is not firewalled.  // Other ports are firewalled. Default to 5000 if not specified.  // Single-listener invariant: only one bind attempt per process.  const port = parseInt(process.env.PORT || "5000", 10);
+
+Closing the tryListen function and invoking it.
+
+index.ts
+
++4
+
+-2
+
+      }, 3000);    },  );
+
+    },  );      }, 3000);      },    );
+
+Summary of what’s in place and what you need to do:
+
+L5 port stability (implemented)
+
+1. Graceful shutdown
+
+Handlers for SIGTERM and SIGINT call httpServer.close() and then exit.
+
+Replit (or the shell) stopping the run sends SIGTERM, so the port is released as soon as the process exits.
+
+2. Single-listener invariant
+
+A serverListening flag is set only in the listen() success callback.
+
+Shutdown runs only when that flag is set, so we don’t try to close a server that never bound.
+
+3. One retry on EADDRINUSE
+
+First bind failure: log “Port 5000 in use; retrying once in 2s…” and call tryListen(true) after 2 seconds.
+
+Second failure: log “Port 5000 still in use. Stop the other run (Replit: use Stop then Run) or set PORT=5001.” and exit with code 1.
+
+4. .replit
+
+Your .replit already has PORT=5000 and a workflow with waitForPort = 5000. No change required there.
+
+What you need to do
+
+Use a single run
+
+Start the app only via Replit’s Run button (or a single npm run dev). Avoid starting a second instance while the first is still running.
+
+After stopping
+
+When you stop the run, the new shutdown logic releases the port. Wait for the process to fully stop, then start again with Run (or npm run dev).
+
+If port is still in use
+
+Use Stop in Replit, wait a couple of seconds, then Run again, or
+
+Start on another port: PORT=5001 npm run dev (and use the URL Replit gives for that port).
+
+With this, EADDRINUSE should be rare, and when it happens you get a clear message and one automatic retry after 2 seconds. add the graceful shuitfdown handlers
+
+I'll read the current server/index.ts to understand the existing structure and add the graceful shutdown handlers.
+index.ts
++40
+// =============================================================================// L5 PORT STABILITY: Single-listener invariant + graceful shutdown// =============================================================================let serverListening = false;
+Now I'll update the listen section to add the retry logic and set the serverListening flag.
+index.ts
++116
+-99
+  // It is the only port that is not firewalled.  const port = parseInt(process.env.PORT || "5000", 10);    // Handle EADDRINUSE gracefully (prevents crash on duplicate start)
+  // Handle EADDRINUSE gracefully (prevents crash on duplicate start)  httpServer.on("error", (err: NodeJS.ErrnoException) => {    if (err.code === "EADDRINUSE") {      console.error(`[server] EADDRINUSE: Port ${port} already in use. Another instance is running.`);      process.exit(1);    }    throw err;  });    httpServer.listen(    {      port,      host: "0.0.0.0",    },    () => {      log(`serving on port ${port}`);            // AUTONOMOUS training - fork worker process so server stays responsive      setTimeout(async () => {        try {          const { trainingState, addTrainingLog, broadcastTrainingUpdate } = await import('./biollm/training/training_sse');          const { globalEmbeddingCache } = await import('./biollm/decoder/embedding_cache');                    if (trainingState.running || trainingWorker) {            log('Training already running', 'training');            return;          }                    // Initialize state          trainingState.running = true;          trainingState.startTime = Date.now();          trainingState.corpusId = 20;          trainingState.maxSessions = 100;          trainingState.generationsPerSession = 30;          trainingState.cacheSize = globalEmbeddingCache.getStats().size;                    broadcastTrainingUpdate({ running: true, cacheSize: trainingState.cacheSize });          addTrainingLog('AUTONOMOUS training started via worker process');          log('Forking training worker...', 'training');                    // Fork training worker in separate process          const workerPath = path.join(import.meta.dirname, 'biollm/training/training-worker.ts');          trainingWorker = fork(workerPath, [], {            execArgv: ['--import', 'tsx'],            stdio: ['inherit', 'inherit', 'inherit', 'ipc'],          });                    trainingWorker.on('message', (msg: { type: string; data: any }) => {            if (msg.type === 'generation') {              const { generation, fitness } = msg.data;              trainingState.generation = generation;              trainingState.bestFitness = fitness;              trainingState.fitness = fitness;              addTrainingLog(`Gen ${generation}: fitness=${fitness.toFixed(4)}`);              broadcastTrainingUpdate({                generation,                fitness,                bestFitness: fitness,              });              log(`Worker: Gen ${generation} complete, fitness: ${fitness}`, 'training');            } else if (msg.type === 'complete') {              trainingState.running = false;              addTrainingLog(`Training complete! Best fitness: ${msg.data.bestFitness}`);              broadcastTrainingUpdate({ running: false });              log('Training worker complete', 'training');              trainingWorker = null;            } else if (msg.type === 'error') {              trainingState.running = false;              addTrainingLog(`Training error: ${msg.data}`);              log(`Training worker error: ${msg.data}`, 'error');              trainingWorker = null;            }          });                    trainingWorker.on('exit', (code) => {            log(`Training worker exited with code ${code}`, 'training');            trainingState.running = false;            trainingWorker = null;          });                    // Send start signal with config          trainingWorker.send({            type: 'start',            config: {              generations: 30,              populationSize: 50,              batchSize: 3,              corpusId: 20,            },          });                    log('Training worker started', 'training');                  } catch (err) {          log(`Training startup error: ${err}`, 'error');        }      }, 3000);    },  );  // It is the only port that is not firewalled.  // Single-listener invariant: only one bind attempt per process.  const port = parseInt(process.env.PORT || "5000", 10);  
+Let me verify the changes and check for any linter errors.
+The graceful shutdown handlers are now in place. Here's a summary of what was added:
+1. Single-listener invariant (lines 28-63):
+index.ts
+Lines 28-63
+// =============================================================================// L5 PORT STABILITY: Single-listener invariant + graceful shutdown// =============================================================================let serverListening = false;function shutdown(signal: string) {  if (!serverListening) {    log(`Received ${signal} but server never bound - exiting immediately`, 'shutdown');    process.exit(0);  }    log(`Received ${signal} - initiating graceful shutdown...`, 'shutdown');    // Stop training worker if running  if (trainingWorker) {    log('Terminating training worker...', 'shutdown');    trainingWorker.kill('SIGTERM');    trainingWorker = null;  }    httpServer.close((err) => {    if (err) {      log(`Error during server close: ${err.message}`, 'shutdown');      process.exit(1);    }    log('Server closed gracefully - port released', 'shutdown');    process.exit(0);  });    // Force exit after 5 seconds if graceful shutdown hangs  setTimeout(() => {    log('Graceful shutdown timed out - forcing exit', 'shutdown');    process.exit(1);  }, 5000);}// Register shutdown handlersprocess.on('SIGTERM', () => shutdown('SIGTERM'));process.on('SIGINT', () => shutdown('SIGINT'));
+2. One retry on EADDRINUSE - the tryListen() function:
+First bind failure: logs "Port 5000 in use; retrying once in 2s..." and retries after 2 seconds
+Second failure: logs a clear message to stop the other run and exits with code 1
+Sets serverListening = true only in the success callback
+Now when you stop the server (via Replit Stop or Ctrl+C), the SIGTERM/SIGINT handlers will:
+Terminate the training worker if running
+Call httpServer.close() to release the port
+Exit cleanly so the port is freed for the next start

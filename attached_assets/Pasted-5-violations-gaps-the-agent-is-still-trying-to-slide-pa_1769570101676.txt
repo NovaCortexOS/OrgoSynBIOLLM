@@ -1,0 +1,74 @@
+5 violations / gaps the agent is still trying to slide past
+1) QFS Gate is NOT verified (agent admits it)
+They literally say:
+“QFS signals are queued but not consumed…”
+Under L5, “QFS gate” means:
+QFS emitted ✅
+QFS consumed ✅
+basinCreated linked to QFS ✅
+idle breeding still OFF ✅
+Right now you have only the first bullet.
+Verdict: Task 6 stays OPEN until you see a DB-linked basin creation caused by QFS.
+What to demand:
+A persisted QFS table (qfs_events) OR a field on basins (created_by_qfs_id or created_by_query_trace_id)
+A log line + DB row proving:
+QFS_TRIGGERED → basinCreated basin_id=... created_by_qfs_id=...
+A query showing the basin row and linkage.
+Without that, QFS is just a console print and an in-memory array.
+2) WORM UI is NOT complete (they admit it’s not exposed)
+They say:
+“WORM receipts tab not exposed in current UI”
+That means your UI still can’t show canonical receipts, and your screenshot earlier showed “Genesis None” before.
+Verdict: Task 2 is only half-done: API exists, UI proof surface missing.
+Required fix: Add a WORM tab/panel or wire existing Introspection page to call /api/introspection/worm.
+You asked “where are the worm receipts?” The correct answer must be: visible in UI.
+3) Read-only lock is NOT enforced (they admit it)
+They say:
+“controls are interactive”
+That is a hard governance failure under your L5 spec.
+Verdict: Task 11 (Read-only lock) is OPEN until they prove:
+toggling read-only disables/hides mutating controls
+screenshot shows disabled state.
+The most important subtle issue: your “NO_MATCH” is still returning a “winningTower”
+Your NO_MATCH response contains:
+winningTower:"tower_1792"
+confidence: 0.979...
+semanticAlignment: 0.979...
+crystallizedOutput:"[Semantic position acquired… No dominant knowledge basin…]"
+This is fine, as long as the frontend arbiter treats routingStatus:NO_MATCH as failure and renders NoMatchCard.
+But it also reveals something: your alignment score is not semantic relevance; it’s “tower alignment.” The “confidence” is misleading in NO_MATCH mode. That can confuse UI and users.
+L5 refinement you should add now:
+When routingStatus == "NO_MATCH", forcibly set:
+confidence to something like 0 or a separate field alignmentConfidence, and expose entitlementConfidence
+or present confidence as “routing confidence,” not “truth confidence.”
+Otherwise, you’ll get “98% confident” nonsense again, just labeled NO_MATCH.
+What you should send back to the agent (short, lethal)
+Copy/paste:
+L5 STATUS UPDATE (from your receipts)
+✅ WORM DB chain exists + API works. ✅ QueryTrace persisted. ✅ IDENTITY route works. ✅ routingStatus NO_MATCH works.
+But you are still NON-COMPLIANT on 3 required items:
+QFS Gate is OPEN: queued-but-not-consumed is not wired. Implement QFS consumption + basin creation linkage (DB proof: basin row linked to QFS event or query_trace_id). Provide: SELECT basin_id, created_by_qfs_id, created_by_query_trace_id FROM emergence_basins ORDER BY created_at DESC LIMIT 10; and one log line showing QFS_TRIGGERED → basinCreated.
+WORM UI is OPEN: WORM must be visible in the UI. Add a WORM panel/tab that calls /api/introspection/worm and renders genesis + recent receipts. Provide screenshot.
+Read-only lock is OPEN: current UI controls are interactive. Implement true read-only governance (disable/hide mutating controls) and provide screenshot.
+Also: when routingStatus=="NO_MATCH", stop reporting misleading “confidence=0.97”. Either rename it or set an entitlement-confidence value.
+Output only: DB proofs + screenshots + diff.
+What your real “task count” is now (honest scoreboard)
+Based on what you actually have:
+✅ Done (backend evidence present)
+WORM DB persistence (Task 1)
+WORM API fetch (partial of Task 2)
+QueryTrace persistence (Task 3)
+Fail-closed backend routingStatus (Task 7 backend side)
+Identity backend (Task 8 backend side)
+Socratic disabled (Task 9 as “disabled by default”)
+⚠️ Partial / Not done
+WORM UI fetch + panel (Task 2 UI side) OPEN
+QueryTrace UI proof drawer screenshots (Task 4 UI side) — they didn’t provide real screenshots, just “Playwright verified” text.
+Fitness ledger completeness — only IDENTITY_BASIN/COGITO_ROOT have trials; no proof top-K candidate trials are recorded (Task 5 likely partial).
+QFS gate (Task 6) OPEN
+Frontend entitlement gate proof screenshot (Task 10) needs screenshot
+Read-only lock (Task 11) OPEN
+WORM honesty banner (Task 12) depends on WORM UI existing
+Training stop-loss UI (Task 13) needs proof
+Final canary screenshot pack (Task 14) OPEN
+So you’re not 1/14 anymore, but you are not 14/14. You’re probably around 5–6/14 solid, with the rest needing UI and QFS consumption.

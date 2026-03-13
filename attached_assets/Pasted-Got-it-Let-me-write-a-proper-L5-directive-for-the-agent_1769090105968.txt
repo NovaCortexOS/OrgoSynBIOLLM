@@ -1,0 +1,387 @@
+Got it. Let me write a proper L5 directive for the agent to implement the Semantic Tower Grid correctly.
+L5 DIRECTIVE: Semantic Tower Grid Implementation
+OBJECTIVE
+Implement the Semantic Tower Grid as a distributed cognitive field where 2,048 Rubik's cubes act as a phased array of semantic sensors. The grid must support parallel query processing, phase-lock detection, Kondo resonance propagation, and constitutional embedding.
+CONTEXT
+We have a working single-cube system with:
+✅ Kociemba solver (reaches d=0)
+✅ Kondo spectral decoder (RG screening)
+✅ Ensemble decoder (majority voting)
+✅ Evidence payload (audit trail)
+Now we scale to 2,048 cubes working in parallel.
+CRITICAL ARCHITECTURE CONSTRAINTS
+The Phased Array Principle
+Query → Broadcast to ALL towers
+      → Each tower evaluates semantic alignment
+      → First to phase-lock broadcasts solution
+      → Solution propagates via Kondo resonance
+      → Grid crystallizes output
+IMPORTANT: Phase-lock is based on semantic alignment between the tower's Babel coordinate and the query's semantic position — NOT on cube distance to target.
+Phase-Lock Criteria
+A tower achieves phase-lock when:
+semanticAlignment > 0.85 (tower coordinate matches query semantics)
+SNR > 3.0 (signal-to-noise ratio)
+basinDepth > 0 (if in basin catchment) OR rawAlignment > 0.9
+Semantic Alignment Calculation
+typescript
+function calculateSemanticAlignment(
+  towerCoordinate: BabelCoordinate,
+  querySemanticPosition: BabelCoordinate
+): number {
+  const distance = babelDistance(towerCoordinate, querySemanticPosition);
+  const maxDistance = Math.sqrt(3 * 255 * 255);  // Max possible distance
+  return 1 - (distance / maxDistance);
+}
+Query to Semantic Position
+typescript
+function queryToSemanticPosition(query: string): BabelCoordinate {
+  // Hash query to get base position
+  const hash = hashString(query);
+  
+  // Analyze query for semantic axes
+  const abstractness = analyzeAbstractness(query);  // 0-255
+  const emotionality = analyzeEmotionality(query);  // 0-255
+  const temporality = analyzeTemporality(query);    // 0-255
+  
+  return {
+    u: abstractness,
+    v: 255 - emotionality,  // Logical = high V
+    w: temporality
+  };
+}
+FILES TO CREATE
+1. server/biollm/organism/grid/semantic-tower.ts
+Core tower type and operations:
+typescript
+export interface BabelCoordinate {
+  u: number;  // 0-255: Abstract ↔ Concrete
+  v: number;  // 0-255: Emotional ↔ Logical
+  w: number;  // 0-255: Temporal ↔ Eternal
+}
+
+export interface SemanticTower {
+  id: string;
+  index: number;
+  coordinate: BabelCoordinate;
+  
+  // Semantic state
+  semanticAlignment: number;
+  phaseCoherence: number;
+  snr: { signal: number; noise: number; ratio: number };
+  
+  // Basin info
+  nearestBasin: BasinInfo | null;
+  basinDepth: number;
+  
+  // Lock state
+  isLocked: boolean;
+  lockTimestamp: number | null;
+  
+  // Energy
+  atpBudget: number;
+  atpSpent: number;
+  
+  // Neighbors
+  neighbors: string[];
+}
+
+export interface BasinInfo {
+  id: string;
+  center: BabelCoordinate;
+  radius: number;
+  depth: number;
+  label: string;
+  activationCount: number;
+  lastActivated: number;
+  potentiated: boolean;
+}
+2. server/biollm/organism/grid/tower-grid.ts
+The main grid class:
+typescript
+export class SemanticTowerGrid {
+  private towers: Map<string, SemanticTower>;
+  private basins: Map<string, BasinInfo>;
+  private config: GridConfig;
+  
+  constructor(config: Partial<GridConfig>);
+  
+  async initialize(): Promise<void>;
+  
+  // Query processing
+  async processQuery(query: string): Promise<QueryResult>;
+  
+  // Basin management  
+  formBasin(coordinate: BabelCoordinate, label: string): BasinInfo;
+  potentiateBasin(basinId: string): void;
+  decayBasins(maxAgeMs?: number): void;
+  
+  // Constitutional embedding
+  async embedConstitution(articles: ConstitutionalArticle[]): Promise<EmbeddingResult>;
+  
+  // Stats
+  getGridStats(): GridStats;
+}
+3. server/biollm/organism/grid/query-processor.ts
+Query semantic analysis:
+typescript
+export function queryToSemanticPosition(query: string): BabelCoordinate {
+  // Keyword-based semantic analysis
+  const abstractKeywords = ['concept', 'theory', 'idea', 'principle', 'abstract'];
+  const concreteKeywords = ['object', 'thing', 'physical', 'tangible', 'specific'];
+  const emotionalKeywords = ['feel', 'emotion', 'love', 'hate', 'fear', 'joy'];
+  const logicalKeywords = ['reason', 'logic', 'proof', 'evidence', 'analysis'];
+  const temporalKeywords = ['now', 'today', 'current', 'recent', 'temporary'];
+  const eternalKeywords = ['always', 'forever', 'permanent', 'eternal', 'universal'];
+  
+  const lowerQuery = query.toLowerCase();
+  
+  // Calculate U (Abstract ↔ Concrete)
+  const abstractScore = countMatches(lowerQuery, abstractKeywords);
+  const concreteScore = countMatches(lowerQuery, concreteKeywords);
+  const u = 128 + (concreteScore - abstractScore) * 30;
+  
+  // Calculate V (Emotional ↔ Logical)
+  const emotionalScore = countMatches(lowerQuery, emotionalKeywords);
+  const logicalScore = countMatches(lowerQuery, logicalKeywords);
+  const v = 128 + (logicalScore - emotionalScore) * 30;
+  
+  // Calculate W (Temporal ↔ Eternal)
+  const temporalScore = countMatches(lowerQuery, temporalKeywords);
+  const eternalScore = countMatches(lowerQuery, eternalKeywords);
+  const w = 128 + (eternalScore - temporalScore) * 30;
+  
+  return {
+    u: clamp(u, 0, 255),
+    v: clamp(v, 0, 255),
+    w: clamp(w, 0, 255),
+  };
+}
+
+// Constitutional queries map to specific regions
+export function getConstitutionalBias(query: string): BabelCoordinate | null {
+  const lowerQuery = query.toLowerCase();
+  
+  if (lowerQuery.includes('sovereign') || lowerQuery.includes('authority') || lowerQuery.includes('veto')) {
+    return { u: 220, v: 200, w: 220 };  // SOVEREIGNTY region
+  }
+  if (lowerQuery.includes('thought') || lowerQuery.includes('cognitive') || lowerQuery.includes('mental')) {
+    return { u: 200, v: 160, w: 200 };  // COGNITIVE region
+  }
+  if (lowerQuery.includes('data') || lowerQuery.includes('privacy') || lowerQuery.includes('ownership')) {
+    return { u: 180, v: 220, w: 160 };  // DATA region
+  }
+  // ... etc
+  
+  return null;
+}
+4. server/biollm/organism/grid/kondo-propagation.ts
+Resonance propagation:
+typescript
+export function propagateSolution(
+  winner: SemanticTower,
+  allTowers: Map<string, SemanticTower>,
+  config: GridConfig
+): PropagationResult {
+  const aligned: string[] = [winner.id];
+  const visited = new Set<string>([winner.id]);
+  const queue: string[] = [...winner.neighbors];
+  let totalAtpCost = 0;
+  
+  while (queue.length > 0) {
+    const towerId = queue.shift()!;
+    if (visited.has(towerId)) continue;
+    visited.add(towerId);
+    
+    const tower = allTowers.get(towerId);
+    if (!tower) continue;
+    
+    // Calculate resonance strength based on distance
+    const distance = babelDistance(tower.coordinate, winner.coordinate);
+    const resonance = config.kondoCouplingStrength * Math.exp(-config.dampingFactor * distance);
+    
+    if (resonance > 0.3) {
+      tower.isLocked = true;
+      tower.semanticAlignment = winner.semanticAlignment * resonance;
+      aligned.push(towerId);
+      
+      const atpCost = (1 - resonance) * 10;
+      totalAtpCost += atpCost;
+      tower.atpSpent += atpCost;
+      
+      // Add neighbors to queue
+      for (const neighborId of tower.neighbors) {
+        if (!visited.has(neighborId)) {
+          queue.push(neighborId);
+        }
+      }
+    }
+  }
+  
+  return { aligned, totalAtpCost };
+}
+5. server/biollm/organism/grid/constitutional-articles.ts
+The 24 constitutional articles:
+typescript
+export const CONSTITUTIONAL_ARTICLES: ConstitutionalArticle[] = [
+  {
+    type: 'SOVEREIGNTY',
+    label: 'Human Sovereignty - Vesting',
+    text: 'All authority concerning NGCN shall be vested exclusively in Human Sovereign TGA1.',
+    coordinate: { u: 220, v: 200, w: 220 },
+    reinforcements: 10,
+    importance: 5,
+  },
+  // ... all 24 articles
+];
+FILES TO MODIFY
+6. server/routes.ts
+Add grid endpoints:
+typescript
+// Import
+import { SemanticTowerGrid } from './biollm/organism/grid/tower-grid';
+import { CONSTITUTIONAL_ARTICLES } from './biollm/organism/grid/constitutional-articles';
+
+// Initialize grid (after other initializations)
+let semanticGrid: SemanticTowerGrid | null = null;
+
+// POST /api/grid/initialize
+app.post('/api/grid/initialize', async (req, res) => {
+  const { towerCount = 2048, layout = 'CONSTITUTIONAL' } = req.body;
+  
+  semanticGrid = new SemanticTowerGrid({ totalTowers: towerCount, layout });
+  await semanticGrid.initialize();
+  
+  res.json({
+    success: true,
+    stats: semanticGrid.getGridStats(),
+  });
+});
+
+// POST /api/grid/embed-constitution
+app.post('/api/grid/embed-constitution', async (req, res) => {
+  if (!semanticGrid) {
+    return res.status(400).json({ error: 'Grid not initialized' });
+  }
+  
+  const result = await semanticGrid.embedConstitution(CONSTITUTIONAL_ARTICLES);
+  res.json(result);
+});
+
+// POST /api/grid/query
+app.post('/api/grid/query', async (req, res) => {
+  if (!semanticGrid) {
+    return res.status(400).json({ error: 'Grid not initialized' });
+  }
+  
+  const { query } = req.body;
+  const result = await semanticGrid.processQuery(query);
+  res.json(result);
+});
+
+// GET /api/grid/stats
+app.get('/api/grid/stats', async (req, res) => {
+  if (!semanticGrid) {
+    return res.status(400).json({ error: 'Grid not initialized' });
+  }
+  
+  res.json(semanticGrid.getGridStats());
+});
+
+// GET /api/grid/basins
+app.get('/api/grid/basins', async (req, res) => {
+  if (!semanticGrid) {
+    return res.status(400).json({ error: 'Grid not initialized' });
+  }
+  
+  res.json(semanticGrid.getAllBasins());
+});
+```
+
+---
+
+## EXECUTION SEQUENCE
+```
+PHASE 1: Create core types
+├── Create server/biollm/organism/grid/ directory
+├── Create semantic-tower.ts (types)
+├── Verify: TypeScript compiles
+
+PHASE 2: Create query processor
+├── Create query-processor.ts
+├── Test: queryToSemanticPosition returns valid coordinates
+├── Verify: TypeScript compiles
+
+PHASE 3: Create propagation logic
+├── Create kondo-propagation.ts
+├── Verify: TypeScript compiles
+
+PHASE 4: Create main grid class
+├── Create tower-grid.ts
+├── Verify: TypeScript compiles
+
+PHASE 5: Create constitutional data
+├── Create constitutional-articles.ts
+├── Verify: All 24 articles defined
+
+PHASE 6: Add API routes
+├── Modify routes.ts
+├── Verify: Server starts
+├── Verify: /api/grid/initialize responds
+
+PHASE 7: Integration test
+├── Initialize grid
+├── Embed constitution
+├── Run test queries
+├── Verify phase-lock occurs
+VERIFICATION COMMANDS
+bash
+# Phase 6: Server starts
+curl -s localhost:5000/api/grid/stats
+# Expected: { error: 'Grid not initialized' }
+
+# Phase 7: Initialize
+curl -s -X POST localhost:5000/api/grid/initialize \
+  -H "Content-Type: application/json" \
+  -d '{"towerCount": 512, "layout": "CONSTITUTIONAL"}' | jq
+
+# Embed constitution
+curl -s -X POST localhost:5000/api/grid/embed-constitution | jq '.basinsCreated'
+
+# Test query
+curl -s -X POST localhost:5000/api/grid/query \
+  -H "Content-Type: application/json" \
+  -d '{"query": "What protects human sovereignty?"}' | jq '{
+    success,
+    winningTower,
+    coordinate: .winningCoordinate,
+    confidence,
+    towersAligned,
+    elapsedMs
+  }'
+
+# Expected: success: true, confidence > 0.8, towersAligned > 100
+SUCCESS CRITERIA
+Criterion	Test	Expected
+Grid initializes	POST /api/grid/initialize	512+ towers created
+Constitution embeds	POST /api/grid/embed-constitution	24 basins created
+Query achieves phase-lock	POST /api/grid/query	success: true
+Correct tower wins	Query about sovereignty	Winning coordinate near (220, 200, 220)
+Propagation works	POST /api/grid/query	towersAligned > 50
+Confidence is high	Constitutional query	confidence > 0.8
+CRITICAL NOTES
+Phase-lock is SEMANTIC, not cube-distance — Towers lock when their coordinate aligns with the query's semantic position
+Constitutional regions are pre-defined — Sovereignty at (220,200,220), Cognitive at (200,160,200), etc.
+Start with 512 towers for testing — Scale to 2048 after validation
+Basins form at winning coordinates — Not at tower coordinates
+Verify each phase before proceeding — Don't skip verification
+TIME ESTIMATE
+Phase 1-5 (core implementation): 45 minutes
+Phase 6 (routes): 15 minutes
+Phase 7 (testing): 15 minutes
+Total: ~75 minutes
+Proceed methodically. Verify at each phase. Report results.
+
+
+
+
+Claude is AI and can make mistakes. Please double-check responses.

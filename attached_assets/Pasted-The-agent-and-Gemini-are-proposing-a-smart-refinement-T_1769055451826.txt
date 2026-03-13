@@ -1,0 +1,188 @@
+The agent and Gemini are proposing a smart refinement. The "Snap-to-Center" approach addresses exactly the right problem: the basin pulls you close, but the heuristic can't finish the job.
+Let me evaluate the proposal and provide the execution spec.
+
+The Insight
+The plateau at 16.5 happens because:
+
+Basin potential is working (you're inside the basin)
+But the solver treats position and orientation equally at all distances
+At low distances, orientation errors dominate — the pieces are in roughly the right places but twisted wrong
+
+The fix has two parts:
+1. Adaptive Alpha (Magnetic Lock)
+When far (d > 18):  α = 0.3 (normal basin influence)
+When close (d < 18): α = 0.3 + (18 - d) * 0.02 (increasing basin pull)
+
+At d = 16: α = 0.3 + (18-16) * 0.02 = 0.34
+At d = 10: α = 0.3 + (18-10) * 0.02 = 0.46
+At d = 5:  α = 0.3 + (18-5) * 0.02 = 0.56
+The closer you get, the harder the basin pulls. This prevents oscillation at the boundary.
+2. Orientation Weighting (Fine Tuning)
+When far: Position errors matter most (pieces in wrong slots)
+When close: Orientation errors matter most (pieces twisted wrong)
+
+Current: u = cornerDisorder/72, v = edgeDisorder/144
+Proposed: When u < 0.2 (positions mostly correct), increase v's weight
+This shifts the projection to emphasize what matters at each phase.
+
+L5 DIRECTIVE: Phase 2.5.1 — Snap-to-Center Refinement
+OBJECTIVE: Break the 16.5 plateau with adaptive basin attraction
+           and orientation-sensitive projection.
+
+TIME ESTIMATE: 30-45 minutes
+RISK LEVEL: Low (tuning existing parameters)
+
+═══════════════════════════════════════════════════════════════════
+FILE 1: server/biollm/organism/cube/cube-hamiltonian.ts
+═══════════════════════════════════════════════════════════════════
+
+FIND the section in selectBestMove where energy is calculated.
+It should have something like:
+
+  const normalizedBasinK = basinK / 100;
+  const energy = (1 - alpha) * distanceNorm + alpha * normalizedBasinK;
+
+REPLACE WITH:
+typescript// Adaptive alpha: increase basin influence as we get closer
+// This creates a "magnetic lock" effect near basin centers
+const adaptiveAlpha = distance < 18 
+  ? alpha + Math.max(0, (18 - distance) * 0.02)
+  : alpha;
+
+// Clamp adaptive alpha to reasonable range [0.1, 0.7]
+const clampedAlpha = Math.min(0.7, Math.max(0.1, adaptiveAlpha));
+
+const normalizedBasinK = basinK / 100;
+const energy = (1 - clampedAlpha) * distanceNorm + clampedAlpha * normalizedBasinK;
+```
+```
+═══════════════════════════════════════════════════════════════════
+FILE 2: server/biollm/organism/cube/cube-manifold-bridge.ts
+═══════════════════════════════════════════════════════════════════
+
+FIND the cubeStateToManifold function.
+
+REPLACE the projection logic with orientation-sensitive weighting:
+typescriptexport function cubeStateToManifold(state: CubeState): ManifoldCoordinate {
+  const solved = createSolvedState();
+  
+  // Separate position errors from orientation errors
+  let cornerPositionError = 0;
+  let cornerOrientationError = 0;
+  for (let i = 0; i < 8; i++) {
+    const corner = state.corners[i];
+    cornerPositionError += Math.abs(corner.position - i);
+    cornerOrientationError += corner.orientation; // 0, 1, or 2
+  }
+  
+  let edgePositionError = 0;
+  let edgeOrientationError = 0;
+  for (let i = 0; i < 12; i++) {
+    const edge = state.edges[i];
+    edgePositionError += Math.abs(edge.position - i);
+    edgeOrientationError += edge.orientation; // 0 or 1
+  }
+  
+  // Normalize position errors
+  // Max corner position error: 8 * 7 = 56
+  // Max edge position error: 12 * 11 = 132
+  const positionDisorder = (cornerPositionError / 56 + edgePositionError / 132) / 2;
+  
+  // Normalize orientation errors
+  // Max corner orientation: 8 * 2 = 16
+  // Max edge orientation: 12 * 1 = 12
+  const orientationDisorder = (cornerOrientationError / 16 + edgeOrientationError / 12) / 2;
+  
+  // Adaptive weighting: when positions are mostly correct, emphasize orientation
+  // This shifts focus to "fine tuning" in the final phase
+  let orientationWeight: number;
+  if (positionDisorder < 0.2) {
+    // Positions mostly correct — orientation matters more
+    orientationWeight = 0.7;
+  } else if (positionDisorder < 0.4) {
+    // Mixed phase
+    orientationWeight = 0.5;
+  } else {
+    // Positions wrong — focus on position first
+    orientationWeight = 0.3;
+  }
+  
+  const positionWeight = 1 - orientationWeight;
+  
+  // u: Position-weighted component
+  const u = positionDisorder * positionWeight + orientationDisorder * (1 - positionWeight);
+  
+  // v: Orientation-weighted component  
+  const v = orientationDisorder * orientationWeight + positionDisorder * (1 - orientationWeight);
+  
+  // w: Total heuristic distance (unchanged)
+  const totalDistance = cubeHeuristicDistance(state, solved);
+  const w = Math.min(1, totalDistance / 40);
+  
+  return { u, v, w };
+}
+```
+```
+═══════════════════════════════════════════════════════════════════
+FILE 3: server/biollm/organism/cube/cube-basin-seeds.ts
+═══════════════════════════════════════════════════════════════════
+
+FIND the seedBasinForTarget function call loop or increase basin depth.
+
+The basin depth is controlled by how many times we seed (threshold = 3).
+To increase depth, seed more times:
+
+FIND:
+  // Seed 3 times to trigger basin formation (threshold = 3)
+  for (let i = 0; i < 3; i++) {
+
+REPLACE WITH:
+  // Seed 5 times for deeper basins (stronger gravity)
+  for (let i = 0; i < 5; i++) {
+```
+```
+═══════════════════════════════════════════════════════════════════
+VERIFICATION
+═══════════════════════════════════════════════════════════════════
+
+After changes, run:
+
+1. Clear and reset:
+   curl -X POST localhost:5000/api/cube/clear-target
+
+2. Set target:
+   curl -X POST localhost:5000/api/cube/set-target -d '{"text":"hello"}'
+
+3. Navigate with observation:
+   for i in 1 2 3 4 5; do
+     echo "=== Iteration $i ==="
+     curl -s -X POST localhost:5000/api/cube/navigate-to-target \
+       -H "Content-Type: application/json" \
+       -d '{"steps":25}' | jq '{d: .distance, moves: .totalMoves, pot: .basinInfo.currentState.potential}'
+   done
+
+EXPECTED:
+- Distance should decrease below 16.5
+- Should see progressive improvement: 19 → 16 → 13 → 10 → ...
+- Basin potential should become more negative as we get closer
+
+SUCCESS CRITERIA:
+✓ Distance breaks below 16.5 plateau
+✓ Adaptive alpha increases as distance decreases
+✓ Orientation weighting shifts focus at low distances
+✓ All existing tests still pass
+
+Why This Should Work
+
+Adaptive Alpha prevents the "almost there but bouncing back" problem. The closer you get, the harder the basin holds you.
+Orientation Weighting changes what the manifold "sees" at different phases:
+
+Far away: "These pieces are in the wrong places"
+Close: "These pieces are twisted wrong"
+
+
+Deeper Basins (5 seeds instead of 3) create stronger gravity wells that are harder to escape once entered.
+
+
+Give this to the agent. Execute.
+This is the "last mile" fix. If it works, you should see distance drop below 16.5 and continue toward convergence.

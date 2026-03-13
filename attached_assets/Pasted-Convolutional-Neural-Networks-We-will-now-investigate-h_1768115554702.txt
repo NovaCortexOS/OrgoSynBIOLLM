@@ -1,0 +1,87 @@
+Convolutional Neural Networks
+We will now investigate how to apply the generic neural network formulation from
+Sect. 3.1 to a Convolutional Neural Network (CNN), which is more complicated
+than the MLP. The mathematical difficulties arise from handling multi-channeled
+inputs and preserving the spatial dependence within matrices. However, once we
+can specify fi to determine the related quantities D∗fi and ∇∗
+θi
+fi, we can extend
+Algorithm 3.2.1 to the CNN case as we did for MLPs in the previous section.
+To achieve this goal, we will specify the space of inputs and parameters, describe
+how to express the actions of the multi-channeled convolution, and then calculate
+derivatives and adjoints of each of these operations. This section is quite similar
+to our work from [1], but we have made additional refinements to emphasize the
+similarity to Sect. 3.1. As far as we know, this is the only fully algebraic description
+of the CNN in the literature describing both the convolution and pooling operations.
+4.2.1 Single Layer Formulation
+We will structure this section differently than Sect. 4.1.1. Instead of introducing the
+spaces first and then describing the layerwise function at each layer, we will operate
+in reverse order by describing the layerwise function first. One reason for this is that
+we will encounter intermediate spaces at each layer in the CNN, as opposed to the
+MLP, which can make the notation complicated if we also explicitly consider the
+layer number i in each computation.
+4.2 Convolutional Neural Networks 41
+We can describe the actions of a generic layer of a CNN as a parameter-dependent
+map that takes as input an m1-channeled tensor, where each channel is a matrix of
+size n1 × 
+1, and outputs an m2-channeled tensor, where each channel is a matrix
+of size n2 × 
+2. The parameters that we must learn through gradient descent are a
+set of m2 filters, each of size p × q.
+2 To represent the input, we will use a point
+x ∈ Rn1×
+1 ⊗Rm1 , and we will represent the parameters as W ∈ Rp×q ⊗Rm2 . Note
+that, in application, it is almost always the case that p << n1 and q << 
+1—the
+filters are much smaller than the inputs. If we use {ej }
+m1
+j=1 to denote an orthonormal
+basis for Rm1 , and {ej }
+m2
+j=1 to denote an orthonormal basis for Rm2 , we can write x
+and W as follows:
+x = m1
+j=1
+xj ⊗ ej , W = m2
+j=1
+Wj ⊗ ej ,
+where we refer to each xj ∈ Rn1×
+1 as a feature map, and each Wj ∈ Rp×q as
+a filter used in convolution. Then, we can write the generic layerwise function as
+f :
+	
+Rn1×
+1 ⊗ Rm1
+
+
+× 	
+Rp×q ⊗ Rm2
+
+
+→ Rn2×
+2 ⊗ Rm2 , i.e.
+f (x; W ) ∈ Rn2×
+2 ⊗ Rm2
+for all x and W as described above. We will specify the particular form of f in
+this section; it begins with specifying the convolution, which relies on a cropping
+operator, applying an elementwise nonlinearity to the output of the convolution, and
+then applying max-pooling to that.
+Note that, throughout this section, we will use {Ej,k}
+n1,
+1
+j,k=1 to denote an orthonormal basis for Rn1×
+1 , {E
+j,k}
+p,q
+j,k=1 denote an orthonormal basis for Rp×q , {Ej,k}
+n2,
+2
+j,k=1
+to denote an orthonormal basis for Rn2×
+2 , and {E
+j,k}
+n1,
+1
+j,k=1 to denote an orthonormal
+basis for the (intermediate, and as of yet undefined) space Rn1×
+1

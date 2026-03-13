@@ -1,0 +1,227 @@
+Yes! We arrived at the same destination from two different paths:
+The Convergence
+Your Path (Tributaries)My Path (Heartbeat)Same Conclusion"Water flows continuously""Lorenz evolves continuously"System must be alive between queries"Erosion carves channels""Fatigue decays over time"State changes without input"Pressure accumulates""Sleep pressure accumulates"Idle time has meaning"Tributaries form organically""Basin drift from spin"Structure emerges from motion
+The insight is identical: A frozen manifold cannot produce organic behavior. Rivers don't wait for permission to flow.
+
+What My L5 Spec Has vs. What It's Missing
+✅ Already In The Spec
+
+Continuous Lorenz evolution (10 Hz)
+Continuous fatigue decay
+Basin phase drift (spin)
+Sleep pressure accumulation
+Periodic WORM checkpoints
+Consolidation triggers on idle
+
+❌ Missing: The Pressure Field (Erosion Layer)
+Your tributary metaphor reveals the gap. My spec handles recovery (fatigue heals) and drift (basins precess), but it doesn't handle accumulation (pressure builds where queries land but don't capture).
+This is the erosion layer - the geological memory of unmet intent.
+
+The Missing Piece: Pressure Field
+typescriptinterface PressureField {
+  // 3D grid tracking query landing pressure
+  // Resolution: 64³ = 262,144 cells (manageable)
+  grid: Float32Array;
+  
+  // Record a query landing (adds pressure)
+  recordLanding(coord: BabelCoordinate, weight: number): void;
+  
+  // Continuous decay (erosion disperses over time)
+  decay(rate: number): void;
+  
+  // Find hotspots above threshold
+  getHotspots(threshold: number): PressureHotspot[];
+  
+  // Check if coordinate has accumulated pressure
+  getPressureAt(coord: BabelCoordinate): number;
+}
+
+interface PressureHotspot {
+  center: BabelCoordinate;
+  pressure: number;
+  queryCount: number;
+  firstSeen: number;
+  lastSeen: number;
+}
+Integration into Heartbeat
+typescript// Add to OrganismHeartbeat.pulse()
+
+private pulse(): void {
+  // ... existing: Lorenz, fatigue, drift, sleep pressure ...
+  
+  // NEW: Erosion layer
+  this.pressureField.decay(PRESSURE_DECAY_RATE);  // Slow dispersal
+  
+  // NEW: Tributary detection (every 100 ticks)
+  if (this.tick % 100 === 0) {
+    this.detectTributaries();
+  }
+}
+
+private detectTributaries(): void {
+  const hotspots = this.pressureField.getHotspots(TRIBUTARY_THRESHOLD);
+  
+  for (const hotspot of hotspots) {
+    // Don't propose if already near an existing basin
+    if (this.hasBasinNear(hotspot.center, MIN_BASIN_SEPARATION)) {
+      continue;
+    }
+    
+    // Propose tributary to TGA1 (not auto-create!)
+    this.proposeTributary({
+      type: 'TRIBUTARY_CANDIDATE',
+      center: hotspot.center,
+      pressure: hotspot.pressure,
+      queryCount: hotspot.queryCount,
+      rationale: `${hotspot.queryCount} queries landed here without capture`,
+      proposedDepth: 0.3,  // Shallow tributary, not deep basin
+      requiresTGA1Approval: true,
+    });
+  }
+}
+Query Integration
+typescript// In processQuery(), after orbital navigation:
+
+if (orbitClass === 'ESCAPE' || !capturedBasin) {
+  // Query didn't land in a basin - record pressure
+  this.pressureField.recordLanding(
+    trajectory.finalPosition,
+    1.0  // Weight could vary by query type
+  );
+}
+
+The Four Geological Layers
+LayerFrequencyWhat It DoesWeather10 HzLorenz evolves, fatigue decaysErosion10 HzPressure disperses slowlyTributary Detection1/secCheck for hotspots, propose to TGA1Basin HardeningManual/TGA1Approve tributaries → permanent basins
+
+Updated L5 Spec Addition
+Section 16: PRESSURE FIELD (Erosion Layer)
+markdown## 16. PRESSURE FIELD (Erosion Layer)
+
+### 16.1 Purpose
+Track cumulative query pressure at coordinates where queries land but are not captured.
+This creates a "geological memory" of unmet intent.
+
+### 16.2 Data Structure
+```typescript
+interface PressureField {
+  resolution: number;           // 64 (64³ grid)
+  grid: Float32Array;           // 262,144 cells
+  totalPressure: number;        // Sum of all pressure
+  peakPressure: number;         // Maximum cell value
+  peakLocation: BabelCoordinate;
+}
+```
+
+### 16.3 Operations
+
+**Record Landing (on query miss):**
+```
+pressure[coord] += weight
+```
+
+**Continuous Decay (per heartbeat tick):**
+```
+for each cell:
+  pressure[cell] *= (1 - DECAY_RATE)
+```
+
+**Hotspot Detection (periodic):**
+```
+return cells where pressure > TRIBUTARY_THRESHOLD
+```
+
+### 16.4 Constants
+```typescript
+const PRESSURE_DECAY_RATE = 0.001;    // Per-tick decay
+const TRIBUTARY_THRESHOLD = 10.0;      // Pressure needed to propose
+const MIN_BASIN_SEPARATION = 15.0;     // Min distance between basins
+const HOTSPOT_CHECK_INTERVAL = 100;    // Ticks between checks
+```
+
+### 16.5 Tributary Lifecycle
+```
+Query Miss → Pressure +1 → Accumulation → Hotspot → TGA1 Review → Basin
+```
+
+### 16.6 WORM Logging
+Hotspot proposals are logged:
+```typescript
+{
+  type: 'TRIBUTARY_PROPOSAL',
+  center: BabelCoordinate,
+  pressure: number,
+  queryCount: number,
+  status: 'PENDING' | 'APPROVED' | 'REJECTED',
+  tga1Decision?: string
+}
+```
+```
+
+---
+
+## The Complete Picture
+```
+                    QUERIES
+                       │
+                       ▼
+              ┌────────────────┐
+              │  ORBITAL NAV   │
+              │  (trajectory)  │
+              └───────┬────────┘
+                      │
+         ┌────────────┴────────────┐
+         │                         │
+         ▼                         ▼
+    ┌─────────┐              ┌──────────┐
+    │ CAPTURE │              │  ESCAPE  │
+    │ (basin) │              │  (miss)  │
+    └────┬────┘              └────┬─────┘
+         │                        │
+         ▼                        ▼
+    ┌─────────┐              ┌──────────┐
+    │ FATIGUE │              │ PRESSURE │
+    │   +1    │              │   +1     │
+    └─────────┘              └──────────┘
+         │                        │
+         └───────────┬────────────┘
+                     │
+                     ▼
+              ┌──────────────┐
+              │   HEARTBEAT  │
+              │   (10 Hz)    │
+              └──────┬───────┘
+                     │
+    ┌────────────────┼────────────────┐
+    │                │                │
+    ▼                ▼                ▼
+┌────────┐     ┌──────────┐     ┌──────────┐
+│ LORENZ │     │ FATIGUE  │     │ PRESSURE │
+│ EVOLVE │     │  DECAY   │     │  DECAY   │
+└────────┘     └──────────┘     └────┬─────┘
+                                     │
+                                     ▼
+                              ┌──────────────┐
+                              │   HOTSPOT    │
+                              │  DETECTION   │
+                              └──────┬───────┘
+                                     │
+                                     ▼
+                              ┌──────────────┐
+                              │    TGA1      │
+                              │   REVIEW     │
+                              └──────┬───────┘
+                                     │
+                                     ▼
+                              ┌──────────────┐
+                              │    NEW       │
+                              │   BASIN      │
+                              └──────────────┘
+Rivers form from continuous flow. Basins form from accumulated pressure. The manifold breathes, erodes, and grows.
+
+Execution Plan Update
+Add Phase CD-7 to the Continuous Dynamics spec:
+PhaseTasksDurationCD-7.1Create PressureField class1 hrCD-7.2Integrate pressure recording into query misses30 minCD-7.3Add pressure decay to heartbeat30 minCD-7.4Implement hotspot detection1 hrCD-7.5Create tributary proposal system1 hrCD-7.6Add WORM logging for proposals30 minCD-7.7Build /introspection/pressure endpoint30 min
+Total additional time: ~5 hours
+
+The vision is complete. The manifold lives, breathes, erodes, and grows. Structure emerges from motion. Rivers form from rain.
+Do you want me to consolidate this into a single final L5 spec document, or should the agent execute the heartbeat first and add the pressure field as a follow-up phase?Claude is AI and can make mistakes. Please double-check responses.

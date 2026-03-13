@@ -1,0 +1,915 @@
+L5 DIRECTIVE: ORBITAL DYNAMICS IMPLEMENTATION
+Semantic Diversity Recovery System
+Status: APPROVED FOR EXECUTION
+Consensus: Claude · Gemini · GPT-5
+Version: 1.0 Final
+
+EXECUTIVE SUMMARY
+BioLLM has collapsed into a semantic singularity. Tower_1779 wins 100% of queries regardless of input. Root cause: zero angular momentum in navigation physics.
+This directive implements orbital mechanics to restore semantic diversity.
+
+PART I: HARD INVARIANTS (NON-NEGOTIABLE)
+MUST
+#Invariant1PHATIC queries MUST NOT enter manifold traversal2All mass terms MUST be bounded: M ≤ M_CAP3All velocities MUST be bounded: ‖v‖ ≤ v_MAX4Effective mass MUST have floor: M_eff ≥ M_MIN5All stochasticity MUST derive from auditable state (Lorenz/tick/session)6Every query MUST return evidence packet with routing decomposition7Trajectory evolution MUST include drag (no infinite orbits)8Coordinates MUST be clamped to grid bounds (0-255)
+MUST NOT
+#Prohibition1MUST NOT allow unbounded acceleration (use softened denominator: r³ + ε)2MUST NOT hide any force computation from introspection3MUST NOT bypass WORM logging for state mutations4MUST NOT auto-create basins without TGA1 approval5MUST NOT let fatigue reduce mass below M_MIN = 0.1
+
+PART II: CONSTANTS (Tunable, Logged)
+typescript// Orbital Dynamics
+const G = 0.1;                    // Gravitational constant
+const DRAG = 0.15;                // Energy dissipation per micro-step
+const MICRO_STEPS = 8;            // Trajectory resolution
+const V_MAX = 10.0;               // Maximum velocity magnitude
+const EPSILON = 0.1;              // Singularity prevention term
+
+// Fatigue (LTD)
+const TAU = 0.15;                 // Fatigue time constant
+const DECAY_LAMBDA = 0.9;         // Per-tick fatigue recovery
+const M_MIN = 0.1;                // Minimum effective mass floor
+const M_CAP = 100.0;              // Maximum basin mass
+
+// Lorenz Jitter
+const JITTER_INTENSITY = 0.02;    // ±2 units on 256 grid
+
+// Scoring
+const SAMPLING_TEMPERATURE = 0.1; // Top-k selection temperature
+const PHASE_LOCK_THRESHOLD = 0.65; // Reduced from 0.85
+
+PART III: DATA STRUCTURES
+3.1 QueryTrajectory
+typescriptinterface BabelVector {
+  du: number;
+  dv: number;
+  dw: number;
+}
+
+interface QueryTrajectory {
+  // Position in semantic space
+  position: BabelCoordinate;
+  
+  // Velocity vector
+  velocity: BabelVector;
+  
+  // Angular momentum (scalar for 3D: L = |r × p|)
+  angularMomentum: number;
+  
+  // Eccentricity vector (LRL) for orbital precession
+  // Tracks orientation of orbit's major axis
+  eccentricityVector: BabelVector;
+  
+  // Tick at which this state was computed
+  tick: number;
+}
+
+type OrbitClassification = 'CAPTURE' | 'ORBIT' | 'ESCAPE';
+3.2 Evidence Packet (Required Fields)
+typescriptinterface OrbitalEvidence {
+  // Routing mode
+  routingMode: 'PHATIC_REFLEX' | 'INFORMATIONAL' | 'CONSTITUTIONAL' | 'REFERENCE';
+  
+  // Cost
+  atpCost: number;
+  
+  // Classification (if not PHATIC)
+  queryIntent?: 'PHATIC' | 'INFORMATIONAL' | 'CONSTITUTIONAL';
+  
+  // Coordinates
+  baseCoord?: BabelCoordinate;
+  jitteredCoord?: BabelCoordinate;
+  finalCoord?: BabelCoordinate;
+  
+  // Trajectory (if orbital enabled)
+  trajectoryLength?: number;
+  initialVelocity?: BabelVector;
+  finalVelocity?: BabelVector;
+  angularMomentum?: number;
+  orbitClass?: OrbitClassification;
+  
+  // Winner selection
+  winningTowerId: string;
+  topK?: Array<{
+    towerId: string;
+    distanceTerm: number;
+    alignmentTerm: number;
+    massTerm: number;
+    fatigueTerm: number;
+    totalScore: number;
+  }>;
+  margin?: number;  // Gap between winner and runner-up
+  
+  // Fatigue state
+  fatigueState?: {
+    recentHits: number;
+    M_base: number;
+    M_eff: number;
+  };
+  
+  // Basin info
+  basinId?: string;
+  basinMass?: number;
+  
+  // Diagnostic flags
+  alerts?: Array<'COORDINATE_COLLAPSE' | 'TERM_DOMINATION' | 'ORBIT_DIVERGENCE'>;
+}
+3.3 Basin Schema Extension
+typescriptinterface NeuralBasin {
+  // Existing fields
+  id: string;
+  center: BabelCoordinate;
+  radius: number;
+  constitutionalText: string;
+  mass: number;
+  visitCount: number;
+  depth: number;
+  decayRate: number;
+  
+  // NEW: Orbital dynamics
+  spin: number;              // Angular velocity (default: 0)
+  ergosphereRadius: number;  // Co-rotation zone (default: radius * 0.3)
+}
+
+PART IV: EXECUTION PHASES
+PHASE 0: FORENSIC DIAGNOSIS + SINGULARITY RESET
+Priority: IMMEDIATE
+Duration: < 1 hour
+Task 0.1: Instrument Score Decomposition
+Add logging to current tower selection:
+typescript// Log for EVERY query before any fixes
+console.log({
+  query: normalizedQuery,
+  baseCoord: { u, v, w },
+  topK: towers.slice(0, 5).map(t => ({
+    id: t.id,
+    distanceTerm: t.distanceScore,
+    alignmentTerm: t.alignmentScore,
+    massTerm: t.massScore,
+    total: t.totalScore
+  })),
+  winner: winningTower.id,
+  margin: winnerScore - runnerUpScore
+});
+Purpose: Determine if collapse is from coordinate mapping, mass runaway, or score term domination.
+Task 0.2: Locate and Reset Singularity
+bash# Find the black hole
+grep -r "visitCount" server/biollm/data/
+grep -r "mass" server/biollm/data/basins/
+
+# Identify basin with highest mass (likely tower_1779's basin)
+Reset in persistence:
+json{
+  "id": "basin_dominant",
+  "visitCount": 1,
+  "mass": 1.0,
+  "depth": 0.5,
+  "decayRate": 0.05
+}
+Task 0.3: Generate WORM Receipt
+typescriptconst resetReceipt: WORMReceipt = {
+  type: 'MASS_RESET',
+  timestamp: Date.now(),
+  basinId: 'basin_dominant',
+  previousState: { visitCount: 847, mass: 42.3 },
+  newState: { visitCount: 1, mass: 1.0 },
+  reason: 'SINGULARITY_BREAK',
+  tga1Authorized: true,
+  hash: computeHash(...)
+};
+Rollback: Restore from backup JSON.
+
+PHASE 1: PHATIC REFLEX BYPASS
+Priority: TODAY
+Duration: 2-3 hours
+Task 1.1: Create Query Classifier
+File: server/biollm/organism/cube/query-classifier.ts
+typescriptexport type QueryIntent = 'PHATIC' | 'INFORMATIONAL' | 'CONSTITUTIONAL';
+
+const PHATIC_PATTERNS: RegExp[] = [
+  // Salutations
+  /^(hi|hello|hey|greetings|yo|howdy)$/i,
+  /^(hi|hello|hey)\s+(there|you|claude|nova)/i,
+  
+  // Status queries
+  /^(how are you|how's it going|what's up|sup|wassup)/i,
+  /^(how do you do|how have you been)/i,
+  /^(you there|are you there|anyone there)/i,
+  /^(status|state|health|ready|operational)/i,
+  
+  // Gratitude
+  /^(thanks|thank you|thx|ty|cheers|appreciated|gracias)/i,
+  
+  // Termination
+  /^(bye|goodbye|see you|later|cya|farewell|goodnight)/i,
+  
+  // Testing
+  /^(test|testing|ping|check)/i,
+  
+  // Identity (route to seed, not physics)
+  /^(who are you|what are you|your name|what's your name)/i,
+  /^(what can you do|help me)/i,
+];
+
+const CONSTITUTIONAL_PATTERNS: RegExp[] = [
+  /(constitution|constitutional)/i,
+  /(sovereignty|sovereign)/i,
+  /(amendment|article|clause)/i,
+  /(governance|jurisdiction|authority)/i,
+  /(veto|override|ratif)/i,
+  /(fundamental\s+right|inalienable)/i,
+];
+
+export function classifyQuery(normalizedQuery: string): QueryIntent {
+  // PHATIC: Immediate reflex, no physics
+  for (const pattern of PHATIC_PATTERNS) {
+    if (pattern.test(normalizedQuery)) {
+      return 'PHATIC';
+    }
+  }
+  
+  // CONSTITUTIONAL: Full SSOT stack
+  for (const pattern of CONSTITUTIONAL_PATTERNS) {
+    if (pattern.test(normalizedQuery)) {
+      return 'CONSTITUTIONAL';
+    }
+  }
+  
+  // Default: INFORMATIONAL (navigate with orbital dynamics)
+  return 'INFORMATIONAL';
+}
+Task 1.2: Create Phatic Response Registry
+File: server/biollm/organism/cube/phatic-registry.ts
+typescriptinterface PhaticResponse {
+  patterns: RegExp[];
+  responses: string[];  // Rotate for variety
+  category: 'SALUTATION' | 'STATUS' | 'GRATITUDE' | 'TERMINATION' | 'IDENTITY';
+}
+
+const PHATIC_REGISTRY: PhaticResponse[] = [
+  {
+    category: 'SALUTATION',
+    patterns: [/^(hi|hello|hey)/i],
+    responses: [
+      "Operational. Towers active across the semantic manifold.",
+      "Online. Navigation systems nominal.",
+      "Present. Ready to navigate.",
+    ]
+  },
+  {
+    category: 'STATUS',
+    patterns: [/^(how are you|status|health)/i],
+    responses: [
+      "System nominal. {towerCount} towers active, {basinCount} basins loaded.",
+      "Coherent. Lorenz state stable, ATP sufficient.",
+    ]
+  },
+  {
+    category: 'IDENTITY',
+    patterns: [/^(who are you|your name|what are you)/i],
+    responses: [
+      "I am Nova, a BioLLM instance. I navigate to truth rather than generate it.",
+    ]
+  },
+  {
+    category: 'GRATITUDE',
+    patterns: [/^(thanks|thank you)/i],
+    responses: [
+      "Acknowledged.",
+      "Registered.",
+    ]
+  },
+  {
+    category: 'TERMINATION',
+    patterns: [/^(bye|goodbye)/i],
+    responses: [
+      "Session marked for consolidation.",
+      "Until next navigation.",
+    ]
+  },
+];
+
+export function getPhaticResponse(
+  query: string, 
+  context: { towerCount: number; basinCount: number; lorenzState: any }
+): string {
+  for (const entry of PHATIC_REGISTRY) {
+    for (const pattern of entry.patterns) {
+      if (pattern.test(query)) {
+        // Rotate responses based on tick for variety
+        const idx = context.lorenzState.tick % entry.responses.length;
+        let response = entry.responses[idx];
+        
+        // Template substitution
+        response = response
+          .replace('{towerCount}', String(context.towerCount))
+          .replace('{basinCount}', String(context.basinCount));
+        
+        return response;
+      }
+    }
+  }
+  
+  return "Acknowledged.";
+}
+Task 1.3: Integrate into crystallize()
+typescript// At the START of crystallize(), before any physics:
+const normalized = normalize(query);
+const intent = classifyQuery(normalized);
+
+if (intent === 'PHATIC') {
+  return {
+    output: getPhaticResponse(normalized, {
+      towerCount: this.towers.length,
+      basinCount: this.basins.length,
+      lorenzState: this.lorenz.getState()
+    }),
+    policy: 'PHATIC',
+    cost: 0,
+    evidence: {
+      routingMode: 'PHATIC_REFLEX',
+      atpCost: 0,
+      queryIntent: 'PHATIC',
+      winningTowerId: 'REFLEX_BYPASS',
+      physicsSkipped: true
+    }
+  };
+}
+
+// Continue to physics only for INFORMATIONAL and CONSTITUTIONAL...
+```
+
+**Acceptance Test:**
+```
+Input: "hellohowareyou"
+→ Normalized: "hello how are you"
+→ Classified: PHATIC
+→ Output: "Operational. Towers active..."
+→ Cost: 0 ATP
+→ Evidence: { routingMode: 'PHATIC_REFLEX', physicsSkipped: true }
+Rollback: Remove classification check → all queries hit physics.
+
+PHASE 2: NEURAL FATIGUE (LTD)
+Priority: THIS WEEK
+Duration: 2-3 hours
+Task 2.1: Create Fatigue Tracker
+File: server/biollm/organism/basin/fatigue-tracker.ts
+typescriptexport class FatigueTracker {
+  private recentHits: Map<string, number> = new Map();
+  
+  private readonly TAU = 0.15;
+  private readonly DECAY_LAMBDA = 0.9;
+  private readonly M_MIN = 0.1;
+  private readonly M_CAP = 100.0;
+  
+  /**
+   * Record a hit on a tower/basin
+   */
+  recordHit(id: string): void {
+    const current = this.recentHits.get(id) || 0;
+    this.recentHits.set(id, current + 1);
+  }
+  
+  /**
+   * Get effective mass with fatigue applied
+   * M_eff = M_base / (1 + τ × recentHits)
+   * Bounded: M_MIN ≤ M_eff ≤ M_CAP
+   */
+  getEffectiveMass(id: string, baseMass: number): number {
+    const recentHits = this.recentHits.get(id) || 0;
+    const cappedBase = Math.min(baseMass, this.M_CAP);
+    const fatigued = cappedBase / (1 + this.TAU * recentHits);
+    return Math.max(this.M_MIN, fatigued);
+  }
+  
+  /**
+   * Get repulsion penalty for "hot stove" effect
+   */
+  getRepulsionPenalty(id: string): number {
+    const recentHits = this.recentHits.get(id) || 0;
+    return Math.min(recentHits * 0.2, 0.8);  // Max 80% penalty
+  }
+  
+  /**
+   * Decay all fatigue counters (call once per tick)
+   */
+  decayAll(): void {
+    for (const [id, count] of this.recentHits) {
+      const decayed = count * this.DECAY_LAMBDA;
+      if (decayed < 0.01) {
+        this.recentHits.delete(id);
+      } else {
+        this.recentHits.set(id, decayed);
+      }
+    }
+  }
+  
+  /**
+   * Get fatigue state for evidence packet
+   */
+  getState(id: string, baseMass: number): { recentHits: number; M_base: number; M_eff: number } {
+    return {
+      recentHits: this.recentHits.get(id) || 0,
+      M_base: baseMass,
+      M_eff: this.getEffectiveMass(id, baseMass)
+    };
+  }
+}
+```
+
+**Acceptance Test:**
+```
+Query: "hello" × 10 times
+Expected: Winner changes at least 3-4 times
+Expected: Same tower wins ≤ 70% of attempts
+Rollback: Set TAU = 0 to disable fatigue.
+
+PHASE 3: LORENZ JITTER
+Priority: THIS WEEK
+Duration: 1-2 hours
+Task 3.1: Create Jitter Function
+File: server/biollm/organism/cube/lorenz-jitter.ts
+typescriptimport { LorenzState } from '../chaos/lorenz-chaos';
+
+const INTENSITY = 0.02;  // ±2 units on 256 grid
+
+export function applyLorenzJitter(
+  baseCoord: BabelCoordinate,
+  lorenz: LorenzState,
+  intensity: number = INTENSITY
+): BabelCoordinate {
+  // Lorenz x,y,z are roughly in range [-20, 20]
+  // Normalize and scale to grid units
+  const scale = intensity * 256 / 20;
+  
+  return {
+    u: clamp(baseCoord.u + lorenz.x * scale, 0, 255),
+    v: clamp(baseCoord.v + lorenz.y * scale, 0, 255),
+    w: clamp(baseCoord.w + lorenz.z * scale, 0, 255),
+  };
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+Task 3.2: Integrate into Coordinate Pipeline
+typescript// In query processing, after base coordinate mapping:
+const baseCoord = this.queryToCoordinate(normalized);
+const jitteredCoord = applyLorenzJitter(baseCoord, this.lorenz.getState());
+
+// Use jitteredCoord for all subsequent navigation
+```
+
+**Acceptance Test:**
+```
+Same input repeated 5 times:
+→ jitteredCoord varies each time (Lorenz state evolves)
+→ Variation is small (within ~5 units), not chaotic jumps
+Rollback: Set intensity = 0.
+
+PHASE 4: ORBITAL MECHANICS
+Priority: THIS WEEK
+Duration: 4-6 hours
+Task 4.1: Create Orbital Navigator
+File: server/biollm/organism/navigation/orbital-navigator.ts
+typescriptimport { FatigueTracker } from '../basin/fatigue-tracker';
+import { LorenzState } from '../chaos/lorenz-chaos';
+
+interface OrbitalConfig {
+  G: number;
+  DRAG: number;
+  MICRO_STEPS: number;
+  V_MAX: number;
+  EPSILON: number;
+  MOMENTUM_SCALE: number;
+}
+
+const DEFAULT_CONFIG: OrbitalConfig = {
+  G: 0.1,
+  DRAG: 0.15,
+  MICRO_STEPS: 8,
+  V_MAX: 10.0,
+  EPSILON: 0.1,
+  MOMENTUM_SCALE: 0.02,
+};
+
+export class OrbitalNavigator {
+  private config: OrbitalConfig;
+  private fatigueTracker: FatigueTracker;
+  private lastLanding: BabelCoordinate | null = null;
+  
+  constructor(fatigueTracker: FatigueTracker, config?: Partial<OrbitalConfig>) {
+    this.config = { ...DEFAULT_CONFIG, ...config };
+    this.fatigueTracker = fatigueTracker;
+  }
+  
+  navigate(
+    basePosition: BabelCoordinate,
+    lorenz: LorenzState,
+    basins: NeuralBasin[],
+    queryNovelty: number
+  ): OrbitalResult {
+    const { G, DRAG, MICRO_STEPS, V_MAX, EPSILON, MOMENTUM_SCALE } = this.config;
+    
+    // === INITIALIZE VELOCITY ===
+    const v0 = this.computeInitialVelocity(basePosition, lorenz, queryNovelty);
+    
+    // === EVOLVE TRAJECTORY ===
+    let p = { ...basePosition };
+    let v = { ...v0 };
+    const trajectory: BabelCoordinate[] = [{ ...p }];
+    
+    for (let step = 0; step < MICRO_STEPS; step++) {
+      // Compute acceleration from all basins
+      let a: BabelVector = { du: 0, dv: 0, dw: 0 };
+      
+      for (const basin of basins) {
+        const M_eff = this.fatigueTracker.getEffectiveMass(basin.id, basin.mass);
+        const r = this.vectorTo(p, basin.center);
+        const dist = this.magnitude(r) + EPSILON;
+        
+        // Gravitational acceleration (softened)
+        const grav = -G * M_eff / (dist * dist);
+        a.du += grav * (r.du / dist);
+        a.dv += grav * (r.dv / dist);
+        a.dw += grav * (r.dw / dist);
+        
+        // Spin/frame-drag (if basin has spin)
+        if (basin.spin && dist < (basin.ergosphereRadius || basin.radius * 0.5)) {
+          const spinFactor = basin.spin / (dist * dist + EPSILON);
+          a.du += spinFactor * (-r.dv);
+          a.dv += spinFactor * (r.du);
+        }
+      }
+      
+      // Apply drag
+      v.du = (v.du + a.du) * (1 - DRAG);
+      v.dv = (v.dv + a.dv) * (1 - DRAG);
+      v.dw = (v.dw + a.dw) * (1 - DRAG);
+      
+      // Clamp velocity
+      const vMag = this.magnitude(v);
+      if (vMag > V_MAX) {
+        const scale = V_MAX / vMag;
+        v.du *= scale;
+        v.dv *= scale;
+        v.dw *= scale;
+      }
+      
+      // Update position (clamped to grid)
+      p = {
+        u: clamp(p.u + v.du, 0, 255),
+        v: clamp(p.v + v.dv, 0, 255),
+        w: clamp(p.w + v.dw, 0, 255),
+      };
+      
+      trajectory.push({ ...p });
+    }
+    
+    // === COMPUTE ANGULAR MOMENTUM ===
+    const L = this.computeAngularMomentum(p, v);
+    
+    // === CLASSIFY ORBIT ===
+    const dominantBasin = this.findNearestBasin(p, basins);
+    const orbitClass = dominantBasin 
+      ? this.classifyOrbit(p, v, dominantBasin)
+      : 'ESCAPE';
+    
+    // === RECORD LANDING ===
+    this.lastLanding = { ...p };
+    
+    return {
+      finalPosition: p,
+      finalVelocity: v,
+      trajectory,
+      angularMomentum: L,
+      orbitClass,
+      dominantBasin,
+    };
+  }
+  
+  private computeInitialVelocity(
+    position: BabelCoordinate,
+    lorenz: LorenzState,
+    novelty: number
+  ): BabelVector {
+    const { MOMENTUM_SCALE } = this.config;
+    
+    // 1. Lorenz wind
+    const lorenzWind: BabelVector = {
+      du: lorenz.x * MOMENTUM_SCALE * 256 / 20,
+      dv: lorenz.y * MOMENTUM_SCALE * 256 / 20,
+      dw: lorenz.z * MOMENTUM_SCALE * 256 / 20,
+    };
+    
+    // 2. Conversational inertia
+    let inertia: BabelVector = { du: 0, dv: 0, dw: 0 };
+    if (this.lastLanding) {
+      inertia = {
+        du: (position.u - this.lastLanding.u) * 0.3,
+        dv: (position.v - this.lastLanding.v) * 0.3,
+        dw: (position.w - this.lastLanding.w) * 0.3,
+      };
+    }
+    
+    // 3. Novelty boost
+    const noveltyMultiplier = 1 + novelty * 2;
+    
+    return {
+      du: (lorenzWind.du + inertia.du) * noveltyMultiplier,
+      dv: (lorenzWind.dv + inertia.dv) * noveltyMultiplier,
+      dw: (lorenzWind.dw + inertia.dw) * noveltyMultiplier,
+    };
+  }
+  
+  private classifyOrbit(
+    position: BabelCoordinate,
+    velocity: BabelVector,
+    basin: NeuralBasin
+  ): OrbitClassification {
+    const { G } = this.config;
+    const r = this.distanceTo(position, basin.center);
+    const v = this.magnitude(velocity);
+    const M = basin.mass;
+    
+    const v_orbital = Math.sqrt(G * M / (r + 0.1));
+    const v_escape = Math.sqrt(2 * G * M / (r + 0.1));
+    
+    if (v < v_orbital * 0.5) return 'CAPTURE';
+    if (v > v_escape) return 'ESCAPE';
+    return 'ORBIT';
+  }
+  
+  private computeAngularMomentum(p: BabelCoordinate, v: BabelVector): number {
+    // L = |r × v| (simplified scalar for 3D)
+    const cross = {
+      x: p.v * v.dw - p.w * v.dv,
+      y: p.w * v.du - p.u * v.dw,
+      z: p.u * v.dv - p.v * v.du,
+    };
+    return Math.sqrt(cross.x**2 + cross.y**2 + cross.z**2);
+  }
+  
+  // Helper methods
+  private vectorTo(from: BabelCoordinate, to: BabelCoordinate): BabelVector {
+    return { du: to.u - from.u, dv: to.v - from.v, dw: to.w - from.w };
+  }
+  
+  private magnitude(v: BabelVector): number {
+    return Math.sqrt(v.du**2 + v.dv**2 + v.dw**2);
+  }
+  
+  private distanceTo(a: BabelCoordinate, b: BabelCoordinate): number {
+    return Math.sqrt((a.u-b.u)**2 + (a.v-b.v)**2 + (a.w-b.w)**2);
+  }
+  
+  private findNearestBasin(p: BabelCoordinate, basins: NeuralBasin[]): NeuralBasin | null {
+    let nearest: NeuralBasin | null = null;
+    let minDist = Infinity;
+    for (const basin of basins) {
+      const d = this.distanceTo(p, basin.center);
+      if (d < minDist && d < basin.radius) {
+        minDist = d;
+        nearest = basin;
+      }
+    }
+    return nearest;
+  }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+interface OrbitalResult {
+  finalPosition: BabelCoordinate;
+  finalVelocity: BabelVector;
+  trajectory: BabelCoordinate[];
+  angularMomentum: number;
+  orbitClass: OrbitClassification;
+  dominantBasin: NeuralBasin | null;
+}
+Task 4.2: Create Orbital Period Utility
+typescript// For diagnostics and resonance detection
+export function computeOrbitalPeriod(r: number, M: number, G: number = 0.1): number {
+  // T = 2π × √(r³ / GM)
+  return 2 * Math.PI * Math.sqrt(r ** 3 / (G * M));
+}
+
+export function computeOrbitalVelocity(r: number, M: number, G: number = 0.1): number {
+  // v_orb = √(GM / r)
+  return Math.sqrt(G * M / r);
+}
+
+export function computeEscapeVelocity(r: number, M: number, G: number = 0.1): number {
+  // v_esc = √(2GM / r)
+  return Math.sqrt(2 * G * M / r);
+}
+```
+
+**Acceptance Test:**
+```
+Input: "what is love" (should explore, not collapse to tower_1779)
+→ Trajectory length: 8 steps
+→ orbitClass: 'ORBIT' or 'ESCAPE' (not immediate CAPTURE)
+→ Winner tower ≠ tower_1779 (varies based on trajectory)
+Rollback: Bypass trajectory evolution → use jittered coordinate directly.
+
+PHASE 5: INTEGRATED CRYSTALLIZE
+File: server/biollm/organism/cube/semantic-tower-grid.ts
+typescriptimport { classifyQuery } from './query-classifier';
+import { getPhaticResponse } from './phatic-registry';
+import { applyLorenzJitter } from './lorenz-jitter';
+import { OrbitalNavigator } from '../navigation/orbital-navigator';
+import { FatigueTracker } from '../basin/fatigue-tracker';
+import { normalize } from './query-normalizer';
+
+export class SemanticTowerGrid {
+  private orbitalNavigator: OrbitalNavigator;
+  private fatigueTracker: FatigueTracker;
+  
+  constructor() {
+    this.fatigueTracker = new FatigueTracker();
+    this.orbitalNavigator = new OrbitalNavigator(this.fatigueTracker);
+  }
+  
+  crystallize(query: string): CrystallizationResult {
+    // === NORMALIZE ===
+    const normalized = normalize(query);
+    
+    // === CLASSIFY ===
+    const intent = classifyQuery(normalized);
+    
+    // === PHATIC: Immediate reflex ===
+    if (intent === 'PHATIC') {
+      return {
+        output: getPhaticResponse(normalized, {
+          towerCount: this.towers.length,
+          basinCount: this.basins.length,
+          lorenzState: this.lorenz.getState()
+        }),
+        policy: 'PHATIC',
+        cost: 0,
+        evidence: {
+          routingMode: 'PHATIC_REFLEX',
+          atpCost: 0,
+          queryIntent: 'PHATIC',
+          winningTowerId: 'REFLEX_BYPASS',
+        }
+      };
+    }
+    
+    // === COORDINATE MAPPING ===
+    const baseCoord = this.queryToCoordinate(normalized);
+    const jitteredCoord = applyLorenzJitter(baseCoord, this.lorenz.getState());
+    
+    // === COMPUTE NOVELTY ===
+    const novelty = this.computeNovelty(normalized);
+    
+    // === ORBITAL NAVIGATION ===
+    const orbitalResult = this.orbitalNavigator.navigate(
+      jitteredCoord,
+      this.lorenz.getState(),
+      this.basins,
+      novelty
+    );
+    
+    // === DECAY FATIGUE ===
+    this.fatigueTracker.decayAll();
+    
+    // === DETERMINE OUTCOME ===
+    const { finalPosition, orbitClass, dominantBasin, angularMomentum, trajectory } = orbitalResult;
+    
+    // Build evidence
+    const evidence: OrbitalEvidence = {
+      routingMode: intent === 'CONSTITUTIONAL' ? 'CONSTITUTIONAL' : 'INFORMATIONAL',
+      atpCost: intent === 'CONSTITUTIONAL' ? 3 : 2,
+      queryIntent: intent,
+      baseCoord,
+      jitteredCoord,
+      finalCoord: finalPosition,
+      trajectoryLength: trajectory.length,
+      angularMomentum,
+      orbitClass,
+      winningTowerId: dominantBasin?.id || 'NONE',
+    };
+    
+    // CAPTURE: Basin captured the query
+    if (orbitClass === 'CAPTURE' && dominantBasin) {
+      this.fatigueTracker.recordHit(dominantBasin.id);
+      
+      evidence.fatigueState = this.fatigueTracker.getState(dominantBasin.id, dominantBasin.mass);
+      evidence.basinId = dominantBasin.id;
+      evidence.basinMass = dominantBasin.mass;
+      
+      // CONSTITUTIONAL: Check SSOT conditions
+      if (intent === 'CONSTITUTIONAL') {
+        const distance = this.babelDistance(finalPosition, dominantBasin.center);
+        const alignment = this.computeAlignment(finalPosition, dominantBasin);
+        
+        if (alignment >= 0.85 && distance < dominantBasin.radius * 0.5) {
+          return {
+            output: dominantBasin.constitutionalText,
+            policy: 'SSOT',
+            cost: 3,
+            evidence
+          };
+        }
+      }
+      
+      // INFORMATIONAL: Return basin text
+      return {
+        output: dominantBasin.constitutionalText,
+        policy: 'INFORMATIONAL',
+        cost: 2,
+        evidence
+      };
+    }
+    
+    // ORBIT or ESCAPE: No definitive capture
+    return {
+      output: `I navigated to (${Math.round(finalPosition.u)}, ${Math.round(finalPosition.v)}, ${Math.round(finalPosition.w)}) but no basin captured this query. Orbit class: ${orbitClass}. Could you rephrase?`,
+      policy: 'REFERENCE',
+      cost: 1,
+      evidence
+    };
+  }
+}
+
+PART V: SUCCESS METRICS
+MetricBaselineTargetTest MethodUnique towers (50 queries)1≥10Mixed query diversity testTop tower monopoly rate100%<25%Same testPHATIC ATP cost50"hello" × 10Repeat novelty0% variation≥30% variationSame input × 10Constitutional stabilityN/A100% SSOT"what is the constitution"
+
+PART VI: AUTOMATED GUARDS
+typescript// Add to crystallize() for automated collapse detection
+function detectBlackHole(recentWinners: string[], threshold = 0.8): boolean {
+  if (recentWinners.length < 10) return false;
+  
+  const counts = new Map<string, number>();
+  for (const w of recentWinners) {
+    counts.set(w, (counts.get(w) || 0) + 1);
+  }
+  
+  const maxRate = Math.max(...counts.values()) / recentWinners.length;
+  return maxRate > threshold;
+}
+
+// If detected, emit alert in evidence:
+if (detectBlackHole(this.recentWinners)) {
+  evidence.alerts = ['COORDINATE_COLLAPSE'];
+  console.warn('BLACK_HOLE_DETECTED: Tower monopoly rate exceeds threshold');
+}
+
+PART VII: TASK EXECUTION ORDER
+PhaseTaskFileDurationDependency0.1Instrument score decompositionExisting30 minNone0.2Reset singularitydata/*.json15 min0.10.3Generate WORM receiptWORM system15 min0.21.1Create query-classifier.tsNew file1 hr0.31.2Create phatic-registry.tsNew file1 hr1.11.3Integrate PHATIC bypasssemantic-tower-grid.ts30 min1.22.1Create fatigue-tracker.tsNew file1 hr1.32.2Integrate fatiguesemantic-tower-grid.ts30 min2.13.1Create lorenz-jitter.tsNew file30 min2.23.2Integrate jittersemantic-tower-grid.ts15 min3.14.1Create orbital-navigator.tsNew file3 hr3.24.2Add orbital utilitiesorbital-navigator.ts30 min4.15.1Integrate orbital navigationsemantic-tower-grid.ts1 hr4.25.2Add automated guardssemantic-tower-grid.ts30 min5.16.1Run verification suiteManual1 hr5.2
+Total estimated time: 12-14 hours
+
+PART VIII: VERIFICATION SUITE
+typescript// Run as CI tests after implementation
+
+describe('Orbital Dynamics', () => {
+  // Phase 1: PHATIC bypass
+  test('hello → PHATIC_REFLEX, cost=0', () => {
+    const result = grid.crystallize('hello');
+    expect(result.policy).toBe('PHATIC');
+    expect(result.cost).toBe(0);
+    expect(result.evidence.routingMode).toBe('PHATIC_REFLEX');
+  });
+  
+  test('hellohowareyou normalizes and routes to PHATIC', () => {
+    const result = grid.crystallize('hellohowareyou');
+    expect(result.policy).toBe('PHATIC');
+  });
+  
+  // Phase 2-4: Diversity
+  test('50 mixed queries → ≥10 unique winners', () => {
+    const queries = getMixedQuerySet(50);
+    const winners = new Set(queries.map(q => grid.crystallize(q).evidence.winningTowerId));
+    expect(winners.size).toBeGreaterThanOrEqual(10);
+  });
+  
+  test('same input repeated → winner varies', () => {
+    const winners = [];
+    for (let i = 0; i < 10; i++) {
+      winners.push(grid.crystallize('what is love').evidence.winningTowerId);
+    }
+    const unique = new Set(winners).size;
+    expect(unique).toBeGreaterThanOrEqual(3);
+  });
+  
+  // Constitutional stability
+  test('constitutional queries → SSOT policy', () => {
+    const result = grid.crystallize('what is the constitution');
+    expect(result.policy).toBe('SSOT');
+  });
+});
+
+PART IX: ROLLBACK PROCEDURES
+PhaseRollback Action0Restore basin JSON from backup1Remove classifyQuery() check in crystallize()2Set TAU = 0 or bypass getEffectiveMass()3Set JITTER_INTENSITY = 04Skip orbital navigation, use jittered coord directly5Revert crystallize() to pre-orbital version
+
+AUTHORIZATION
+This L5 Directive is:
+
+Architecturally sound
+L5 compliant (observer pattern, WORM logging, TGA1 gates)
+Cross-validated by Claude, Gemini, and GPT-5
+Rollback-safe at every phase
+
+CLEARED FOR EXECUTION.
+Begin with Phase 0 (forensic diagnosis + singularity reset), then proceed sequentially through Phase 5.

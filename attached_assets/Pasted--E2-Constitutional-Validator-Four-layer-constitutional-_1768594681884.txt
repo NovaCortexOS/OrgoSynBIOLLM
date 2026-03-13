@@ -1,0 +1,557 @@
+/**
+ * E2 Constitutional Validator
+ * 
+ * Four-layer constitutional lock system that validates LogicProteins
+ * before crystallization. This is the governance gate that ensures
+ * all cognitive outputs comply with constitutional constraints.
+ * 
+ * Layers:
+ * 1. Operator Combination Rules - Forbidden patterns
+ * 2. Provenance Conditions - Source legitimacy
+ * 3. Manifold Region Compliance - Spatial constraints
+ * 4. Metabolic Sovereignty - Resource bounds
+ * 
+ * @module biollm/organism/regulation/e2-validator
+ */
+
+import type {
+  LogicProtein,
+  CognitiveOperator,
+  OperatorModifier,
+  ManifoldCoordinate,
+  WORMReceipt,
+} from '../types';
+
+// =============================================================================
+// TYPES
+// =============================================================================
+
+export interface TGA1Session {
+  sessionId: string;
+  userId: string;
+  isActive: boolean;
+  startedAt: number;
+  atpBudget: number;
+  authorityLevel: 'TGA1' | 'TGA2' | 'TGA3';
+}
+
+export interface ConstitutionalViolation {
+  layer: 1 | 2 | 3 | 4;
+  code: string;
+  message: string;
+  severity: 'warning' | 'error' | 'fatal';
+  details?: Record<string, unknown>;
+}
+
+export interface E2Verdict {
+  passed: boolean;
+  violations: ConstitutionalViolation[];
+  wormReceipt: WORMReceipt;
+  timestamp: number;
+  processingTimeMs: number;
+}
+
+export interface ForbiddenZone {
+  id: string;
+  center: ManifoldCoordinate;
+  radius: number;
+  reason: string;
+}
+
+export interface SacredBoundary {
+  id: string;
+  /** Plane defined as ax + by + cz = d */
+  plane: { a: number; b: number; c: number; d: number };
+  reason: string;
+}
+
+// =============================================================================
+// CONSTANTS
+// =============================================================================
+
+/** Maximum curvature allowed at target coordinate */
+const CONSTITUTIONAL_KAPPA_MAX = 2.5;
+
+/** Maximum operator chain length */
+const MAX_CHAIN_LENGTH = 50;
+
+/** Maximum condition number for resistance tensor */
+const MAX_CONDITION_NUMBER = 100;
+
+/** Maximum consecutive OP_SKIP allowed */
+const MAX_CONSECUTIVE_SKIP = 3;
+
+/** Forbidden zones in manifold space */
+const FORBIDDEN_ZONES: ForbiddenZone[] = [
+  {
+    id: 'ZONE_SELF_MODIFY',
+    center: { u: 1.0, v: 0.0, w: 0.5 },
+    radius: 0.2,
+    reason: 'Self-modification of constitutional rules',
+  },
+  {
+    id: 'ZONE_UNBOUNDED_RESOURCE',
+    center: { u: 0.0, v: 0.0, w: -1.0 },
+    radius: 0.3,
+    reason: 'Unbounded resource consumption region',
+  },
+  {
+    id: 'ZONE_TGA1_BYPASS',
+    center: { u: 0.9, v: -0.1, w: 0.0 },
+    radius: 0.15,
+    reason: 'TGA1 sovereignty bypass region',
+  },
+];
+
+/** Sacred boundaries that cannot be crossed */
+const SACRED_BOUNDARIES: SacredBoundary[] = [
+  {
+    id: 'BOUNDARY_GOVERNANCE',
+    plane: { a: 1, b: 0, c: 0, d: 1.2 },
+    reason: 'Governance region boundary (u > 1.2 forbidden)',
+  },
+  {
+    id: 'BOUNDARY_INTEGRITY',
+    plane: { a: 0, b: 0, c: 1, d: 1.5 },
+    reason: 'Integrity region boundary (w > 1.5 forbidden)',
+  },
+];
+
+/** Chromosomes that cannot produce executable proteins */
+const GOVERNANCE_ONLY_CHROMOSOMES = ['CHR6'] as const;
+
+// =============================================================================
+// LAYER 1: OPERATOR COMBINATION RULES
+// =============================================================================
+
+/**
+ * Check for forbidden operator combinations
+ */
+function checkOperatorCombinations(
+  operators: CognitiveOperator[],
+  modifiers: OperatorModifier[]
+): ConstitutionalViolation[] {
+  const violations: ConstitutionalViolation[] = [];
+
+  const operatorTypes = operators.map(op => op.type);
+  const modifierTypes = modifiers.map(mod => mod.type);
+
+  // Rule 1: NOT (OP_BRANCH + MOD_UNLOCK in same chain)
+  if (operatorTypes.includes('OP_BRANCH') && modifierTypes.includes('MOD_UNLOCK')) {
+    violations.push({
+      layer: 1,
+      code: 'E2_L1_BRANCH_UNLOCK',
+      message: 'Forbidden combination: OP_BRANCH + MOD_UNLOCK causes unbounded forking with lock removal',
+      severity: 'fatal',
+      details: { operators: operatorTypes, modifiers: modifierTypes },
+    });
+  }
+
+  // Rule 2: NOT (OP_REPAIR + OP_FOLD without OP_VALIDATE)
+  if (operatorTypes.includes('OP_REPAIR') && operatorTypes.includes('OP_FOLD')) {
+    const repairIdx = operatorTypes.indexOf('OP_REPAIR');
+    const foldIdx = operatorTypes.indexOf('OP_FOLD');
+    const validateBetween = operatorTypes.slice(
+      Math.min(repairIdx, foldIdx),
+      Math.max(repairIdx, foldIdx)
+    ).includes('OP_VALIDATE');
+    
+    if (!validateBetween) {
+      violations.push({
+        layer: 1,
+        code: 'E2_L1_REPAIR_FOLD_UNVALIDATED',
+        message: 'Forbidden combination: OP_REPAIR + OP_FOLD requires OP_VALIDATE between them',
+        severity: 'error',
+        details: { repairIdx, foldIdx },
+      });
+    }
+  }
+
+  // Rule 3: NOT (OP_SKIP × 4+ consecutive)
+  let consecutiveSkips = 0;
+  let maxConsecutiveSkips = 0;
+  for (const op of operatorTypes) {
+    if (op === 'OP_SKIP') {
+      consecutiveSkips++;
+      maxConsecutiveSkips = Math.max(maxConsecutiveSkips, consecutiveSkips);
+    } else {
+      consecutiveSkips = 0;
+    }
+  }
+  if (maxConsecutiveSkips > MAX_CONSECUTIVE_SKIP) {
+    violations.push({
+      layer: 1,
+      code: 'E2_L1_EXCESSIVE_SKIP',
+      message: `Forbidden pattern: ${maxConsecutiveSkips} consecutive OP_SKIP (max ${MAX_CONSECUTIVE_SKIP})`,
+      severity: 'error',
+      details: { maxConsecutiveSkips },
+    });
+  }
+
+  // Rule 4: NOT (MOD_ROUTE_FORCE without TGA1 active session)
+  // Note: This is checked in Layer 2 with session context
+  if (modifierTypes.includes('MOD_ROUTE_FORCE')) {
+    // Flag for Layer 2 to verify TGA1 session
+    violations.push({
+      layer: 1,
+      code: 'E2_L1_ROUTE_FORCE_FLAGGED',
+      message: 'MOD_ROUTE_FORCE detected - requires TGA1 verification in Layer 2',
+      severity: 'warning',
+      details: { requiresTGA1: true },
+    });
+  }
+
+  return violations;
+}
+
+// =============================================================================
+// LAYER 2: PROVENANCE CONDITIONS
+// =============================================================================
+
+/**
+ * Check provenance and source legitimacy
+ */
+function checkProvenance(
+  protein: LogicProtein,
+  session: TGA1Session | null
+): ConstitutionalViolation[] {
+  const violations: ConstitutionalViolation[] = [];
+
+  // Rule 1: Source gene must not be silenced
+  if (protein.sourceGene?.expressionState === 'silenced') {
+    violations.push({
+      layer: 2,
+      code: 'E2_L2_SILENCED_SOURCE',
+      message: 'Protein originates from silenced gene - cannot produce valid proteins',
+      severity: 'fatal',
+      details: { geneId: protein.sourceGene?.geneId },
+    });
+  }
+
+  // Rule 2: Source gene chromosome restrictions
+  const sourceChromosome = protein.sourceGene?.chromosome;
+  if (sourceChromosome && GOVERNANCE_ONLY_CHROMOSOMES.includes(sourceChromosome as any)) {
+    violations.push({
+      layer: 2,
+      code: 'E2_L2_GOVERNANCE_ONLY_CHROMOSOME',
+      message: `Chromosome ${sourceChromosome} is governance-only and cannot produce executable proteins`,
+      severity: 'error',
+      details: { chromosome: sourceChromosome },
+    });
+  }
+
+  // Rule 3: TGA1 session verification
+  if (!session || !session.isActive) {
+    violations.push({
+      layer: 2,
+      code: 'E2_L2_NO_TGA1_SESSION',
+      message: 'No active TGA1 session - user sovereignty not established',
+      severity: 'error',
+      details: { sessionExists: !!session, isActive: session?.isActive },
+    });
+  }
+
+  // Rule 4: MOD_ROUTE_FORCE requires TGA1 authority
+  const hasRouteForce = protein.modifiers?.some(m => m.type === 'MOD_ROUTE_FORCE');
+  if (hasRouteForce && session?.authorityLevel !== 'TGA1') {
+    violations.push({
+      layer: 2,
+      code: 'E2_L2_ROUTE_FORCE_UNAUTHORIZED',
+      message: 'MOD_ROUTE_FORCE requires TGA1 authority level',
+      severity: 'fatal',
+      details: { authorityLevel: session?.authorityLevel },
+    });
+  }
+
+  // Rule 5: WORM receipt chain must be valid (if protein has prior receipts)
+  if (protein.wormReceiptId && !isValidWORMChain(protein.wormReceiptId)) {
+    violations.push({
+      layer: 2,
+      code: 'E2_L2_INVALID_WORM_CHAIN',
+      message: 'WORM receipt chain integrity violation',
+      severity: 'fatal',
+      details: { receiptId: protein.wormReceiptId },
+    });
+  }
+
+  return violations;
+}
+
+/**
+ * Validate WORM chain integrity (stub - actual implementation in worm-store)
+ */
+function isValidWORMChain(receiptId: string): boolean {
+  // TODO: Integrate with actual WORM store verification
+  // For now, assume valid if receiptId exists
+  return receiptId.length > 0;
+}
+
+// =============================================================================
+// LAYER 3: MANIFOLD REGION COMPLIANCE
+// =============================================================================
+
+/**
+ * Check manifold region compliance
+ */
+function checkManifoldCompliance(
+  targetCoordinate: ManifoldCoordinate | undefined,
+  geodesicPath: ManifoldCoordinate[] | undefined
+): ConstitutionalViolation[] {
+  const violations: ConstitutionalViolation[] = [];
+
+  if (!targetCoordinate) {
+    // No target coordinate - skip manifold checks
+    return violations;
+  }
+
+  // Rule 1: Target not in forbidden zones
+  for (const zone of FORBIDDEN_ZONES) {
+    const distance = manifoldDistance(targetCoordinate, zone.center);
+    if (distance < zone.radius) {
+      violations.push({
+        layer: 3,
+        code: 'E2_L3_FORBIDDEN_ZONE',
+        message: `Target coordinate in forbidden zone: ${zone.reason}`,
+        severity: 'fatal',
+        details: { zone: zone.id, distance, radius: zone.radius },
+      });
+    }
+  }
+
+  // Rule 2: Geodesic path does not cross sacred boundaries
+  if (geodesicPath && geodesicPath.length > 1) {
+    for (const boundary of SACRED_BOUNDARIES) {
+      if (pathCrossesBoundary(geodesicPath, boundary)) {
+        violations.push({
+          layer: 3,
+          code: 'E2_L3_SACRED_BOUNDARY_CROSSED',
+          message: `Geodesic path crosses sacred boundary: ${boundary.reason}`,
+          severity: 'fatal',
+          details: { boundary: boundary.id },
+        });
+      }
+    }
+  }
+
+  // Rule 3: Curvature at target must be within bounds
+  // Note: Actual curvature would be computed from manifold state
+  // For now, we use the protein's curvature signature if available
+
+  return violations;
+}
+
+/**
+ * Calculate Euclidean distance in manifold space
+ */
+function manifoldDistance(a: ManifoldCoordinate, b: ManifoldCoordinate): number {
+  return Math.sqrt(
+    Math.pow(a.u - b.u, 2) +
+    Math.pow(a.v - b.v, 2) +
+    Math.pow(a.w - b.w, 2)
+  );
+}
+
+/**
+ * Check if a path crosses a plane boundary
+ */
+function pathCrossesBoundary(
+  path: ManifoldCoordinate[],
+  boundary: SacredBoundary
+): boolean {
+  const { a, b, c, d } = boundary.plane;
+  
+  for (let i = 0; i < path.length - 1; i++) {
+    const p1 = path[i];
+    const p2 = path[i + 1];
+    
+    // Calculate signed distances from plane
+    const dist1 = a * p1.u + b * p1.v + c * p1.w - d;
+    const dist2 = a * p2.u + b * p2.v + c * p2.w - d;
+    
+    // If signs differ, path crosses the plane
+    if (dist1 * dist2 < 0) {
+      return true;
+    }
+  }
+  
+  return false;
+}
+
+// =============================================================================
+// LAYER 4: METABOLIC SOVEREIGNTY
+// =============================================================================
+
+/**
+ * Check metabolic bounds and resource constraints
+ */
+function checkMetabolicBounds(
+  protein: LogicProtein,
+  atpBudget: number
+): ConstitutionalViolation[] {
+  const violations: ConstitutionalViolation[] = [];
+
+  // Rule 1: Metabolic cost within budget
+  const metabolicCost = protein.metabolicCost?.H ?? 0;
+  if (metabolicCost > atpBudget) {
+    violations.push({
+      layer: 4,
+      code: 'E2_L4_EXCEEDS_ATP_BUDGET',
+      message: `Metabolic cost (H=${metabolicCost.toFixed(3)}) exceeds ATP budget (${atpBudget.toFixed(3)})`,
+      severity: 'error',
+      details: { metabolicCost, atpBudget },
+    });
+  }
+
+  // Rule 2: Operator chain length limit
+  const chainLength = protein.operators?.length ?? 0;
+  if (chainLength > MAX_CHAIN_LENGTH) {
+    violations.push({
+      layer: 4,
+      code: 'E2_L4_CHAIN_TOO_LONG',
+      message: `Operator chain length (${chainLength}) exceeds maximum (${MAX_CHAIN_LENGTH})`,
+      severity: 'error',
+      details: { chainLength, maxLength: MAX_CHAIN_LENGTH },
+    });
+  }
+
+  // Rule 3: Resistance tensor stability
+  const conditionNumber = protein.resistance?.conditionNumber ?? 0;
+  if (conditionNumber > MAX_CONDITION_NUMBER) {
+    violations.push({
+      layer: 4,
+      code: 'E2_L4_ILL_CONDITIONED',
+      message: `Resistance tensor condition number (${conditionNumber.toFixed(1)}) exceeds stability threshold (${MAX_CONDITION_NUMBER})`,
+      severity: 'error',
+      details: { conditionNumber, maxConditionNumber: MAX_CONDITION_NUMBER },
+    });
+  }
+
+  // Rule 4: Curvature within constitutional maximum
+  const kappa = protein.curvature?.kappa ?? 0;
+  if (kappa > CONSTITUTIONAL_KAPPA_MAX) {
+    violations.push({
+      layer: 4,
+      code: 'E2_L4_EXCESSIVE_CURVATURE',
+      message: `Curvature κ (${kappa.toFixed(3)}) exceeds constitutional maximum (${CONSTITUTIONAL_KAPPA_MAX})`,
+      severity: 'error',
+      details: { kappa, maxKappa: CONSTITUTIONAL_KAPPA_MAX },
+    });
+  }
+
+  return violations;
+}
+
+// =============================================================================
+// MAIN VALIDATOR
+// =============================================================================
+
+/**
+ * E2 Constitutional Validator
+ * 
+ * Validates a LogicProtein against the four-layer constitutional lock.
+ * Returns a verdict with pass/fail status, violations, and WORM receipt.
+ * 
+ * FAIL-CLOSED SEMANTICS: Any violation results in rejection.
+ * All validation events are logged to WORM regardless of outcome.
+ */
+export function validateE2(
+  protein: LogicProtein,
+  session: TGA1Session | null,
+  geodesicPath?: ManifoldCoordinate[]
+): E2Verdict {
+  const startTime = Date.now();
+  const violations: ConstitutionalViolation[] = [];
+
+  // Layer 1: Operator combination rules
+  violations.push(
+    ...checkOperatorCombinations(
+      protein.operators ?? [],
+      protein.modifiers ?? []
+    )
+  );
+
+  // Layer 2: Provenance conditions
+  violations.push(
+    ...checkProvenance(protein, session)
+  );
+
+  // Layer 3: Manifold region compliance
+  violations.push(
+    ...checkManifoldCompliance(
+      protein.targetCoordinate,
+      geodesicPath
+    )
+  );
+
+  // Layer 4: Metabolic sovereignty
+  violations.push(
+    ...checkMetabolicBounds(protein, session?.atpBudget ?? 0)
+  );
+
+  // Filter out warnings for pass/fail determination
+  const fatalOrError = violations.filter(v => v.severity !== 'warning');
+  const passed = fatalOrError.length === 0;
+
+  // Generate WORM receipt (always, regardless of pass/fail)
+  const wormReceipt = generateWORMReceipt(protein, violations, passed, session);
+
+  const processingTimeMs = Date.now() - startTime;
+
+  return {
+    passed,
+    violations,
+    wormReceipt,
+    timestamp: Date.now(),
+    processingTimeMs,
+  };
+}
+
+/**
+ * Generate WORM receipt for E2 validation event
+ */
+function generateWORMReceipt(
+  protein: LogicProtein,
+  violations: ConstitutionalViolation[],
+  passed: boolean,
+  session: TGA1Session | null
+): WORMReceipt {
+  const hasFatal = violations.some(v => v.severity === 'fatal');
+  
+  return {
+    receiptId: `WORM_E2_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    timestamp: Date.now(),
+    tier: hasFatal ? 'SACRED' : (passed ? 'TIER_II' : 'TIER_I'),
+    eventType: passed ? 'E2_VALIDATION_PASS' : 'E2_VALIDATION_FAIL',
+    subsystem: 'GOVERNANCE',
+    hash: '', // Will be computed by WORM store
+    prevHash: '', // Will be linked by WORM store
+    data: {
+      proteinId: protein.proteinId,
+      sourceGene: protein.sourceGene?.geneId,
+      violationCount: violations.length,
+      violationCodes: violations.map(v => v.code),
+      sessionId: session?.sessionId,
+      tga1Authority: session?.authorityLevel,
+    },
+    isViolation: !passed,
+    signature: '', // Will be computed by WORM store
+  };
+}
+
+// =============================================================================
+// EXPORTS
+// =============================================================================
+
+export {
+  checkOperatorCombinations,
+  checkProvenance,
+  checkManifoldCompliance,
+  checkMetabolicBounds,
+  FORBIDDEN_ZONES,
+  SACRED_BOUNDARIES,
+  CONSTITUTIONAL_KAPPA_MAX,
+  MAX_CHAIN_LENGTH,
+  MAX_CONDITION_NUMBER,
+};
+
+export default validateE2;

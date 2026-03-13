@@ -1,0 +1,61 @@
+Multilayer Perceptron
+The first specific network that we will formulate is the standard MLP, comprised
+of multiple layers of Rosenblatt’s perceptron [6]. These are layered models in
+which we generate each component1 of the input to the current layer by taking a
+weighted sum of the outputs of the previous layer and then applying an elementwise
+nonlinearity. We will review the standard result expressing the layerwise function
+using matrix multiplication, and we will also demonstrate how to use the framework
+from the previous chapter to calculate the gradient directly over the space of
+matrices in which the parameters are defined. We will also recover the forward
+and backpropagation algorithms described in [3, Algorithms 6.3 and 6.4], combined
+together here in Algorithm 4.1.1, but we will have arrived at them from the generic
+algebraic formulation in Sect. 3.1.
+4.1.1 Formulation
+We will begin with specifying the spaces in which we will be working at each layer
+of the neural network. Suppose we choose our network to have L layers, and our
+input x and known response y are of dimension n1 and nL+1, respectively. Then,
+if we choose each of the other layers to take in inputs of size ni, 2 ≤ i ≤ L, the
+spaces Ei as described in Sect. 3.1 can each be given by Rni for all i ∈ [L + 1].
+The parameters at each layer i are the weight matrix Wi ∈ Rni+1×ni and the bias
+vector bi ∈ Rni+1 . We thus have that Hi from Sect. 3.1 is given by Rni+1×ni × Rni+1
+for every i ∈ [L]. We will equip each Ei and Hi with the standard Euclidean inner
+product A, B = tr 	
+ABT 
+
+= tr 	
+AT B
+
+
+.
+Recall the generic layerwise function fi : Ei × Hi → Ei+1. In the MLP, we can
+explicitly write fi : Rni × (Rni+1×ni × Rni+1 ) → Rni+1 as
+fi(xi; Wi, bi) = Ψi(Wi · xi + bi) (4.1)
+for any xi ∈ Rni, Wi ∈ Rni+1×ni , and bi ∈ Rni+1 , where Ψi : Rni+1 → Rni+1
+is an elementwise function with elementwise operation ψi : R → R and ·
+denotes matrix-vector multiplication. We often suppress the dependence of fi on
+the parameters, as before, by writing
+fi(xi) ≡ fi(xi; Wi, bi)
+to clarify the meaning of the composition of several layerwise functions. We will
+define the output of the neural network, F (x; θ ) ∈ RnL+1 , as in (3.1), substituting the
+1Also known as a neuron in keeping with the brain analogy.
+4.1 Multilayer Perceptron 37
+Table 4.1 Common
+elementwise nonlinearities,
+along with their first
+derivatives
+Name Definition First derivative
+tanh ψi(x) ≡ sinh(x)
+cosh(x) ψ
+i(x) = 4 cosh2(x)
+(cosh(2x)+1)2
+Sigmoid ψi(x) ≡ 1 1+exp(−x) ψ
+i(x) = ψi(x)(1 − ψi(x))
+ReLU ψi(x) ≡ max(0, x) ψ
+i(x) = H (x)
+specific form of fi defined in (4.1) at each layer. We will also retain the definitions
+of αi : Rn1 → Rni+1 and ωi : Rni → RnL+1 as in (3.2) and (3.3), respectively.
+Remark 4.1 The map Ψi depends on the choice of elementwise operation ψi. We
+present the most popular basic choices and their derivatives in Table 4.1. Note that
+H is the Heaviside step function, and sinh and cosh are the hyperbolic sine and
+cosine functions, respectively. Table 4.1 is not a complete description of all possible
+nonlinearities.

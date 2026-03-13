@@ -1,0 +1,46 @@
+Raw SQL outputs mean one thing:
+QFS persistence works, but QFS gate is not yet creating linked basins.
+Right now it’s a logging layer with a reject path, not a creation gate.
+Based on the outputs you posted:
+qfs_events: 2 rows, both RELEVANCE_FAIL, both REJECTED
+emergence_basins WHERE created_by_qfs_id IS NOT NULL: 0 rows
+So Task A is NOT DONE under your L5 definition, because you still don’t have a single CONSUMED → basinCreated → DB-linked example.
+What to require next (so QFS becomes real and not just a reject bin)
+1) Add a reject_reason field (or use a proper field, not suggested_topic)
+Right now “REJECTED” without a reason is theater-adjacent. You need the system to justify rejection deterministically.
+SQL you should be able to run:
+SELECT id, type, status, reject_reason, created_at
+FROM qfs_events
+ORDER BY created_at DESC
+LIMIT 10;
+If you don’t have reject_reason, add it.
+2) Force one controlled QFS event to be accepted and consumed
+Your dedup / thresholds are likely rejecting everything because:
+suggested basin is too similar to existing, or
+creation policy is too strict, or
+consumer is not actually running, so it defaults to reject.
+You need a test-only TGA1 action to prove the pipeline:
+TGA1 endpoint (dev only):
+POST /api/tga1/qfs/force-consume/:id
+marks the QFS event as CONSUMED
+creates a basin with created_by_qfs_id = :id
+records created_basin_id in qfs_events
+Then you can run the proof queries and close Task A.
+3) The two SQL proofs that close Task A
+You need at least one row like this:
+SELECT id, type, status, consumed_at, created_basin_id
+FROM qfs_events
+ORDER BY created_at DESC
+LIMIT 10;
+…and:
+SELECT basin_id, created_by_qfs_id, created_at
+FROM emergence_basins
+WHERE created_by_qfs_id IS NOT NULL
+ORDER BY created_at DESC
+LIMIT 10;
+Until those return a linked row, QFS gate = “persist + reject,” not “persist + consume + create.”
+Important: rejecting everything is also a failure mode
+Fail-closed doesn’t mean “never create.” It means “create only when justified.”
+If every QFS is rejected, then your system can’t adapt to novel queries — it becomes static and brittle. That’s not emergence; that’s a denial reflex.
+So after you get one forced-consume proof, you need the real policy to accept a small percentage of QFS events when novelty is genuine.
+If you want, paste the full schema for qfs_events and the exact reject logic (the function that sets status=REJECTED). I’ll tell you precisely why it’s rejecting everything and how to tune it so you get a clean, low-rate but real QFS→basin creation pipeline without reopening the breeding flood.

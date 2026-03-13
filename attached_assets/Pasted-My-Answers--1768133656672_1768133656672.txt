@@ -1,0 +1,88 @@
+My Answers
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║  1. OUTPUT FORMAT: Semantic Embeddings                                       ║
+║                                                                              ║
+║     Why: This IS the Library of Babel principle.                             ║
+║                                                                              ║
+║     Activation pattern → Embedding coordinate → Nearest neighbor lookup      ║
+║                                                                              ║
+║     You're not generating tokens. You're NAVIGATING to a location            ║
+║     in semantic space and reading what's there.                              ║
+║                                                                              ║
+║     Autoregressive generation puts the intelligence in the decoder.          ║
+║     Embeddings keep the intelligence in the TOPOLOGY.                        ║
+║                                                                              ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║  2. WHERE LEARNING HAPPENS: Decoder only (for now)                           ║
+║                                                                              ║
+║     Why: Keep the paradigm clean.                                            ║
+║                                                                              ║
+║     Chromosomes = WANN (pure topology, weight-agnostic)                      ║
+║     Decoder = learns to READ what topology produces                          ║
+║                                                                              ║
+║     If decoder-only works → you've proven topology encodes intelligence      ║
+║     If decoder-only fails → THEN add modulator genes                         ║
+║                                                                              ║
+║     Don't hybridize until you've proven the pure case.                       ║
+║                                                                              ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║  3. CRITIC LOOP: Staged expansion                                            ║
+║                                                                              ║
+║     Stage 1: CRITIC → decoder weights only                                   ║
+║              "Learn to read better"                                          ║
+║                                                                              ║
+║     Stage 2: CRITIC → decoder + chromatin states                             ║
+║              "Network remembers what worked" (epigenetic)                    ║
+║                                                                              ║
+║     Stage 3: CRITIC → decoder + chromatin + evolutionary fitness             ║
+║              "Topologies that produce good patterns survive"                 ║
+║                                                                              ║
+║     Start simple. Expand when each stage proves out.                         ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+The Philosophy Behind These Choices
+PRINCIPLE 1: The decoder should be DUMB
+─────────────────────────────────────────────────────────────────────────────
+  If the decoder needs to be smart, the network isn't doing its job.
+  The network reasons. The decoder reads.
+
+PRINCIPLE 2: Prove the pure case first
+─────────────────────────────────────────────────────────────────────────────
+  WANN says: topology alone can compute.
+  Test that claim before adding weights back in.
+  If you hybridize too early, you'll never know what's doing the work.
+
+PRINCIPLE 3: Babel means navigation, not generation
+─────────────────────────────────────────────────────────────────────────────
+  "The book already exists. We find its address."
+  Embeddings + nearest-neighbor = finding addresses.
+  Autoregressive = writing new books.
+  
+  You're building a Library. Not a printing press.
+
+Tell The Agent
+Answers:
+
+1. OUTPUT FORMAT: Semantic embeddings + nearest-neighbor lookup
+   - Map signatures to embedding space
+   - Find nearest known response
+   - Babel principle: navigate, don't generate
+
+2. LEARNING LOCATION: Decoder only
+   - Chromosomes stay pure WANN
+   - Evolution handles structure
+   - Decoder learns to read
+   - Add modulator genes later IF needed
+
+3. CRITIC LOOP: Staged
+   - Stage 1: Decoder weights only
+   - Stage 2: Add chromatin modulation
+   - Stage 3: Add evolutionary fitness
+   - Prove each stage before expanding
+
+Now implement Phase 1: instrumentation.
+Log activation signatures to build the decoder dataset.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Ple

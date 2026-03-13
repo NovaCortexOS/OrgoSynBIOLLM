@@ -1,0 +1,99 @@
+Second Derivatives
+We can safely assume that every map here is C2, i.e., twice continuously differentiable. The second derivative map of f , denoted D2f , is a map from E1 to
+L(E1, E1; E2), which operates as x → D2f (x) for any x ∈ E1. The bilinear map
+D2f (x) ∈ L(E1, E1; E2) operates as
+D2f (x) · (v1, v2) = D (Df (x) · v2) · v1 = d
+dt
+(Df (x + tv1) · v2)
+
+
+
+
+t=0
+(2.4)
+for any v1, v2 ∈ E1. The map D2f (x) is symmetric, i.e. D2f (x) · (v1, v2) =
+D2f (x) · (v2, v1) for all v1, v2 ∈ E1. We can also use the left- and right-hook
+notation to turn the second derivative into a linear map. In particular, (v D2f (x))
+and (D2f (x) v) ∈ L(E1; E2) for any x,v ∈ E1.
+Two useful identities exist for vector-valued second derivatives—the higherorder chain rule and the result of mixing D with D∗—which we will describe in
+the next two lemmas.
+Lemma 2.1 For any x,v1, v2 ∈ E1,
+D2(f2 ◦ f1)(x) · (v1, v2) = D2f2(f1(x)) · (Df1(x) · v1, Df1(x) · v2)
++ Df2(f1(x)) · D2f1(x) · (v1, v2),
+where f1 : E1 → E2 is C2 and f2 : E2 → E3 is C2 for vector spaces E1, E2,
+and E3.
+Proof We can prove this directly from the definition of the derivative.
+D2(f2 ◦ f1)(x) · (v1, v2) = D (D(f2 ◦ f1)(x) · v2) · v1
+= D (Df2(f1(x)) · Df1(x) · v2) · v1 (2.5)
+= d
+dt
+(Df2(f1(x + tv1)) · Df1(x + tv1) · v2)
+
+
+
+
+t=0
+= d
+dt
+(Df2(f1(x + tv1)) · Df1(x) · v2)
+
+
+
+
+t=0
+(2.6)
++ Df2(f1(x)) · d
+dt
+(Df1(x + tv1) · v2)
+
+
+
+
+t=0
+2.3 Parameter-Dependent Maps 15
+= D2f2(f1(x)) ·
+ d
+dt
+f1(x + tv1)
+
+
+
+
+t=0
+, Df1(x) · v2
+
+(2.7)
++ Df2(f1(x)) · D2f1(x) · (v1, v2)
+= D2f2(f1(x)) · (Df1(x) · v1, Df1(x) · v2)
++ Df2(f1(x)) · D2f1(x) · (v1, v2),
+where (2.5) is from (2.3), (2.6) is from the standard product rule, and (2.7) is from
+the standard chain rule along with the definition of the second derivative.
+Lemma 2.2 Consider three inner product spaces E1, E2, and E3, and two functions f : E1 → E2 and g : E2 → E3. Then, for any x,v ∈ E1 and w ∈ E3,
+D 	
+D∗g(f (x)) · w
+
+
+· v =
+
+(Df (x) · v)  D2g(f (x))∗
+· w.
+Proof Pair the derivative of the map D∗g(f (x)) · w with any y ∈ E2 in the inner
+product:
+y, D 	
+D∗g(f (x)) · w
+
+
+· v = D 	
+y, D∗g(f (x)) · w
+
+
+· v
+= D (Dg(f (x)) · y, w) · v
+= D2g(f (x)) · (Df (x) · v, y), w
+= 
+(Df (x) · v) D2g(f (x))
+· y, w
+= y, 
+(Df (x) · v) D2g(f (x))∗
+· w.
+Since this holds for any y ∈ E2, the proof is complete.

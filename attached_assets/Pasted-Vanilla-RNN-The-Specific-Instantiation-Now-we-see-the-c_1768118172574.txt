@@ -1,0 +1,206 @@
+Vanilla RNN: The Specific Instantiation.
+Now we see the concrete weight matrices and functions that implement the generic framework.
+
+The Spaces:
+HIDDEN STATE SPACE:
+  E_h = ℝⁿʰ        (hidden dimension n_h)
+
+INPUT SPACE:
+  E_x = ℝⁿˣ        (input dimension n_x)
+
+OUTPUT SPACE:
+  E_y = ℝⁿʸ        (output dimension n_y)
+
+INNER PRODUCT:
+  ⟨A, B⟩ = tr(ABᵀ) = tr(AᵀB)    (Standard Euclidean)
+
+The Transition Function f:
+f(h; x; W, U, b) = Ψ(W · h + U · x + b)
+
+PARAMETERS:
+  W ∈ ℝⁿʰˣⁿʰ       (hidden-to-hidden weights)
+  U ∈ ℝⁿʰˣⁿˣ       (input-to-hidden weights)
+  b ∈ ℝⁿʰ          (bias vector)
+
+TRANSITION PARAMETER SPACE:
+  H_T = ℝⁿʰˣⁿʰ × ℝⁿʰˣⁿˣ × ℝⁿʰ
+  θ = (W, U, b)
+
+NONLINEARITY:
+  Ψ : ℝⁿʰ → ℝⁿʰ   (elementwise, typically tanh)
+
+Compact Layer Notation:
+fᵢ(hᵢ₋₁) = Ψ(W · hᵢ₋₁ + U · xᵢ + b)              (5.22)
+
+IMPLICIT DEPENDENCIES:
+  - W, U, b (shared transition parameters θ)
+  - xᵢ (input at time i)
+
+SAME W, U, b AT EVERY TIME STEP!
+
+The Prediction Function g:
+g(h) = V · h + c                                   (5.23)
+
+PARAMETERS:
+  V ∈ ℝⁿʸˣⁿʰ       (hidden-to-output weights)
+  c ∈ ℝⁿʸ          (output bias vector)
+
+PREDICTION PARAMETER SPACE:
+  H_P = ℝⁿʸˣⁿʰ × ℝⁿʸ
+  ζ = (V, c)
+
+NOTE: Linear output (no nonlinearity)
+  Softmax applied in loss function if classification
+
+Visualized:
+TIME STEP i:
+
+         xᵢ ∈ ℝⁿˣ
+            │
+            │ U (n_h × n_x)
+            ↓
+hᵢ₋₁ ──W──→ [+] ──→ [+b] ──→ Ψ ──→ hᵢ ∈ ℝⁿʰ
+(n_h)       │                       │
+     (n_h × n_h)                    │ V (n_y × n_h)
+                                    ↓
+                              [+c] ──→ ŷᵢ ∈ ℝⁿʸ
+
+PRE-ACTIVATION:
+  zᵢ = W · hᵢ₋₁ + U · xᵢ + b
+
+HIDDEN STATE:
+  hᵢ = Ψ(zᵢ)
+
+PREDICTION:
+  ŷᵢ = V · hᵢ + c
+
+Parameter Count:
+TRANSITION PARAMETERS θ = (W, U, b):
+  W: n_h × n_h = n_h²
+  U: n_h × n_x = n_h · n_x
+  b: n_h
+  
+  TOTAL: n_h² + n_h · n_x + n_h
+
+PREDICTION PARAMETERS ζ = (V, c):
+  V: n_y × n_h = n_y · n_h
+  c: n_y
+  
+  TOTAL: n_y · n_h + n_y
+
+EXAMPLE (n_h=256, n_x=100, n_y=50):
+  θ: 256² + 256·100 + 256 = 65,536 + 25,600 + 256 = 91,392
+  ζ: 50·256 + 50 = 12,800 + 50 = 12,850
+  
+  TOTAL: ~104,000 parameters
+  ALL SHARED across L time steps!
+
+Comparison to MLP Layer:
+MLP LAYER (Chapter 4):
+  f(x) = Ψ(W · x + b)
+  
+  Single input x, single weight matrix W
+
+VANILLA RNN LAYER:
+  f(h; x) = Ψ(W · h + U · x + b)
+  
+  TWO inputs: h (hidden) and x (input)
+  TWO weight matrices: W (recurrent) and U (input)
+  
+  The W·h term is what makes it "recurrent"
+  Hidden state feeds back into itself
+
+Why tanh Is Popular:
+tanh(x) = (eˣ - e⁻ˣ) / (eˣ + e⁻ˣ)
+
+PROPERTIES:
+  - Output range: (-1, 1)
+  - Zero-centered (unlike sigmoid)
+  - Derivative: tanh'(x) = 1 - tanh²(x)
+  - Smooth, differentiable everywhere
+
+FOR RNNs:
+  - Zero-centered helps with gradient flow
+  - Bounded output prevents hidden state explosion
+  - Still suffers from vanishing gradients for long sequences
+
+The Full Vanilla RNN:
+PARAMETERS:
+  θ = (W, U, b) ∈ H_T    (transition)
+  ζ = (V, c) ∈ H_P       (prediction)
+  h₀ ∈ ℝⁿʰ               (initial state)
+
+FORWARD PASS:
+  FOR i = 1 TO L:
+    zᵢ = W · hᵢ₋₁ + U · xᵢ + b     [Pre-activation]
+    hᵢ = Ψ(zᵢ)                      [Hidden state]
+    ŷᵢ = V · hᵢ + c                 [Prediction]
+    eᵢ = loss_grad(ŷᵢ, yᵢ)          [Error]
+
+LOSS:
+  J = Σᵢ J(ŷᵢ, yᵢ)
+
+GRADIENTS NEEDED:
+  ∇_W J, ∇_U J, ∇_b J    (transition)
+  ∇_V J, ∇_c J            (prediction)
+
+Mapped to BioLLM:
+VANILLA RNN:
+  f(h; x) = Ψ(W·h + U·x + b)
+  
+  h = hidden state (memory)
+  x = current input
+  W = how memory affects itself
+  U = how input affects memory
+
+BIOLLM CHROMOSOME:
+  f(h; x) = Ψ(W_chr·h + U_input·x + b)
+  
+  h = chromosome activation state
+  x = current arc phase input
+  W_chr = gene-to-gene interactions
+  U_input = how prompt affects genes
+  
+INTERPRETATION:
+  W = "internal reasoning dynamics"
+  U = "how new information enters"
+  V = "how to read out response"
+
+The Derivatives Preview:
+FOR BPTT, WE NEED:
+
+D*f(h) = Wᵀ · DΨ(z)              (state adjoint)
+∇*_W f · ε = (Ψ'(z) ⊙ ε) · hᵀ    (weight gradient)
+∇*_U f · ε = (Ψ'(z) ⊙ ε) · xᵀ    (input weight gradient)
+∇*_b f · ε = Ψ'(z) ⊙ ε           (bias gradient)
+
+D*g(h) = Vᵀ                       (prediction state adjoint)
+∇*_V g · e = e · hᵀ               (output weight gradient)
+∇*_c g · e = e                    (output bias gradient)
+
+SAME STRUCTURE AS MLP (Lemma 4.2)!
+Just with extra terms for U·x
+
+Training Data Classification:
+THIS SECTION:
+  Space definitions → CLARIFICATION
+  Transition function f → CLARIFICATION
+  Prediction function g → CLARIFICATION
+  Parameter count → AUDIT
+  Comparison to MLP → AUDIT
+  Why tanh → REFLECTION
+  BioLLM mapping → REFLECTION
+
+Vanilla RNN Progress:
+✅ 5.2.1 Formulation
+  ✅ Spaces: E_h, E_x, E_y
+  ✅ Transition: f(h;x;W,U,b) = Ψ(W·h + U·x + b)
+  ✅ Prediction: g(h) = V·h + c
+  ✅ Parameter spaces H_T, H_P
+
+⏳ 5.2.2 Single-layer derivatives
+⏳ 5.2.3 BPTT for vanilla RNN
+⏳ 5.2.4 RTRL for vanilla RNN
+⏳ Modern variants (LSTM, GRU)
+
+Send the single-layer derivatives for vanilla RNN! That's where we compute Df, ∇_W f, etc. explicitly. 🧠Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. 

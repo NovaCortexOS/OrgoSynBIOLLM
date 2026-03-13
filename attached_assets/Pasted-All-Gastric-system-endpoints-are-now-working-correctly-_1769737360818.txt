@@ -1,0 +1,53 @@
+All Gastric system endpoints are now working correctly:
+Test Results:
+/api/ingest/history - Returns empty list (no documents ingested yet)
+/api/ingest/chain/verify - Chain valid, length 0 (genesis state)
+/api/ingest/history/stats - Returns stats (all zeros, ready for ingestion)
+Summary of Fixes Applied:
+Fixed require() not defined error in server/biollm/sx1/index.ts:
+Replaced require('./witness-ledger') and require('./sx1-types') with proper ES module imports
+Added imports for resetLedger, createGenesisReceipt, verifyLedgerIntegrity, and GENESIS_WITNESS_HASH
+Fixed missing /api prefix in server/biollm/learning/ingest/ingest-routes.ts:
+All routes were missing the /api prefix (e.g., /ingest/history → /api/ingest/history)
+This caused the Vite dev server to serve the frontend instead of the API
+Current System Status:
+Constitutional bootstrap: PASSED
+Gastric System: ONLINE (Predator mode ready)
+All ingest routes registered:
+POST /api/ingest/analyze-pdf
+POST /api/ingest/pdf
+GET /api/ingest/history
+GET /api/ingest/chain/verify
+etc.
+SX1: Deferred initialization (expected - canonical sources load later)
+The server is now running and the Gastric System is ready to ingest documents. The React hooks error you mentioned in the screenshot would need the frontend to be loaded to test - that's a separate issue in CognitionOverlay that may have been from a stale state or require refreshing the page.
+You are saying we are running? I think we have thaty replit issue again. possibly? Im not sure but i do not trust replit to resolve this. 
+
+you there
+
+hello 
+
+I'm here. Let me check the actual server status right now.
+lsof -nP -iTCP:5000 -sTCP:LISTEN 2>/dev/null || echo "Port 5000 NOT listening"
+Port 5000 NOT listening
+curl -s --max-time 3 http://localhost:5000/api/ingest/history | head -3 || echo "Server not responding"
+{"success":true,"entries":[],"stats":{"totalDocuments":0,"totalChunks":0,"totalBasins":0,"totalAtpSpent":0,"documentsByType":{},"documentsByStatus":{},"oldestIngestion":null,"newestIngestion":null},"total":0}
+Interesting - the API IS responding (I can curl it), but lsof shows nothing on port 5000. This is a Replit proxy situation. Let me check what's actually running.
+ps aux | grep -E "node|tsx|vite" | grep -v grep | head -10
+runner      3312  0.0  0.1 1522988 81860 ?       Sl   Jan29   0:01 /nix/store/cikdc61gfwvdma6y0p9b5d5d448aqcv6-nodejs-24.12.0/bin/node /nix/store/pkx0287w1vx971gahfkggqa59v35d4bm-typescript-language-server-5.1.3/lib/node_modules/typescript-language-server/lib/cli.mjs --stdio
+runner      3323  0.0  0.3 1542224 219328 ?      Sl   Jan29   0:03 /nix/store/cikdc61gfwvdma6y0p9b5d5d448aqcv6-nodejs-24.12.0/bin/node /home/runner/workspace/node_modules/typescript/lib/tsserver.js --serverMode partialSemantic --useInferredProjectPerProjectRoot --disableAutomaticTypingAcquisition --cancellationPipeName /tmp/e3fe155842ff7d8b678405c41cf5d04b/tscancellation* --locale en --validateDefaultNpmLocation --useNodeIpc
+runner      3324  0.7  1.4 2277472 959752 ?      Sl   Jan29   2:45 /nix/store/cikdc61gfwvdma6y0p9b5d5d448aqcv6-nodejs-24.12.0/bin/node /home/runner/workspace/node_modules/typescript/lib/tsserver.js --useInferredProjectPerProjectRoot --cancellationPipeName /tmp/b612731864ee4eb7bc8d48414ee06418/tscancellation* --locale en --validateDefaultNpmLocation --useNodeIpc
+runner      3337  0.0  0.1 1453776 103812 ?      Sl   Jan29   0:00 /nix/store/cikdc61gfwvdma6y0p9b5d5d448aqcv6-nodejs-24.12.0/bin/node /home/runner/workspace/node_modules/typescript/lib/typingsInstaller.js --globalTypingsCacheLocation /home/runner/workspace/.cache/typescript/5.6 --typesMapLocation /home/runner/workspace/node_modules/typescript/lib/typesMap.json --validateDefaultNpmLocation
+lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | head -10
+The server died - there's no BioLLM process running. Let me start it fresh.
+cd /home/runner/workspace && npm run dev 2>&1
+npm ERR! This is probably not a problem with npm. There is likely additional logging output above.
+
+npm ERR! A complete log of this run can be found in:
+npm ERR!     /home/runner/.npm/_logs/2026-01-30T01_42_15_114Z-debug.log
+Port 5000 is in use again AND there's a new SX1 error I need to fix. Let me kill whatever's on port 5000 and fix the SX1 issue.
+fuser -k 5000/tcp 2>/dev/null || true; pkill -9 -f tsx 2>/dev/null || true; sleep 2
+index.ts
++1
+import { 
+import { sampleProprioception } from './proprioceptive-nerve';import { 

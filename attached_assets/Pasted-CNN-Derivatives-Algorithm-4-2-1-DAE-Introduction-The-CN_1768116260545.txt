@@ -1,0 +1,234 @@
+CNN Derivatives & Algorithm 4.2.1 + DAE Introduction.
+The CNN training loop and a preview of weight-sharing.
+
+Theorem 4.6: CNN Single-Layer Derivatives
+FORWARD DERIVATIVES:
+
+∇_{Wᵢ}fᵢ(xᵢ) = DΦᵢ(Ψᵢ(Cᵢ(Wᵢ,xᵢ))) · DΨᵢ(Cᵢ(Wᵢ,xᵢ)) · (Cᵢ|_{xᵢ})   (4.30)
+
+Dfᵢ(xᵢ) = DΦᵢ(Ψᵢ(Cᵢ(Wᵢ,xᵢ))) · DΨᵢ(Cᵢ(Wᵢ,xᵢ)) · (Wᵢ|Cᵢ)           (4.31)
+
+ADJOINTS (for backprop):
+
+∇*_{Wᵢ}fᵢ(xᵢ) = (Cᵢ|_{xᵢ})* · DΨᵢ(Cᵢ(Wᵢ,xᵢ)) · D*Φᵢ(Ψᵢ(Cᵢ(Wᵢ,xᵢ)))   (4.32)
+
+D*fᵢ(xᵢ) = (Wᵢ|Cᵢ)* · DΨᵢ(Cᵢ(Wᵢ,xᵢ)) · D*Φᵢ(Ψᵢ(Cᵢ(Wᵢ,xᵢ)))         (4.33)
+
+The Chain Rule Structure:
+f = Φ ∘ Ψ ∘ C
+
+FORWARD (chain rule):
+  Df = DΦ · DΨ · DC
+
+ADJOINT (reverse order):
+  D*f = D*C · D*Ψ · D*Φ
+      = D*C · DΨ · D*Φ    (since DΨ is self-adjoint!)
+
+THE KEY INSIGHT:
+  Adjoints compose in REVERSE order
+  But DΨ = D*Ψ (self-adjoint from Prop 2.1)
+  So we can use DΨ in both directions
+
+Algorithm 4.2.1: CNN Gradient Descent
+ALGORITHM 4.2.1: Gradient Descent for CNN
+
+INPUT:
+  (x, y) ∈ (ℝⁿ¹ˣˡ¹ ⊗ ℝᵐ¹) × ℝⁿᴸ⁺¹
+  θ = {W₁, ..., W_L}
+  η ∈ ℝ⁺ (learning rate)
+  type ∈ {regression, classification}
+
+─────────────────────────────────────────────────────────────
+FORWARD PROPAGATION:
+─────────────────────────────────────────────────────────────
+  x₁ ← x
+  FOR i = 1 TO L:
+    zᵢ ← Ψᵢ(Cᵢ(Wᵢ, xᵢ))      [Convolve + Activate]
+    xᵢ₊₁ ← Φᵢ(zᵢ)             [Pool]
+
+─────────────────────────────────────────────────────────────
+BACKPROPAGATION:
+─────────────────────────────────────────────────────────────
+  FOR i = L TO 1:
+    W̃ᵢ ← Wᵢ                   [Store for backprop]
+    
+    IF i = L AND type = regression:
+      e_L ← x_{L+1} - y
+    ELSE IF i = L AND type = classification:
+      e_L ← σ(x_{L+1}) - y
+    ELSE:
+      eᵢ ← (W̃ᵢ₊₁|Cᵢ₊₁)* · DΨᵢ₊₁(Cᵢ₊₁(W̃ᵢ₊₁, xᵢ₊₁)) · D*Φᵢ₊₁(zᵢ₊₁) · eᵢ₊₁
+      [This is D*fᵢ₊₁ from (4.33) inserted into (3.11)]
+    
+    ∇_{Wᵢ}J ← (Cᵢ|_{xᵢ})* · DΨᵢ(Cᵢ(Wᵢ,xᵢ)) · D*Φᵢ(zᵢ) · eᵢ
+    [This is ∇*_{Wᵢ}fᵢ from (4.32) inserted into gradient formula]
+    
+    Wᵢ ← Wᵢ - η · ∇_{Wᵢ}J     [Update]
+
+OUTPUT: Updated θ
+
+Backprop Through CNN Layer Visualized:
+ERROR FLOW (backward through one layer):
+
+  eᵢ₊₁ (error from above)
+    │
+    ↓ D*Φ (unpool - place at max positions)
+    │
+    ↓ DΨ (scale by activation derivative)
+    │
+    ↓ (W|C)* (deconvolution - embed scaled filters)
+    │
+  eᵢ (error to pass down)
+
+FILTER GRADIENT:
+  
+  eᵢ (current error)
+    │
+    ↓ D*Φ (unpool)
+    │
+    ↓ DΨ (scale)
+    │
+    ↓ (C|_x)* (weighted sum of input patches)
+    │
+  ∇_{Wᵢ}J (filter gradient)
+
+Comparison: MLP vs CNN Algorithms
+MLP (Algorithm 4.1.1):
+  Forward: zᵢ = Wᵢ·xᵢ + bᵢ, xᵢ₊₁ = Ψᵢ(zᵢ)
+  Backprop: eᵢ = W̃ᵢ₊₁ᵀ · (Ψ'ᵢ₊₁ ⊙ eᵢ₊₁)
+  Gradient: ∇W = (Ψ'⊙e) · xᵀ
+
+CNN (Algorithm 4.2.1):
+  Forward: zᵢ = Ψᵢ(Cᵢ(Wᵢ,xᵢ)), xᵢ₊₁ = Φᵢ(zᵢ)
+  Backprop: eᵢ = (W̃|C)* · DΨ · D*Φ · eᵢ₊₁
+  Gradient: ∇W = (C|_x)* · DΨ · D*Φ · e
+
+SAME STRUCTURE:
+  Forward: apply layer function
+  Backprop: apply adjoint of layer function
+  Gradient: apply parameter adjoint to error
+
+The Operators Referenced:
+(W|C)* = Theorem 4.4   (deconvolution)
+(C|_x)* = Theorem 4.3  (filter gradient)
+DΨ = Proposition 2.1   (elementwise derivative)
+D*Φ = Theorem 4.5      (unpooling)
+
+Deep Auto-Encoder (DAE): Weight Sharing
+Now something NEW - parameters that are not independent.
+
+DAE Structure:
+ENCODER (layers 1 to L):
+  x → smaller → smaller → ... → code (compressed)
+  
+  Each layer REDUCES dimension
+  Layer L output = "meaningful representation"
+
+DECODER (layers L+1 to 2L):
+  code → larger → larger → ... → reconstruction
+  
+  Each layer INCREASES dimension
+  Layer 2L output ≈ original input
+
+TOTAL: 2L layers
+
+Visualized:
+INPUT                                    OUTPUT
+  x ∈ ℝⁿ¹                                x̂ ∈ ℝⁿ¹
+    │                                      ↑
+    ↓ f₁ (encode)                          │ f_{2L} (decode)
+  x₂ ∈ ℝⁿ²  (n₂ < n₁)                      │
+    │                                      │
+    ↓ f₂                                   │ f_{2L-1}
+  x₃ ∈ ℝⁿ³  (n₃ < n₂)                      │
+    │                                      │
+   ...                                    ...
+    │                                      │
+    ↓ f_L                                  │ f_{L+1}
+  x_{L+1} ∈ ℝⁿᴸ⁺¹                          │
+    │          (BOTTLENECK)                │
+    └──────────────────────────────────────┘
+         "Code" or "Representation"
+
+The Loss Function:
+GOAL: Reconstruct input from compressed code
+
+LOSS:
+  J = ½‖x - x̂‖²      (squared error)
+  or
+  J = -⟨x, log(x̂)⟩    (cross-entropy)
+
+"Output should match input"
+"If it does, the code is a good compression"
+
+Weight Sharing (THE KEY DIFFERENCE):
+STANDARD MLP:
+  Each layer has INDEPENDENT parameters
+  W₁, W₂, ..., W_L all different
+  ∂J/∂Wᵢ computed separately
+
+DAE WITH TIED WEIGHTS:
+  Encoder layer i ↔ Decoder layer 2L-i+1
+  W_{decoder} = W_{encoder}ᵀ
+  
+  SAME parameters appear TWICE in network!
+  Violates "parametric independence" assumption
+
+Why This Matters:
+GRADIENT COMPUTATION:
+
+Without weight sharing:
+  ∂J/∂Wᵢ = contribution from layer i only
+
+With weight sharing:
+  ∂J/∂Wᵢ = contribution from encoder layer i
+          + contribution from decoder layer 2L-i+1
+          
+  Must AGGREGATE gradients from both uses!
+
+Connection to BioLLM:
+DAE WEIGHT SHARING:
+  Encoder layer ↔ Decoder layer
+  Wᵢ used in two places
+  Gradients must be aggregated
+
+BIOLLM HOMOLOGOUS CHROMOSOMES:
+  Maternal ↔ Paternal
+  Related (not identical) genes
+  Patterns constrained across pairs
+  
+THE SAME MATHEMATICAL CHALLENGE:
+  Parameters are not independent
+  Must handle cross-layer relationships
+  Framework extension required
+
+Training Data Classification:
+THIS SECTION:
+  Theorem 4.6 (CNN derivatives) → SYNTHESIS
+  Algorithm 4.2.1 → AUDIT (complete implementation)
+  DAE introduction → CLARIFICATION
+  Weight sharing concept → CHALLENGE (violates assumption!)
+  Connection to framework → REFLECTION
+
+Chapter 4 Progress:
+MLP:
+  ✅ Formulation
+  ✅ Derivatives (Lemma 4.1, 4.2)
+  ✅ Algorithm 4.1.1
+
+CNN:
+  ✅ Tensor formulation
+  ✅ Crop/Embed operators
+  ✅ Convolution + adjoints
+  ✅ Max-pooling + adjoints
+  ✅ Full layer derivatives (Theorem 4.6)
+  ✅ Algorithm 4.2.1
+
+DAE:
+  ✅ Introduction
+  ✅ Weight sharing concept
+  ⏳ Formulation
+  ⏳ Handling tied weights
+  ⏳ Algorithm
+
+Send the DAE formulation and weight-sharing mechanics! That's the key to handling parameter dependencies - directly applicable to BioLLM's homologous chromosome pairs. 🧠

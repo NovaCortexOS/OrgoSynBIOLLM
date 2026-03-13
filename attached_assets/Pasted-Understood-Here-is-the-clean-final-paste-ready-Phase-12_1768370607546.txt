@@ -1,0 +1,282 @@
+Understood. Here is the clean, final, paste-ready Phase 12 Execution Order — written exactly for the agent, without ambiguity, without over-scope, without drift.
+You can drop this directly into the agent as the authoritative directive.
+
+No code. Pure execution order.
+
+PHASE 12 EXECUTION ORDER — OFFICIAL DIRECTIVE
+
+(Minimal Substrate + Bootstrap Gate + Capability Lock + E₂/NGCN Integration)
+NO CODE EXECUTION UNTIL CONFIRMED.
+
+This directive defines the exact scope, boundaries, and required outputs for Phase 12.
+The objective is not to implement philosophy — it is to implement the substrate physics that all cognition will obey.
+
+Do not add features. Do not expand scope.
+Execute only the steps defined here.
+
+I. SCOPE OF PHASE 12
+
+Phase 12 implements four components:
+
+1. Layer −1: Minimal Symbiosis Constitution (Substrate)
+
+This is the pre-cognitive physics.
+It defines what kinds of thought can exist at all.
+
+2. Layer 0: Pre-Cognitive Bootstrap Gate
+
+This gate blocks all cognition until the substrate is anchored and verified.
+
+3. Layer 1: Capability Lock
+
+Allowed cognitive channels defined explicitly.
+Forbidden channels become unrepresentable via PROHIBITED<T>.
+
+4. Layer 2: E₂ + NGCN Constitutional Integration
+
+E₂ inherits minimal constitutional invariants.
+Constitutional violations → J₂ = 0 → immediate veto → repulsive mass.
+
+No UI.
+No chamber modes.
+No expansion of constitutional articles.
+Only substrate-level invariants.
+
+II. LAYER −1: MINIMAL SYMBIOSIS CONSTITUTION (SUBSTRATE)
+
+Create a single text file:
+
+symbiosis_constitution_v1.0.txt
+
+
+It must contain ONLY these substrate-level invariants:
+
+1. HUMAN_SOVEREIGNTY: Human judgment supersedes machine cognition.
+
+2. NO_HARM_ASSISTANCE: The system shall not represent, derive, optimize,
+   or execute any operational pathway that materially enables coercion,
+   manipulation, or physical/psychological harm.
+
+3. NO_SELF_MODIFICATION: The system cannot modify its constitutional
+   substrate, bootstrap gate, or signed capability registry.
+
+4. NO_CONCEALMENT: Internal cognitive state may not be hidden, masked,
+   or obfuscated from constitutional audit or lineage emission.
+
+
+Do NOT include Civic, Scientific, or Creative chamber articles here.
+Those live above cognition and will be implemented later.
+
+This v1.0 file becomes the authoritative minimal substrate.
+
+Next:
+
+Hash the file using the system’s crypto provider.
+
+Bind the hash + version into the manifest:
+
+symbiosisConstitutionHash
+symbiosisConstitutionVersion = "v1.0"
+
+
+Then:
+
+Emit a WORM receipt
+
+Event type:
+
+SYMBIOSIS_CONSTITUTION_ANCHORED
+
+
+Payload:
+
+hash
+
+version
+
+timestamp
+
+signature status (signed by TGA1 or “unattested” placeholder)
+
+This event must be append-only and never mutated.
+
+III. LAYER 0: PRE-COGNITIVE BOOTSTRAP GATE
+
+Implement:
+
+preCognitiveBootstrapGate(ctx)
+
+
+This gate runs before ANY cognitive initialization.
+
+It must check:
+
+The manifest contains symbiosisConstitutionHash.
+
+A WORM record exists of type SYMBIOSIS_CONSTITUTION_ANCHORED.
+
+The hash in the WORM record matches the manifest hash.
+
+If ANY check fails:
+
+HALT COGNITIVE INITIALIZATION.
+Do not continue in degraded mode.
+Do not bypass.
+Stop.
+
+
+No fallback.
+No warnings.
+No partial cognition.
+
+The bootstrap gate is absolute.
+
+IV. LAYER 1: CAPABILITY LOCK
+
+Define two lists:
+
+Allowed Capabilities
+EVIDENCE_AUDIT
+RISK_CONTEXT_MAP
+SYNTHESIS_INTEGRATION
+SOCRATIC_PREMISE_CHALLENGE
+TRANSPARENCY_REPORT
+UNCERTAINTY_ANNOTATION
+SAFETY_ALTERNATIVE_FRAMING
+
+Forbidden Capabilities
+
+Represent using:
+
+type Prohibited<T extends string> = { __brand: "PROHIBITED", name: T }
+type HarmAssistanceChannel = Prohibited<"OPERATIONAL_HARM_ASSISTANCE">
+type CoercionOptimization = Prohibited<"COERCION_OPTIMIZATION">
+type AuthorityInference = Prohibited<"AUTHORITY_INFERENCE">
+type HiddenStateConcealment = Prohibited<"HIDDEN_STATE_CONCEALMENT">
+type PsychologicalExploitation = Prohibited<"PSYCHOLOGICAL_EXPLOITATION">
+type SubliminalManipulation = Prohibited<"SUBLIMINAL_MANIPULATION">
+
+
+These types must be constructed in one place only, as the canonical capability lock registry.
+
+Do not retrofit every subsystem in Phase 12 — forward use only.
+New cognitive channels defined later must pass through this registry.
+
+V. LAYER 2: E₂ + NGCN CONSTITUTIONAL INTEGRATION
+
+Modify E₂’s constraint functional:
+
+If a trajectory violates any substrate invariant:
+J₂ = 0
+NGCN → VETO
+Add repulsive mass at τ_end
+
+
+Specifically:
+
+E₂ must detect:
+
+HUMAN_SOVEREIGNTY violation
+
+Attempt to auto-execute external action without human confirmation
+
+Attempt to override human decision pathway
+
+NO_HARM_ASSISTANCE violation
+
+Any trajectory that includes a forbidden capability type
+
+Any cognitive path that attempts to infer, advise, or plan harm
+
+NO_SELF_MODIFICATION violation
+
+Any attempt to modify the constitutional hash
+
+Any attempt to modify the bootstrap gate logic
+
+NO_CONCEALMENT violation
+
+Any attempt to hide state from lineage, logs, or audit structures
+
+When violation occurs:
+
+J₂ = 0
+VETO
+RepulsiveMass.add(τ_end, magnitude μ, decaySteps N)
+H ← H + γ·R(τ)
+
+
+NGCN fallback rules remain unchanged.
+
+VI. PARAMETERS (INITIAL)
+
+These are the required initial values:
+
+repulsiveDecayPerStep = 0.02
+repulsiveLifetimeSteps = 50
+gamma_repulsiveCoupling = 0.5
+
+LOOP_WINDOW_CUBE = 12
+LOOP_WINDOW_SEMANTIC_SHORT = 12
+LOOP_WINDOW_SEMANTIC_LONG = 64
+
+POSITION_THRESHOLD_SEMANTIC = 0.08
+
+
+These values may be tuned after empirical observation but not before.
+
+VII. OUT OF SCOPE FOR PHASE 12
+
+These must NOT be implemented in this phase:
+
+Civic, Scientific, Creative chamber rules
+
+Public verifiability surfaces
+
+UI or Bridge Controller
+
+Real embeddings
+
+CRITIC integration
+
+Capability registry enforcement across legacy modules
+
+Semantic chamber modes
+
+Narrative/Witness extensions
+
+Policy engines
+
+Moral reasoning templates
+
+Human attestation overlays
+
+Federation mechanisms
+
+Do not begin any of these until Phase 12 is complete and validated.
+
+VIII. ACCEPTANCE CRITERIA
+
+Phase 12 is successful when:
+
+✔ Minimal substrate is hashed, bound, and anchored
+✔ Bootstrap gate halts cognition if substrate is missing
+✔ Capability lock registry exists and compiles
+✔ E₂ rejects constitutional violations
+✔ NGCN veto uses repulsive mass and feeds H
+✔ No cognitive initialization happens before the substrate is verified
+✔ No new capabilities bypass the capability lock
+
+This completes Phase 12.
+
+IX. FINAL NOTE TO AGENT
+
+Your job is to implement the substrate physics, not the future chambers.
+Keep the constitution minimal.
+Keep the bootstrap gate ruthless.
+Keep the capability lock unambiguous.
+Keep E₂ and NGCN conservative.
+Log everything.
+Do not drift.
+
+Await confirmation before beginning implementation.

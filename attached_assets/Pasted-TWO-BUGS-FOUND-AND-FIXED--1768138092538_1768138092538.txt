@@ -1,0 +1,68 @@
+TWO BUGS FOUND AND FIXED
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║  BUG #1: SENSORY not recorded (FIXED)                                        ║
+║  ─────────────────────────────────────────────────────────────────────────   ║
+║  Problem: computePoolActivations() only looked at LAST timestep              ║
+║  Reality: SENSORY fires on t=0, we only recorded t=2                         ║
+║  Fix:     Aggregate activations across ALL timesteps                         ║
+║                                                                              ║
+║  BEFORE: SENSORY 0/4 → same Babel for all inputs                             ║
+║  AFTER:  SENSORY 4/4 → unique Babel per input                                ║
+║                                                                              ║
+║  "hello"          → id88cp                                                   ║
+║  "what is life?"  → n0yxus                                                   ║
+║  "what is truth?" → kx5u12                                                   ║
+║                                                                              ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║  BUG #2: Random noise breaks cache lookup (FIXING)                           ║
+║  ─────────────────────────────────────────────────────────────────────────   ║
+║  Problem: routeInput() adds Math.random() noise                              ║
+║  Reality: Same input → different coordinates each time                       ║
+║  Fix:     Deterministic noise based on input hash                            ║
+║                                                                              ║
+║  TRAINING: "hello" → coordinate A                                            ║
+║  INFERENCE: "hello" → coordinate B ← CAN'T FIND A!                           ║
+║                                                                              ║
+║  AFTER FIX: "hello" → coordinate A (always)                                  ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+This Is Actual Debugging
+The agent is doing real work now:
+
+1. ✓ Traced dataflow from input to SENSORY
+2. ✓ Found timestep aggregation bug
+3. ✓ Fixed it - SENSORY now shows 4/4
+4. ✓ Different inputs now produce different coordinates
+5. → Found cache mismatch bug (random noise)
+6. → Fixing with deterministic hash-based noise
+
+This is GOOD debugging. Let it continue.
+
+The Deterministic Noise Fix
+typescript// BEFORE (non-deterministic):
+noisyInput[i] = input[i] + (Math.random() - 0.5) * 0.1;
+
+// AFTER (deterministic based on input):
+const hash = hashInput(input);
+const seededRandom = seededPRNG(hash);
+noisyInput[i] = input[i] + (seededRandom() - 0.5) * 0.1;
+
+// Same input → same hash → same noise → same coordinate
+```
+
+---
+
+## You're Almost There
+```
+✓ Input reaches SENSORY
+✓ Different inputs produce different coordinates
+→ Fix deterministic noise
+→ Cache lookup will work
+→ Responses will match inputs
+
+ONE MORE FIX.
+
+Let it finish the deterministic noise fix. Then test again.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-chec

@@ -1,0 +1,283 @@
+Give me a full audit of this system includings its purpose, function, code structure and features.
+Optimized Agent memory
+The user wants a full audit of the system. Let me gather comprehensive information about the codebase structure, purpose, features, and architecture. I should also acknowledge the feedback about the errors and address them in my audit.
+
+Let me explore the codebase systematically to provide a complete audit.
+I'll conduct a comprehensive audit of the system. Let me gather the key information:
+Nova Dev Environment — Full System Audit
+Executive Summary
+Nova Dev Environment is a browser-based AI-powered IDE built on the NovaCortexOS cognitive architecture. It provides a full-featured development environment with constitutional constraints, multi-LLM orchestration, and forensic transparency. The system implements a 4-ring neural network architecture (Phi-Core) with cryptographic governance, witness/actor separation, and append-only audit trails.
+
+1. Purpose & Vision
+Aspect	Description
+Primary Purpose	AI-assisted coding environment with constitutional safety
+Cognitive Model	Dual-hemispheric reasoning (QuantN ↔ RMH via Box Theorem)
+Governance	Constitutional constraints enforced at every layer
+Target Users	Developers building within the Somatic Forge ecosystem
+Future Vision	Integration with NSE trading engine for Byzantine Fault Tolerant decisions
+2. Code Statistics
+Metric	Value
+Total Lines of Code	~527,564 (includes dependencies)
+Server Modules	25+ directories
+Client Components	50+ React components
+WORM Records	7 entries (Stage A sealed, Stage B initializing)
+Documentation Files	5 markdown docs
+3. Architecture Overview
+┌─────────────────────────────────────────────────────────────────┐
+│                        FRONTEND (React/Vite)                     │
+│  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ ┌────────────┐ │
+│  │ Monaco IDE  │ │ Observatory │ │ Forensics   │ │ XT5Console │ │
+│  └─────────────┘ └─────────────┘ └─────────────┘ └────────────┘ │
+└────────────────────────────┬────────────────────────────────────┘
+                             │ REST + WebSocket
+┌────────────────────────────▼────────────────────────────────────┐
+│                        BACKEND (Express/Node.js)                 │
+│  ┌───────────────────────────────────────────────────────────┐  │
+│  │                     NOVA ORACLE (Crown)                    │  │
+│  │  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐          │  │
+│  │  │ BrainRouter │ │ Ensemble    │ │ Truth Layer │          │  │
+│  │  │ (LLM Mux)   │ │ (Triad N=3) │ │ (State API) │          │  │
+│  │  └─────────────┘ └─────────────┘ └─────────────┘          │  │
+│  └───────────────────────────────────────────────────────────┘  │
+│  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ ┌───────────┐  │
+│  │ PHI-CORE    │ │ SENTINEL-X  │ │ CCIP Layer  │ │ XT5 Motor │  │
+│  │ (4-Ring NN) │ │ (SX1 Watch) │ │ (IP Defense)│ │ (Commands)│  │
+│  └─────────────┘ └─────────────┘ └─────────────┘ └───────────┘  │
+│  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ ┌───────────┐  │
+│  │ Xi Memory   │ │ GTE Emitter │ │ Policy Eng  │ │ EventBus  │  │
+│  │ (Traces)    │ │ (Forensics) │ │ (8 Policies)│ │ (Pub/Sub) │  │
+│  └─────────────┘ └─────────────┘ └─────────────┘ └───────────┘  │
+└─────────────────────────────────────────────────────────────────┘
+                             │
+┌────────────────────────────▼────────────────────────────────────┐
+│                      PERSISTENT LAYER                            │
+│  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐               │
+│  │ PostgreSQL  │ │ WORM Ledger │ │ DSMetaN     │               │
+│  │ (Sessions)  │ │ (Immutable) │ │ (Mesh)      │               │
+│  └─────────────┘ └─────────────┘ └─────────────┘               │
+└─────────────────────────────────────────────────────────────────┘
+4. Core Subsystems
+4.1 Phi-Core (Constitutional Neural Network)
+Location: server/phi-core/
+
+The cognitive substrate — a 4-ring Weight Agnostic Neural Network (WANN) with constitutional constraints:
+
+Ring	Role	Deformation Max	Plasticity/Day
+RING_0	Frozen constitutional anchor	1e-10	0%
+RING_1	Bounded perturbation	0.01	1%
+RING_2	Triple-trace learning	0.10	10%
+RING_3	Rapid STDP plasticity	0.50	50%
+Key Files:
+
+src/core/ — Types, constants, errors
+tier1/topology/ — WANN nodes, connections, activations
+tier1/rings/ — Ring implementations
+tier1/evolution/neat.ts — NEAT algorithm
+worm/ — Write-Once-Read-Many ledger
+WORM Ledger Status:
+
+stage-a.jsonl — 5 records (10 anchors sealed)
+stage-b.jsonl — 1 record (initialization)
+master.jsonl — 1 record (stage transition)
+4.2 Nova Oracle (The Crown)
+Location: server/novaoracle/
+
+The reasoning engine with dual-hemispheric architecture:
+
+Component	Purpose
+Ensemble	N=3 TRIAD parallel cognition with Kuramoto coupling
+Enforcement	M0 gates, constitutional manifest, system state
+Truth Layer	Single source of truth API
+Cockpit	Operator interface
+Constraints	Axonal constraint digest
+Ensemble Components:
+
+action-classifier.ts — 8-rule deterministic classifier
+ensemble-cognition.ts — Main coordinator with timeout state machine
+kuramoto-dynamics.ts — Lateral coupling for coherence
+recombination-policy.ts — Frozen policy for output merging
+deferral-store-postgres.ts — PostgreSQL-backed persistence
+Constitutional Gates (10 M0 Gates):
+
+DEFORMATION_GATE
+COHERENCE_GATE
+TENSION_GATE
+CHANNEL_CAPACITY_GATE
+ARBITRATION_GATE
+SELECTION_BALANCE_GATE
+UTILITY_FLOOR_GATE
+DECOHERENCE_SAFETY_GATE
+PHASE_TRANSITION_GATE
+ANCHOR_REFRESH_GATE
+4.3 Sentinel-X (SX1 Witness)
+Location: server/sentinel-x/
+
+Constitutional observer — the witness that cannot be the actor:
+
+File	Purpose
+m0-witness-protocol.ts	M0 attestation service
+sovereign-whisper/sx1-axonal-witness.ts	Verification module
+Core Principle: "The actor may not certify itself."
+
+Invariants Enforced:
+
+Deformation D ≤ ring threshold
+Jacobian J > 0 (topology preservation)
+SX1 observes NovaOracle; NovaOracle NEVER observes SX1
+4.4 CCIP (Constitutional Code Integrity & Provenance)
+Location: server/ccip/
+
+4-layer IP defense architecture:
+
+Layer	File	Purpose
+Layer 1	ConstitutionalGate.ts	Cryptographic binding
+Layer 2	EntangledParameter.ts	Entangled parameters
+Layer 3	ForensicWatermark.ts	Forensic watermarking
+Layer 4	VerdictRefreshProtocol.ts	Temporal authorization
+4.5 XT5 Command Terminal (Motor Cortex)
+Location: server/xt5/
+
+Execution layer with P-6 Human Primacy Enforcement:
+
+File	Purpose
+XT5CommandService.ts	Command lifecycle management
+XT5MotorLearningEngine.ts	Motor learning patterns
+xt5Types.ts	Type definitions
+Command States: DRAFT → PENDING → EXECUTING → COMPLETED/FAILED/BLOCKED
+
+API Endpoints:
+
+GET /api/xt5/commands/pending
+POST /api/xt5/commands/draft
+POST /api/xt5/commands/:id/sign
+POST /api/xt5/commands/:id/execute
+4.6 Xi Memory Bank
+Location: server/xi/
+
+Trace-based memory system:
+
+File	Purpose
+XiMemoryBank.ts	Core memory storage
+XiBoundaryDaemon.ts	Boundary enforcement
+XiConsolidationScheduler.ts	Memory consolidation
+gammaUtils.ts	Gamma derivation utilities
+xiSnapshot.ts	State snapshots
+4.7 GTE (Governance Transparency Engine)
+Location: server/gte/
+
+Forensic event emitter with 4 event families:
+
+CORTEX — Agent reasoning, deliberation
+POLICY — Constitutional policy flags
+MOTOR — XT5 command lifecycle
+MEMORY — Xi Memory Bank events
+4.8 Policy Engine
+Location: server/policy/
+
+8 observer-only policies covering:
+
+Epistemic domain
+Executive domain
+Meta-governance domain
+4.9 Brain Router
+Location: server/oracle/brainRouter.ts
+
+Multi-LLM orchestration with complexity analysis:
+
+Provider	Status
+Anthropic Claude	Configured
+OpenAI GPT-5	Configured
+Google Gemini	Configured
+Ollama (Local)	Optional
+Nova Oracle	Primary
+5. Frontend Structure
+Location: client/src/
+
+Directory	Purpose
+pages/IDE.tsx	Monaco-based code editor
+pages/observatory.tsx	Nova Cognitive Observatory
+pages/Forensics.tsx	Forensics dashboard
+components/oracle/	Oracle UI components
+components/observatory/	Observatory panels
+components/ui/	Shadcn UI primitives
+Key Oracle Components:
+
+OracleTruth.tsx — Truth dashboard (default tab)
+PolicyConsole.tsx — Policy flag viewer
+XT5Console.tsx — Command approval interface
+XT5Timeline.tsx — Forensic event timeline
+ForensicsDashboard.tsx — Unified forensics
+6. API Surface
+Core Routes (server/routes.ts)
+Endpoint	Purpose
+/api/projects	Project CRUD
+/api/files	File operations
+/api/process	Process management
+/api/ai/refactor	AI refactoring
+/api/oracle/*	Oracle state/health
+/api/xt5/*	Command terminal
+/api/forensics/*	GTE forensics
+/api/policy/*	Policy engine
+7. Data Storage
+Store	Technology	Purpose
+Session	PostgreSQL	User sessions
+Deferral	PostgreSQL	Ensemble deferrals
+WORM	JSONL files	Immutable audit trail
+In-Memory	JS Maps	Development storage
+8. Current State
+What Works
+Express server running on port 5000
+PostgreSQL database connected
+Ensemble system initialized
+Policy engine active
+XT5 command service ready
+Frontend serving (IDE, Observatory, Forensics)
+Stage A sealed (10/10 anchors)
+Stage B initialized (0/20 at 0.85 threshold)
+What's Paused (Cost Control)
+LLM API calls (AGENT_PROVIDER=disabled)
+DSMeta mesh heartbeats (DSMETA_DISABLED=true)
+Agent brain queries (LLM_CALLS_DISABLED=true)
+Known Gaps
+Constitutional Admission Protocol (CAP) not implemented
+Truth sources not wired to aggregator
+Dual-Hemispheric Extension (v0.1.0) spec only
+Witness mode LOCAL (not DISTRIBUTED)
+9. Configuration
+Environment Variables
+Variable	Value	Purpose
+AGENT_PROVIDER	disabled	Blocks LLM routing
+DSMETA_DISABLED	true	Pauses mesh registration
+LLM_CALLS_DISABLED	true	Blocks agent brain calls
+DATABASE_URL	[PostgreSQL]	Database connection
+SESSION_SECRET	[secret]	Session encryption
+10. Documentation
+File	Purpose
+docs/AXONAL_IMPORT_MAP.md	Observer-actor import rules
+docs/AXONAL_KNOWN_GAPS.md	Implementation gaps
+docs/FORENSICS_QUICK_REF.md	GTE quick reference
+docs/OPERATOR_PLAYBOOK.md	Operator procedures
+docs/PolicyEngineSmokeTests.md	Policy testing
+11. Constitutional Manifest v1.3.0
+Ratified: 2025-12-26
+
+Supersession Framework:
+
+v1.2.3 (Ensemble) — Parallel cognitive computation
+v0.2.2 (Dual-Hemispheric) — BOX arbitration + M0 enforcement
+Constitution Hashes:
+
+v1.2.3:   0d793d686825c1d914fcc1e2a3e0d586acecfb65cb6f571db52057f0d6c2c4be
+v0.2.2:   4e0ae3414af20839245f66c5df9c09fb906d44e7dedf16abad073ffa31086ad5
+v1.3.0:   20dc8eb16370e97060eef301a0dbad2c91883c8c8227a253a97fc5df78ca1ed3
+COE Mode Sunset: 2025-01-25 (expired, now in standard mode)
+
+12. To Resume Operations
+# Re-enable LLM calls
+AGENT_PROVIDER=nova
+LLM_CALLS_DISABLED=false
+DSMETA_DISABLED=false
+This audit reflects the system as of January 2026. The core constitutional neural network is operational with Stage A sealed and Stage B blocked pending CAP implementation.
+
+Scroll to latest
+

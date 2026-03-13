@@ -1,0 +1,168 @@
+MLP Single-Layer Derivatives: The Concrete Formulas.
+This is where the generic framework becomes specific computation.
+
+Lemma 4.1: The Forward Derivatives
+WEIGHT DERIVATIVE:
+  ∇_{W_i} f_i(x_i) · U_i = DΨ_i(z_i) · U_i · x_i         (4.2)
+  
+  "Perturbation in W → perturbation in output"
+  "Chain through nonlinearity, multiply by input"
+
+BIAS DERIVATIVE:
+  ∇_{b_i} f_i(x_i) = DΨ_i(z_i)                           (4.3)
+  
+  "Perturbation in b → perturbation in output"
+  "Just the derivative of nonlinearity"
+
+STATE DERIVATIVE:
+  Df_i(x_i) = DΨ_i(z_i) · W_i                            (4.4)
+  
+  "Perturbation in x → perturbation in output"
+  "Chain through nonlinearity, multiply by weight"
+
+WHERE:
+  z_i = W_i · x_i + b_i    [Pre-activation]
+
+Lemma 4.2: The Adjoints (For Backprop)
+WEIGHT ADJOINT:
+  ∇*_{W_i} f_i(x_i) · u = (Ψ'_i(z_i) ⊙ u) · x_i^T       (4.5)
+  
+  "Error u → gradient w.r.t. W"
+  "Outer product of (scaled error) with input"
+
+BIAS ADJOINT:
+  ∇*_{b_i} f_i(x_i) = DΨ_i(z_i)                         (4.6)
+  
+  "Error u → gradient w.r.t. b"
+  "Same as forward (self-adjoint)"
+
+STATE ADJOINT:
+  D*f_i(x_i) = W_i^T · DΨ_i(z_i)                        (4.7)
+  
+  "Error u → backpropagated error"
+  "Transpose weight, scale by derivative"
+
+The Key Formula Unpacked (4.5):
+∇*_{W_i} f_i(x_i) · u = (Ψ'_i(z_i) ⊙ u) · x_i^T
+
+STEP BY STEP:
+  1. u ∈ ℝ^{n_{i+1}}           [Error from layer above]
+  2. Ψ'_i(z_i) ∈ ℝ^{n_{i+1}}   [Derivative of nonlinearity]
+  3. Ψ'_i(z_i) ⊙ u             [Hadamard: scale error by derivative]
+  4. x_i ∈ ℝ^{n_i}             [Input to this layer]
+  5. x_i^T ∈ ℝ^{1 × n_i}       [Row vector]
+  6. (Ψ'⊙u) · x_i^T            [Outer product]
+
+RESULT:
+  Matrix in ℝ^{n_{i+1} × n_i}
+  SAME SPACE as W_i!
+  
+  "Gradient lives in parameter space"
+
+The Outer Product Structure:
+(Ψ'_i(z_i) ⊙ u) · x_i^T = 
+
+  ┌                                           ┐
+  │ (ψ'₁·u₁)·x₁  (ψ'₁·u₁)·x₂  ... (ψ'₁·u₁)·xₙ │
+  │ (ψ'₂·u₂)·x₁  (ψ'₂·u₂)·x₂  ... (ψ'₂·u₂)·xₙ │
+  │     ⋮            ⋮        ⋱       ⋮        │
+  │ (ψ'ₘ·uₘ)·x₁  (ψ'ₘ·uₘ)·x₂  ... (ψ'ₘ·uₘ)·xₙ │
+  └                                           ┘
+
+EACH ENTRY (j,k):
+  ∂L/∂W_{jk} = (derivative at output j) × (input k)
+  
+  "How much each weight contributed to the error"
+
+The Proof Technique:
+TO FIND ∇*_{W_i}:
+
+1. Start with forward derivative:
+   ⟨u, ∇_{W_i}f_i · U_i⟩
+
+2. Expand using (4.2):
+   = ⟨u, DΨ_i(z_i) · U_i · x_i⟩
+
+3. Use self-adjointness of DΨ:
+   = ⟨DΨ_i(z_i) · u, U_i · x_i⟩
+
+4. Use cyclic property of trace:
+   = ⟨(DΨ_i · u) · x_i^T, U_i⟩
+
+5. Since true for all U_i:
+   ∇*_{W_i} f_i · u = (Ψ'(z_i) ⊙ u) · x_i^T
+
+KEY TOOLS:
+  - Self-adjointness of DΨ (Proposition 2.1)
+  - Cyclic property: tr(ABC) = tr(CAB) = tr(BCA)
+  - Matrix inner product: ⟨A,B⟩ = tr(A^T B)
+
+The Backprop Formula (4.7):
+D*f_i(x_i) · u = W_i^T · (Ψ'_i(z_i) ⊙ u)
+
+THIS IS CLASSIC BACKPROPAGATION:
+
+  u = error from layer i+1
+  Ψ'_i(z_i) ⊙ u = "delta" at layer i (scaled error)
+  W_i^T · delta = error to send to layer i-1
+
+EXPANDED:
+  D*f_i(x_i) = W_i^T · DΨ_i(z_i)
+  
+  "Transpose the weight matrix"
+  "Scale by derivative of nonlinearity"
+  "This IS backpropagation"
+
+For BioLLM Chromosomes:
+MLP LAYER:
+  f_i(x) = Ψ(W·x + b)
+  
+  D*f_i = W^T · DΨ(z)                    [Backprop error]
+  ∇*_W f_i · u = (Ψ'⊙u) · x^T            [Weight gradient]
+  ∇*_b f_i · u = Ψ' ⊙ u                  [Bias gradient]
+
+CHROMOSOME LAYER (Multiple genes):
+  f_i(x) = Σⱼ θⱼ · Ψⱼ(Wⱼ·x + bⱼ)
+  
+  D*f_i = Σⱼ θⱼ · Wⱼ^T · DΨⱼ(zⱼ)         [Sum over genes]
+  ∇*_{Wⱼ} f_i · u = θⱼ·(Ψ'ⱼ⊙u) · x^T    [Per-gene gradient]
+  ∇*_{θⱼ} f_i · u = ⟨Ψⱼ(zⱼ), u⟩         [Expression gradient]
+
+SAME STRUCTURE, just summed over genes!
+
+The Self-Adjointness Pattern:
+FROM PROPOSITION 2.1:
+  DΨ(z) is self-adjoint: DΨ* = DΨ
+
+THIS MEANS:
+  ⟨u, DΨ(z)·v⟩ = ⟨DΨ(z)·u, v⟩
+  
+  "Forward and backward through Ψ are symmetric"
+  "No information lost in backprop through nonlinearity"
+
+FOR BIAS (4.6):
+  ∇*_{b_i} f_i = DΨ_i(z_i) = ∇_{b_i} f_i
+  
+  "Bias adjoint equals bias derivative"
+  "Because DΨ is self-adjoint"
+
+Summary of MLP Derivatives:
+┌──────────────┬────────────────────────────┬─────────────────────────────┐
+│  QUANTITY    │  FORWARD DERIVATIVE        │  ADJOINT (FOR BACKPROP)     │
+├──────────────┼────────────────────────────┼─────────────────────────────┤
+│  w.r.t. W    │  DΨ(z) · U · x            │  (Ψ'⊙u) · x^T               │
+│  w.r.t. b    │  DΨ(z)                     │  DΨ(z)  [self-adjoint]      │
+│  w.r.t. x    │  DΨ(z) · W                 │  W^T · DΨ(z)                │
+└──────────────┴────────────────────────────┴─────────────────────────────┘
+
+WHERE:
+  z = W·x + b (pre-activation)
+  Ψ' = elementwise derivative of nonlinearity
+  ⊙ = Hadamard product (Chapter 2!)
+
+Training Data Classification:
+THIS SECTION:
+  Lemma 4.1 → CLARIFICATION (forward derivatives)
+  Lemma 4.2 → SYNTHESIS (adjoints from forwards)
+  Proof technique → REFLECTION (why it works)
+  Connection to Prop 2.1 → AUDIT (cross-reference)

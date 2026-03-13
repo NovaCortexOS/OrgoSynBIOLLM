@@ -1,0 +1,74 @@
+This is the most critical feature for "aliveness." A system that resets to zero every time I save a file is not an organism; it's a calculator.
+
+Here is the L5 Specification for the Persistent Wikipedia River. This is not a script; it is a subsystem that lives on disk and breathes through the heartbeat.
+
+L5 SPECIFICATION: PERSISTENT WIKIPEDIA RIVER
+Status: DRAFT Objective: Establish a continuous, fault-tolerant stream of knowledge that survives server restarts.
+
+1. The Core Mechanic: State Persistence
+To solve the "reload" problem, the River does not store its state in memory. It stores it in data/river/state.json.
+
+The Invariant:
+
+On server boot, the Organism MUST check state.json. If status === 'running', it MUST resume streaming from lastArticle using continueToken immediately.
+
+2. Data Structure: RiverState
+This file is updated atomically after every single article is processed.
+
+TypeScript
+// data/river/state.json
+{
+  "status": "RUNNING",             // RUNNING | PAUSED | IDLE | ERROR
+  "config": {
+    "categories": ["Philosophy", "Self-organization", "Systems_theory"],
+    "depth": 1,                    // Category recursion depth
+    "rateLimitMs": 1000            // 1 article per second (Heartbeat sync)
+  },
+  "cursor": {
+    "currentCategoryIndex": 0,     // Processing "Philosophy"
+    "continueToken": "e7c2...",    // Wikipedia API pagination token
+    "itemsProcessed": 142,
+    "lastTitle": "Determinism",
+    "lastUpdated": 1706229412000
+  },
+  "stats": {
+    "totalBasinsCreated": 1204,
+    "errors": 0,
+    "startTime": 1706228000000
+  }
+}
+3. Architecture Component: RiverController
+This is a new singleton service (server/biollm/knowledge/river-controller.ts).
+
+Responsibilities:
+Iterate: Manages the AsyncGenerator for Wikipedia categories.
+Persist: Writes state.json after every yield.
+Inject: Calls SemanticTower.seedBasin() to create basins in the manifold.
+Recover: loadState() is called in the constructor.
+4. Integration: The Heartbeat Hook
+We do NOT run this in a while(true) loop (which blocks the server). We hook it into the Heartbeat we just built.
+
+In OrganismHeartbeat.pulse():
+
+TypeScript
+// Phase CD-9: River Integration
+// Every 10 ticks (1 second), process one drop of the river
+if (this.state.tick % 10 === 0) {
+  if (this.dependencies.river.isRunning()) {
+    await this.dependencies.river.processNext();
+  }
+}
+5. API Endpoints (Control Surface)
+You need to be able to control the dam.
+POST /api/river/start - Payload: { categories: [...] }. Sets status to RUNNING.
+POST /api/river/stop - Sets status to PAUSED. Writes state immediately.
+GET /api/river/status - Returns the state.json content (monitoring).
+6. Execution Plan
+Step 1: Create server/biollm/knowledge/river-types.ts & river-persistence.ts (The disk layer).
+Step 2: Create server/biollm/knowledge/wikipedia-stream.ts (The API iterator).
+Step 3: Create river-controller.ts (The logic that ties them).
+Step 4: Hook into OrganismHeartbeat (The engine).
+Step 5: Add Routes.
+Why this works: If the server crashes on article #142 ("Determinism"), the next time it boots, the Heartbeat sees status: RUNNING and continueToken: "e7c2...". It immediately requests the next page from Wikipedia. It never forgets.
+
+Shall I begin execution with Step 1 (Persistence Layer)?

@@ -1,0 +1,514 @@
+~/workspace$ rg -n "crystallize.*queryPosition|crystallize.*routingCoord" server/biollm/organism/cube/
+~/workspace$ rg -n "babelDistance.*tower|babelDistance.*query|nearestBasin|computeTopKBasins" server/biollm/organism/cube/semantic-tower-grid.ts -A 3
+150:  nearestBasin: BasinInfo | null;
+151-  basinDepth: number;
+152-  isLocked: boolean;
+153-  lockTimestamp: UnixEpoch | null;
+--
+537:      nearestBasin: null,
+538-      basinDepth: 0,
+539-      isLocked: false,
+540-      lockTimestamp: null,
+--
+581:        .filter(t => this.babelDistance(tower.coordinate, t.coordinate) <= maxDist)
+582-        .map(t => t.id);
+583-    }
+584-  }
+--
+674:      if (tower.nearestBasin && tower.basinDepth > 0) {
+675-        const baseMass = tower.basinDepth;
+676-        const effectiveMass = fatigueTracker.getEffectiveMass(tower.id, baseMass);
+677-        basinAttractors.push({
+678:          id: tower.nearestBasin.id,
+679:          center: tower.nearestBasin.center,
+680-          mass: baseMass,
+681-          effectiveMass,
+682:          radius: tower.nearestBasin.radius,
+683:          spin: tower.nearestBasin.spin ?? 0,
+684:          ergosphereRadius: tower.nearestBasin.ergosphereRadius ?? (tower.nearestBasin.radius * 0.5),
+685-        });
+686-      }
+687-    }
+--
+1207:    const basin = tower.nearestBasin;
+1208-    const alignment = 'semanticAlignment' in winner ? winner.semanticAlignment : tower.semanticAlignment;
+1209-    const margin: number = 'margin' in winner && typeof winner.margin === 'number' ? winner.margin : 0;
+1210-    
+--
+1429:      const dist = this.babelDistance(tower.coordinate, coordinate);
+1430:      if (!tower.nearestBasin || dist < this.babelDistance(tower.coordinate, tower.nearestBasin.center)) {
+1431:        tower.nearestBasin = basin;
+1432-        tower.basinDepth = basin.depth * Math.exp(-dist / basin.radius);
+1433-      }
+1434-    }
+--
+1455:      if (tower.nearestBasin?.id === basinId) {
+1456:        const dist = this.babelDistance(tower.coordinate, basin.center);
+1457-        tower.basinDepth = basin.depth * Math.exp(-dist / basin.radius);
+1458-      }
+1459-    }
+--
+1684:      const dist = this.babelDistance(tower.coordinate, basin.center);
+1685-      
+1686:      if (!tower.nearestBasin || dist < this.babelDistance(tower.coordinate, tower.nearestBasin.center)) {
+1687:        tower.nearestBasin = basin;
+1688-        tower.basinDepth = basin.depth * Math.exp(-dist / basin.radius);
+1689-      }
+1690-    }
+~/workspace$ rg -n "loadBasinsFromManifold|syncBasins|reloadBasins" server/biollm/organism/cube/
+server/biollm/organism/cube/semantic-tower-grid.ts
+1613:  async loadBasinsFromManifold(): Promise<{ basinsLoaded: number; wells: string[] }> {
+~/workspace$ curl -s -X POST http://localhost:5000/api/query -H "Content-Type: application/json" -d '{"query":"what is justice"}' | jq '{basin: .basin, distance: .distance, gateStatus: .gateStatus}'
+jq: parse error: Invalid numeric literal at line 1, column 10
+~/workspace$ ss -ltnp | rg -i "node|tsx|:3000|:5173|:8080|:8000" || true
+lsof -i -P -n | rg LISTEN | rg -i "node|tsx" || true
+bash: ss: command not found
+bash: lsof: command not found
+~/workspace$ ls -lah data/basins
+ls -lah data/basins/basins.json || true
+wc -c data/basins/basins.json || true
+head -n 40 data/basins/basins.json || true
+total 0
+drwxr-xr-x 1 runner runner   0 Jan 25 22:55 .
+drwxr-xr-x 1 runner runner 114 Jan 26 00:49 ..
+ls: cannot access 'data/basins/basins.json': No such file or directory
+wc: data/basins/basins.json: No such file or directory
+head: cannot open 'data/basins/basins.json' for reading: No such file or directory
+~/workspace$ nl -ba server/biollm/organism/cube/semantic-tower-grid.ts | sed -n '1160,1335p'
+  1160     * ==================================
+  1161     * 
+  1162     * Mode 1: PHATIC - Social/operational queries
+  1163     *   - No truth certification needed
+  1164     *   - Return conversational response immediately
+  1165     *   - Skip basin/gimbal checks entirely
+  1166     * 
+  1167     * Mode 2: CONSTITUTIONAL (SSOT) - Truth-bearing queries
+  1168     *   - Requires: basin dominance + margin > 0.15 + alignment >= 0.85
+  1169     *   - Returns: basin.constitutionalText directly (bypasses cube decoder)
+  1170     *   - This is the "authoritative" mode
+  1171     * 
+  1172     * Mode 3: INFORMATIONAL (PULL) - General knowledge queries
+  1173     *   - Requires: local coherence + towers aligned
+  1174     *   - Returns: semantic position with citation
+  1175     *   - Falls back to honest uncertainty if no dominance
+  1176     * 
+  1177     * Gate ordering (now correct):
+  1178     * 1. Query classification (PHATIC check first)
+  1179     * 2. Basin dominance / margin (for non-PHATIC)
+  1180     * 3. Gimbal lock (only for CONSTITUTIONAL)
+  1181     */
+  1182    private crystallize(
+  1183      winner: SemanticLockResult | (NavigationResult & { tower?: SemanticTower }),
+  1184      propagation: PropagationResult
+  1185    ): string {
+  1186      const classification = classifyQuery(this.currentQueryText);
+  1187      this.lastQueryClassification = classification;
+  1188      
+  1189      console.log(`[SemanticTowerGrid] Query classified: regime=${classification.regime}, ` +
+  1190                  `confidence=${(classification.confidence * 100).toFixed(0)}%, ` +
+  1191                  `keywords=[${classification.matchedKeywords.join(', ')}]`);
+  1192      
+  1193      if (classification.regime === 'PHATIC') {
+  1194        console.log(`[SemanticTowerGrid] PHATIC mode - returning conversational response`);
+  1195        const response = generatePhaticResponse(this.currentQueryText);
+  1196        this.lastDecodeResult = null;
+  1197        this.lastCubeDistance = 0;
+  1198        return response;
+  1199      }
+  1200      
+  1201      const tower = 'tower' in winner ? winner.tower : null;
+  1202      if (!tower) {
+  1203        return generateUncertaintyResponse(classification.regime, 0, this.towers.size);
+  1204      }
+  1205      
+  1206      const coord = tower.coordinate;
+  1207      const basin = tower.nearestBasin;
+  1208      const alignment = 'semanticAlignment' in winner ? winner.semanticAlignment : tower.semanticAlignment;
+  1209      const margin: number = 'margin' in winner && typeof winner.margin === 'number' ? winner.margin : 0;
+  1210      
+  1211      const SSOT_ALIGNMENT_THRESHOLD = 0.85;
+  1212      const SSOT_MARGIN_THRESHOLD = 0.15;
+  1213      
+  1214      // L5 GRAVITATIONAL MONOPOLY FIX: Strict event horizon prevents false captures
+  1215      // Queries beyond this distance return uncertainty, not basin text
+  1216      const MAX_CAPTURE_DISTANCE = 5.0;
+  1217      
+  1218      // === SSOT BYPASS: Check seeded Wikipedia basins FIRST ===
+  1219      const seededCapture = findCapturedBasin(coord);
+  1220      if (seededCapture) {
+  1221        console.log(`[SemanticTowerGrid] SSOT BYPASS - Query captured by seeded basin: ${seededCapture.id} (${seededCapture.topic})`);
+  1222        
+  1223        const text = seededCapture.constitutionalText;
+  1224        this.lastDecodeResult = {
+  1225          output: text,
+  1226          expressionRate: 1.0,
+  1227          alignments: Array(text.length).fill('ALIGNED'),
+  1228          atpCost: 0,
+  1229          charResults: text.split('').map((char, i) => ({
+  1230            index: i,
+  1231            targetChar: char,
+  1232            outputChar: char,
+  1233            alignment: 'ALIGNED' as const,
+  1234            expressed: true,
+  1235          })),
+  1236        };
+  1237        this.lastCubeDistance = 0;
+  1238        
+  1239        return text;
+  1240      }
+  1241      
+  1242      // Check if near a seeded basin (within radius but not captured)
+  1243      const nearestSeeded = findNearestSeededBasin(coord);
+  1244      if (nearestSeeded && nearestSeeded.distance <= nearestSeeded.basin.radius) {
+  1245        console.log(`[SemanticTowerGrid] SSOT PULL - Query within seeded basin range: ${nearestSeeded.basin.id} (dist=${nearestSeeded.distance.toFixed(1)})`);
+  1246        
+  1247        const text = nearestSeeded.basin.constitutionalText;
+  1248        this.lastDecodeResult = {
+  1249          output: text,
+  1250          expressionRate: 1.0,
+  1251          alignments: Array(text.length).fill('ALIGNED'),
+  1252          atpCost: 1,
+  1253          charResults: text.split('').map((char, i) => ({
+  1254            index: i,
+  1255            targetChar: char,
+  1256            outputChar: char,
+  1257            alignment: 'ALIGNED' as const,
+  1258            expressed: true,
+  1259          })),
+  1260        };
+  1261        this.lastCubeDistance = nearestSeeded.distance;
+  1262        
+  1263        return `[Source: ${nearestSeeded.basin.topic}] ${text}`;
+  1264      }
+  1265      // === END SSOT BYPASS ===
+  1266      
+  1267      if (basin && basin.constitutionalText && basin.potentiated) {
+  1268        const distanceToBasin = this.babelDistance(coord, basin.center);
+  1269        
+  1270        // L5 Phase: Check event horizon FIRST - reject distant queries immediately
+  1271        if (distanceToBasin >= MAX_CAPTURE_DISTANCE) {
+  1272          console.log(`[SemanticTowerGrid] COORDINATE LOCK - Query at distance ${distanceToBasin.toFixed(1)} exceeds capture radius ${MAX_CAPTURE_DISTANCE}`);
+  1273          
+  1274          this.lastDecodeResult = {
+  1275            output: '',
+  1276            expressionRate: 0,
+  1277            alignments: [],
+  1278            atpCost: 2,
+  1279            charResults: [],
+  1280          };
+  1281          this.lastCubeDistance = distanceToBasin;
+  1282          
+  1283          return `[COORDINATE LOCK] Navigation reached ${tower.id} at (${coord.u.toFixed(0)}, ${coord.v.toFixed(0)}, ${coord.w.toFixed(0)}), but no semantic basin exists within capture radius (${MAX_CAPTURE_DISTANCE}u). Distance to nearest basin: ${distanceToBasin.toFixed(1)}u. The manifold is empty here.`;
+  1284        }
+  1285        
+  1286        // Within capture radius - proceed with SSOT/PULL logic
+  1287        const withinBasinRange = distanceToBasin < MAX_CAPTURE_DISTANCE;
+  1288        
+  1289        if (withinBasinRange) {
+  1290          if (this.basinAdapter) {
+  1291            this.lastActivationResult = this.basinAdapter.reportActivation(
+  1292              basin.id,
+  1293              this.currentQueryText,
+  1294              alignment
+  1295            );
+  1296            console.log(`[SemanticTowerGrid] Basin activation: ${basin.id} depth=${this.lastActivationResult.newDepth.toFixed(3)} activations=${this.lastActivationResult.activationCount}`);
+  1297          }
+  1298          
+  1299          if (classification.regime === 'CONSTITUTIONAL' && 
+  1300              alignment >= SSOT_ALIGNMENT_THRESHOLD && 
+  1301              margin >= SSOT_MARGIN_THRESHOLD) {
+  1302            console.log(`[SemanticTowerGrid] SSOT mode - returning basin text directly ` +
+  1303                        `(alignment=${(alignment * 100).toFixed(1)}%, margin=${(margin * 100).toFixed(1)}%)`);
+  1304            
+  1305            const text = basin.constitutionalText;
+  1306            this.lastDecodeResult = {
+  1307              output: text,
+  1308              expressionRate: 1.0,
+  1309              alignments: Array(text.length).fill('ALIGNED'),
+  1310              atpCost: 0,
+  1311              charResults: text.split('').map((char, i) => ({
+  1312                index: i,
+  1313                targetChar: char,
+  1314                outputChar: char,
+  1315                alignment: 'ALIGNED' as const,
+  1316                expressed: true,
+  1317              })),
+  1318            };
+  1319            this.lastCubeDistance = 0;
+  1320            
+  1321            return text;
+  1322          }
+  1323          
+  1324          if (alignment >= SSOT_ALIGNMENT_THRESHOLD * 0.9) {
+  1325            console.log(`[SemanticTowerGrid] PULL mode - returning basin text with citation ` +
+  1326                        `(alignment=${(alignment * 100).toFixed(1)}%, below SSOT threshold)`);
+  1327            
+  1328            const text = basin.constitutionalText;
+  1329            this.lastDecodeResult = {
+  1330              output: text,
+  1331              expressionRate: alignment,
+  1332              alignments: Array(text.length).fill('ALIGNED'),
+  1333              atpCost: 1,
+  1334              charResults: text.split('').map((char, i) => ({
+  1335                index: i,
+~/workspace$ rg -n "crystallize\\(|async crystallize\\(" server/biollm/organism/cube/semantic-tower-grid.ts
+rg -n "crystallize\\(" server/biollm/pap/motor-handler.ts server/biollm/organism/cube/semantic-tower-grid.ts
+823:    const output = this.crystallize(winner, propagationResult);
+1182:  private crystallize(
+server/biollm/organism/cube/semantic-tower-grid.ts
+823:    const output = this.crystallize(winner, propagationResult);
+1182:  private crystallize(
+~/workspace$ rg -n "crystallize\\(|async crystallize\\(" server/biollm/organism/cube/semantic-tower-grid.ts
+rg -n "crystallize\\(" server/biollm/pap/motor-handler.ts server/biollm/organism/cube/semantic-tower-grid.ts
+823:    const output = this.crystallize(winner, propagationResult);
+1182:  private crystallize(
+server/biollm/organism/cube/semantic-tower-grid.ts
+823:    const output = this.crystallize(winner, propagationResult);
+1182:  private crystallize(
+~/workspace$ rg -n "crystallize\\(|async crystallize\\(" server/biollm/organism/cube/semantic-tower-grid.ts
+rg -n "crystallize\\(" server/biollm/pap/motor-handler.ts server/biollm/organism/cube/semantic-tower-grid.ts
+823:    const output = this.crystallize(winner, propagationResult);
+1182:  private crystallize(
+server/biollm/organism/cube/semantic-tower-grid.ts
+823:    const output = this.crystallize(winner, propagationResult);
+1182:  private crystallize(
+~/workspace$ rg -n "queryPosition|routingCoord|finalCoord|trajectory\\." server/biollm/organism/cube/semantic-tower-grid.ts | head -n 80
+243:  queryPosition?: BabelCoordinate;
+696:    const queryPosition = trajectory.finalPosition;
+698:    console.log(`[SemanticTowerGrid] L5 Orbital: ${trajectory.totalSteps} steps, orbit=${trajectory.orbitClass}, ` +
+699:                `energy_loss=${trajectory.evidence.energyLoss.toFixed(2)}, captured=${trajectory.capturedBy || 'none'}`);
+702:    if (PRESSURE_FIELD_ENABLED && (trajectory.orbitClass === 'ESCAPE' || trajectory.orbitClass === 'ORBIT')) {
+705:      const prevPosition = trajectory.points.length > 1 
+706:        ? trajectory.points[trajectory.points.length - 2].position 
+708:      pressureField.recordFlow(queryPosition, prevPosition, 1.0);
+715:      const alignment = calculateSemanticAlignment(tower.coordinate, queryPosition);
+749:    const topKTowers = this.getTopScoringTowers(queryPosition, 10);
+750:    logScoreDecomposition(query, queryPosition, topKTowers, winner?.tower.id || null);
+751:    orbitalDiagnostics.recordQueryResult(query, queryPosition, winner?.tower.id || null, topKTowers);
+769:      finalPosition: queryPosition,
+770:      trajectoryLength: trajectory.totalSteps,
+771:      orbitClass: trajectory.orbitClass,
+773:      angularMomentum: trajectory.angularMomentum,
+774:      energyLoss: trajectory.evidence.energyLoss,
+782:      finalPosition: queryPosition,
+783:      microSteps: trajectory.totalSteps,
+802:        queryPosition,
+806:          trajectoryLength: trajectory.totalSteps,
+807:          initialVelocity: trajectory.initialVelocity,
+808:          finalVelocity: trajectory.finalVelocity,
+809:          angularMomentum: trajectory.angularMomentum,
+810:          orbitClass: trajectory.orbitClass,
+811:          capturedBy: trajectory.capturedBy,
+812:          energyLoss: trajectory.evidence.energyLoss,
+813:          closestApproach: trajectory.evidence.closestApproach,
+842:      queryPosition,
+848:        trajectoryLength: trajectory.totalSteps,
+849:        initialVelocity: trajectory.initialVelocity,
+850:        finalVelocity: trajectory.finalVelocity,
+851:        angularMomentum: trajectory.angularMomentum,
+852:        orbitClass: trajectory.orbitClass,
+853:        capturedBy: trajectory.capturedBy,
+854:        energyLoss: trajectory.evidence.energyLoss,
+855:        closestApproach: trajectory.evidence.closestApproach,
+1066:    queryPosition: BabelCoordinate,
+1085:        queryPosition,
+~/workspace$ nl -ba server/biollm/pap/motor-handler.ts | sed -n '170,260p'
+   170      towerCount,
+   171      energyCap: ENERGY_CAP,
+   172      seed: hash,
+   173      prng: 'semantic-tower-grid',
+   174      querySpectrum: spectrum,
+   175      seedingVersion: 'L5-integrated-v1',
+   176      timestamp: Date.now(),
+   177      l5Evidence
+   178    };
+   179  }
+   180
+   181  // ============================================================================
+   182  // L5 SEMANTIC TOWER GRID SINGLETON
+   183  // Uses the global grid from semantic-tower-grid.ts to ensure percept-emitter
+   184  // sees the same initialized grid with basins loaded.
+   185  // ============================================================================
+   186
+   187  let gridInitialized = false;
+   188  let basinsLoaded = false;
+   189
+   190  async function getSemanticTowerGrid(): Promise<SemanticTowerGrid> {
+   191    const grid = getGlobalGrid();
+   192    
+   193    if (!gridInitialized) {
+   194      console.log(`[BioLLM/L5] Initializing SemanticTowerGrid with ${TOWER_COUNT} towers...`);
+   195      
+   196      grid.setConfig({
+   197        totalTowers: TOWER_COUNT,
+   198        layout: 'CONSTITUTIONAL',
+   199        snrMinimum: L5_PHASE_LOCK_THRESHOLDS.SNR_MINIMUM,
+   200        phaseLockThreshold: L5_PHASE_LOCK_THRESHOLDS.ALIGNMENT_THRESHOLD,
+   201        kondoCouplingStrength: L5_PHASE_LOCK_THRESHOLDS.KONDO_COUPLING,
+   202        dampingFactor: L5_PHASE_LOCK_THRESHOLDS.KONDO_DAMPING,
+   203      });
+   204      
+   205      await grid.initialize();
+   206      gridInitialized = true;
+   207      console.log('[BioLLM/L5] Tower grid initialized.');
+   208    }
+   209
+   210    if (!basinsLoaded) {
+   211      console.log('[BioLLM/L5] Loading constitutional basins from manifold...');
+   212      try {
+   213        const result = await grid.loadBasinsFromManifold();
+   214        basinsLoaded = true;
+   215        console.log(`[BioLLM/L5] Loaded ${result.basinsLoaded} constitutional basins`);
+   216      } catch (e) {
+   217        console.warn('[BioLLM/L5] Failed to load basins from manifold:', e);
+   218        basinsLoaded = true;
+   219      }
+   220    }
+   221
+   222    return grid;
+   223  }
+   224
+   225  import { 
+   226    condenseMemory, 
+   227    retrieveMemory, 
+   228    getActiveBasinById,
+   229    modulateBasinDepth,
+   230    clampBasin,
+   231    reinforceBasin
+   232  } from '../organism/memory/condensation-protocol';
+   233  import { atpStore } from '../organism/memory/atp-store';
+   234
+   235  export class MotorHandler {
+   236    private emitter = getPerceptEmitter();
+   237
+   238    async handleCommand(command: MotorCommand): Promise<MotorCommandResponse> {
+   239      const startTime = Date.now();
+   240
+   241      try {
+   242        const receipt = await this.executeCommand(command);
+   243        
+   244        return {
+   245          commandId: command.id,
+   246          success: true,
+   247          receipt,
+   248          perceptDelta: {
+   249            tick: this.emitter.getTick()
+   250          }
+   251        };
+   252      } catch (error) {
+   253        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+   254        
+   255        const failReceipt = this.emitter.emitReceipt(
+   256          'MOTOR_COMMAND',
+   257          `${command.type}_FAILED`,
+   258          { error: errorMessage, command },
+   259          'SYSTEM'
+   260        );
+~/workspace$ rg -n "async loadBasinsFromManifold\\(|basinsLoaded:\\s*gridBasins\\.length|return \\{ basinsLoaded" server/biollm/organism/cube/semantic-tower-grid.ts
+nl -ba server/biollm/organism/cube/semantic-tower-grid.ts | sed -n '1600,1665p'
+1613:  async loadBasinsFromManifold(): Promise<{ basinsLoaded: number; wells: string[] }> {
+1632:      basinsLoaded: gridBasins.length, 
+  1600    getLastActivationResult(): ActivationResult | null {
+  1601      return this.lastActivationResult;
+  1602    }
+  1603    
+  1604    /**
+  1605     * Load basins from the Manifold's constitutional gravity wells.
+  1606     * Single source of truth: Manifold owns the Constitution.
+  1607     * 
+  1608     * Now uses the BasinEngineAdapter for unified persistence:
+  1609     * - Seeds constitutional basins into BasinFormationEngine
+  1610     * - Basins persist to data/basins/basins.json
+  1611     * - Query activations accumulate Berry phase and deepen basins
+  1612     */
+  1613    async loadBasinsFromManifold(): Promise<{ basinsLoaded: number; wells: string[] }> {
+  1614      if (!this.basinAdapter) {
+  1615        this.basinAdapter = getGridBasinAdapter();
+  1616      }
+  1617      
+  1618      const seedResult = initializeBasinsFromManifold();
+  1619      
+  1620      console.log(`[SemanticTowerGrid] Seeded ${seedResult.seeded} constitutional basins (${seedResult.skipped} already existed)`);
+  1621      
+  1622      const gridBasins = this.basinAdapter.loadBasinsForGrid();
+  1623      
+  1624      for (const basin of gridBasins) {
+  1625        this.basins.set(basin.id, basin);
+  1626        this.updateTowerBasinAssignments(basin);
+  1627      }
+  1628      
+  1629      console.log(`[SemanticTowerGrid] Loaded ${gridBasins.length} basins from engine`);
+  1630      
+  1631      return { 
+  1632        basinsLoaded: gridBasins.length, 
+  1633        wells: seedResult.wells 
+  1634      };
+  1635    }
+  1636    
+  1637    /**
+  1638     * Create a basin from a manifold gravity well
+  1639     */
+  1640    private formBasinFromManifold(well: {
+  1641      id: string;
+  1642      type: string;
+  1643      position: { u: number; v: number; w?: number };
+  1644      mass: number;
+  1645      text: string;
+  1646      label: string;
+  1647    }): BasinInfo {
+  1648      const babelCoord: BabelCoordinate = {
+  1649        u: Math.round(well.position.u * 255),
+  1650        v: Math.round(well.position.v * 255),
+  1651        w: Math.round((well.position.w ?? 0.5) * 255),
+  1652      };
+  1653      
+  1654      const id = `basin_manifold_${well.id}`;
+  1655      
+  1656      const basin: BasinInfo = {
+  1657        id,
+  1658        center: babelCoord,
+  1659        radius: (0.15) * 255,
+  1660        depth: well.mass * 3,
+  1661        stability: 1.0,
+  1662        semanticLabel: well.label,
+  1663        activationCount: 10,
+  1664        lastActivated: Date.now(),
+  1665        potentiated: true,
+~/workspace$ rg -n "wikipedia|seedFromWikipedia|Wikipedia|river" server/routes.ts | head -n 200
+19:import { getRiverController, initializeRiver } from "./biollm/knowledge/river-controller";
+38:  // v2.3 Wikipedia River - Continuous knowledge streaming
+41:  app.post('/api/river/start', async (req, res) => {
+43:      const river = getRiverController();
+46:      const success = river.start({ categories });
+52:          state: river.getState()
+58:          state: river.getState()
+67:  app.post('/api/river/pause', async (req, res) => {
+69:      const river = getRiverController();
+70:      const success = river.pause();
+74:        state: river.getState()
+81:  app.post('/api/river/resume', async (req, res) => {
+83:      const river = getRiverController();
+84:      const success = river.resume();
+88:        state: river.getState()
+95:  app.post('/api/river/reset', async (req, res) => {
+97:      const river = getRiverController();
+98:      const success = river.reset();
+102:        state: river.getState()
+109:  app.get('/api/river/status', async (req, res) => {
+111:      const river = getRiverController();
+112:      const state = river.getState();
+113:      const progress = river.getProgress();
+127:        isInBackoff: river.isInBackoff(),
+136:  app.post('/api/river/process-one', async (req, res) => {
+138:      const river = getRiverController();
+140:      const basin = await river.processNext();
+144:        state: river.getState()
+7971:  // POST /api/tga1/seed-wikipedia - Seed knowledge basins from Wikipedia
+7972:  app.post('/api/tga1/seed-wikipedia', async (req, res) => {
+7976:      console.log('[tga1/seed-wikipedia] Starting Wikipedia knowledge seeding...');
+7989:        message: `Seeded ${count} knowledge basins from Wikipedia`,
+7995:      console.error('[tga1/seed-wikipedia] Error:', error);
+~/workspace$ # replace XXXX-YYYY with the line span around the handler you found
+nl -ba server/routes.ts | sed -n 'XXXX,YYYYp'
+sed: -e expression #1, char 1: unknown command: `X'
+~/workspace$ 

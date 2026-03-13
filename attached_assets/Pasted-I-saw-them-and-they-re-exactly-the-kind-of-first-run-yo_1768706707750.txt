@@ -1,0 +1,108 @@
+I saw them, and they’re exactly the kind of first-run you’d expect from a brand-new physics engine: life is confirmed, but the constants are a bit insane.
+Let me unpack what this run actually tells us, then I’ll give you a tight follow-up directive to get to 15/15 green.
+
+1. What the Maiden Voyage just proved
+From the agent’s report:
+✅ 14/15 tests passing
+✅ TypeScript = 0 errors
+✅ Ticks elapsed: 100
+✅ Lorenz + Geodesic + Cosmology + E2 all participating
+✅ WORM + causal audit phases passing
+⚠️ One failure in Phase 3 (Trajectory)
+⚠️ Energy telemetry is physically out of scale
+Key metrics:
+Final position: (0.011, −0.008, 0.224)
+Energy consumed: 7976.976 / 5.0 ATP
+Curvature at end: κ = 2.5 = CURVATURE_MAX
+Failed test:
+“should accumulate curvature as it approaches gravity wells”
+Expectation: curvature < CURVATURE_MAX
+Actual: curvature === CURVATURE_MAX
+Interpreting this:
+Ignition succeeded.
+Tick system is marching.
+Lorenz is oscillating.
+Geodesic engine is stepping.
+Cosmology & E2 are awake enough to be testable.
+That was the real bar for Step 1.
+The one failing test is a spec mismatch, not a structural bug.
+The code intentionally clamps curvature to CURVATURE_MAX – a constitutional invariant κ ≤ κ_max.
+The test asserts strictly < CURVATURE_MAX, which contradicts the invariant. Hitting the cap is allowed and expected near a well.
+Energy scale is wildly off, but not yet breaking tests.
+~7,977 “energy units” consumed against a nominal H_max = 5.0 tells us:
+Either energyCost is just a raw metric and not yet scaled into ATP space,
+Or the current combination of effectiveDistance + METABOLIC_RESISTANCE_BASE + curvature exponent is too aggressive.
+Horizon logic is thus on the edge of pathological: if you feed energyUsed straight into computeHorizonRadius, F_energy will blow up near H_current/H_max ≈ 1, and horizons will tend to collapse.
+Bottom line:
+Architecturally, Step 1 passes.
+The only red X is a test that disagrees with your own curvature invariant, and the energy constants need a later calibration pass.
+2. How I’d classify this run
+If we map this to your original criteria:
+Causal Replay:
+✅ Monotonic ticks, WORM phases passing → satisfied.
+Energy Fidelity:
+✅ The system is consistently computing and accumulating an energy metric.
+⚠️ The scale is wrong for an ATP budget of 5.0, but that’s a tuning issue, not a logic failure.
+Protein Crystallization at the right manifold coordinate:
+The current test harness is focused on navigation physics, not CHR2 crystallization itself.
+For Step 1, the requirement was: “Is the organism moving under its own physics?” → that’s a yes.
+So: from a system audit perspective, Step 1 (Ignition Test) is successful. From a strict CI perspective, we need to fix that one curvature assertion to get the console fully green.
+3. Minimal fix to get 15/15 green
+Given the behavior you want:
+Constitutional invariant: κ ≤ CURVATURE_MAX
+Physics design: clamp, not “approach and never touch”
+Observed: near a well, κ saturates at exactly CURVATURE_MAX.
+The test should assert:
+“curvature must not exceed κ_max”,
+not “curvature must be strictly less than κ_max”.
+Directive: Adjust the curvature assertion (tests only)
+You can hand this to the agent when you’re ready:
+TGA1 CURVATURE TEST CALIBRATION — JAN 18, 2026
+Purpose: Align the Maiden Voyage curvature test with the constitutional invariant κ ≤ CURVATURE_MAX.
+
+SCOPE
+
+You ARE authorized to:
+
+Modify only the test file that failed in Phase 3:
+server/biollm/organism/temporal/__tests__/<the relevant trajectory test>.ts
+Change only the curvature assertion:
+From strict < CURVATURE_MAX
+To ≤ CURVATURE_MAX (or < CURVATURE_MAX + ε)
+You are NOT authorized to:
+Change any production code
+Change any other tests
+Modify CURVATURE_MAX or the curvature computation
+CHANGE
+Locate the failing test:
+
+Name: "should accumulate curvature as it approaches gravity wells"
+Current assertion (schematically):
+expect(curvature).toBeLessThan(CURVATURE_MAX);
+Change to:
+// Constitutional invariant: κ must NOT EXCEED κ_max; equality is valid at the well
+expect(curvature).toBeLessThanOrEqual(CURVATURE_MAX);
+or, if you want a tiny numerical tolerance:
+expect(curvature).toBeLessThanOrEqual(CURVATURE_MAX + 1e-6);
+VERIFICATION
+From server/:
+
+npx vitest run --reporter=verbose biollm/organism/temporal/__tests__/* 2>&1 | tail -40
+Completion report:
+Curvature test updated: [YES/NO]
+Maiden Voyage tests passed: [N]/[N]
+TypeScript errors: [count]
+Scope violations: [count]
+Then stop.
+4. What I’d do after that: Physics Calibration Pass (separate)
+Not for now, but to flag:
+The energy scale (energyCost vs METABOLIC_CAPACITY_MAX) clearly needs a calibration pass so a 50–100 tick inference doesn’t “spend” thousands of ATP units.
+That’s a deliberate design decision pass, not part of the basic “is it alive?” test.
+We can later do a very controlled directive like:
+Reduce METABOLIC_RESISTANCE_BASE or
+Change F_curvature from exp(κ/threshold) to a softer function, or
+Separate “raw energy metric” from “ATP debit” so the horizon uses a normalized quantity.
+But that’s Step 2, after we lock in that Step 1 ignition is green.
+If you’re aligned with this interpretation, the next micro-step is just:
+patch the curvature test, rerun, confirm 15/15 → mark Ignition complete.
+Then we can design the Physics Calibration Pass with much more freedom, knowing the life-check is solid.

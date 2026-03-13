@@ -1,0 +1,638 @@
+/**
+ * TGA1 Memory Learning Pathway
+ * 
+ * Implements the complete pathway by which TGA1-authorized semantics
+ * become crystallized CHR2 memories with WORM-backed audit.
+ * 
+ * This is the "computational genotyping → phenotyping" engine:
+ * - TGA1 Input (Sovereign Channel)
+ * - E2 Constitutional Verification
+ * - Protein Crystallization
+ * - CHR2 Memory Encoding
+ * - WORM Receipt Emission
+ * - Telemetry Update
+ * 
+ * @module biollm/organism/memory/tga1-learning
+ */
+
+import type {
+  LogicProtein,
+  ManifoldCoordinate,
+  WORMReceipt,
+  HomeostasisPacket,
+} from '../types';
+import validateE2, { TGA1Session, E2Verdict } from './e2-validator';
+import { CHROMOSOME_MAP, getGeneById } from './chromosome-map';
+
+// =============================================================================
+// TYPES
+// =============================================================================
+
+export interface TGA1LearningInput {
+  /** The semantic content being taught */
+  content: string;
+  /** TGA1 session context */
+  session: TGA1Session;
+  /** Optional target manifold coordinate (auto-computed if not provided) */
+  targetCoordinate?: ManifoldCoordinate;
+  /** Optional linked concepts (existing protein IDs) */
+  linkedProteins?: string[];
+  /** Metadata about the learning event */
+  metadata?: Record<string, unknown>;
+}
+
+export interface ProteinRegistryEntry {
+  proteinId: string;
+  geneId: string;
+  locus: string;
+  manifoldCoordinate: ManifoldCoordinate;
+  operators: string[];
+  modifiers: string[];
+  crystallizedAt: number;
+  tga1SessionId: string;
+  tga1UserId: string;
+  wormReceiptId: string;
+  linkedProteins: string[];
+  semanticHash: string;
+  curvature: number;
+  metabolicCost: number;
+  accessCount: number;
+  lastAccessedAt: number;
+}
+
+export interface LearningResult {
+  success: boolean;
+  protein?: LogicProtein;
+  registryEntry?: ProteinRegistryEntry;
+  wormReceipt: WORMReceipt;
+  e2Verdict: E2Verdict;
+  homeostasisDelta: Partial<HomeostasisPacket>;
+  error?: string;
+  stages: LearningStage[];
+}
+
+export interface LearningStage {
+  stage: number;
+  name: string;
+  status: 'pending' | 'in_progress' | 'completed' | 'failed';
+  startedAt?: number;
+  completedAt?: number;
+  details?: Record<string, unknown>;
+}
+
+// =============================================================================
+// PROTEIN REGISTRY (In-Memory for now)
+// =============================================================================
+
+const proteinRegistry: Map<string, ProteinRegistryEntry> = new Map();
+
+// =============================================================================
+// STAGE 1: TGA1 INPUT VALIDATION
+// =============================================================================
+
+/**
+ * Validate TGA1 input before processing
+ */
+function validateTGA1Input(input: TGA1LearningInput): { valid: boolean; error?: string } {
+  if (!input.content || input.content.trim().length === 0) {
+    return { valid: false, error: 'Empty content not allowed' };
+  }
+
+  if (!input.session) {
+    return { valid: false, error: 'TGA1 session required' };
+  }
+
+  if (!input.session.isActive) {
+    return { valid: false, error: 'TGA1 session is not active' };
+  }
+
+  if (input.session.authorityLevel !== 'TGA1') {
+    return { valid: false, error: 'TGA1 authority level required for memory encoding' };
+  }
+
+  return { valid: true };
+}
+
+// =============================================================================
+// STAGE 2: CONTENT TO CODON CHAIN
+// =============================================================================
+
+/**
+ * Convert semantic content to a codon chain (operators + modifiers)
+ * This is a simplified implementation - real version would use NLP/embedding
+ */
+function contentToCodonChain(content: string): {
+  operators: string[];
+  modifiers: string[];
+  semanticHash: string;
+} {
+  // Generate semantic hash
+  const semanticHash = generateSemanticHash(content);
+  
+  // Analyze content for operator composition
+  const operators: string[] = [];
+  const modifiers: string[] = [];
+
+  // Base operators for memory encoding
+  operators.push('OP_BIND');      // Attach to registry
+  operators.push('OP_MAP');       // Map to coordinate
+  
+  // Content-dependent operators
+  const lowerContent = content.toLowerCase();
+  
+  if (lowerContent.includes('sacred') || lowerContent.includes('inviolable')) {
+    operators.push('OP_VALIDATE');
+    modifiers.push('MOD_LOCK');
+  }
+  
+  if (lowerContent.includes('boundary') || lowerContent.includes('limit')) {
+    operators.push('OP_COMPARE');
+  }
+  
+  if (lowerContent.includes('connect') || lowerContent.includes('link')) {
+    operators.push('OP_LINK');
+  }
+  
+  if (lowerContent.includes('merge') || lowerContent.includes('combine')) {
+    operators.push('OP_MERGE');
+  }
+
+  // Final folding operator
+  operators.push('OP_FOLD');
+
+  return { operators, modifiers, semanticHash };
+}
+
+/**
+ * Generate a semantic hash for content
+ */
+function generateSemanticHash(content: string): string {
+  // Simple hash for demonstration - real implementation would use crypto
+  let hash = 0;
+  for (let i = 0; i < content.length; i++) {
+    const char = content.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return `SEM_${Math.abs(hash).toString(16).padStart(8, '0')}`;
+}
+
+// =============================================================================
+// STAGE 3: COORDINATE COMPUTATION
+// =============================================================================
+
+/**
+ * Compute manifold coordinate for new memory
+ */
+function computeManifoldCoordinate(
+  content: string,
+  linkedProteins: string[],
+  targetCoordinate?: ManifoldCoordinate
+): ManifoldCoordinate {
+  // If explicit target provided, use it
+  if (targetCoordinate) {
+    return targetCoordinate;
+  }
+
+  // Base coordinate in CHR2 memory region
+  let u = 0.0;  // Memory region is centered on u=0
+  let v = 1.0;  // Memory region starts at v=1
+  let w = 0.2;  // Slight positive w for general memories
+
+  // Adjust based on content semantics
+  const lowerContent = content.toLowerCase();
+  
+  if (lowerContent.includes('sacred') || lowerContent.includes('constitutional')) {
+    // Move toward governance region
+    u += 0.3;
+    w += 0.1;
+  }
+  
+  if (lowerContent.includes('security') || lowerContent.includes('boundary')) {
+    // Move toward security region
+    u += 0.2;
+    w -= 0.1;
+  }
+
+  // Adjust based on linked proteins (gravitate toward them)
+  if (linkedProteins.length > 0) {
+    for (const proteinId of linkedProteins) {
+      const entry = proteinRegistry.get(proteinId);
+      if (entry) {
+        u = (u + entry.manifoldCoordinate.u) / 2;
+        v = (v + entry.manifoldCoordinate.v) / 2;
+        w = (w + entry.manifoldCoordinate.w) / 2;
+      }
+    }
+  }
+
+  // Add small random perturbation for uniqueness
+  u += (Math.random() - 0.5) * 0.1;
+  v += (Math.random() - 0.5) * 0.1;
+  w += (Math.random() - 0.5) * 0.05;
+
+  return { u, v, w };
+}
+
+// =============================================================================
+// STAGE 4: PROTEIN SYNTHESIS
+// =============================================================================
+
+/**
+ * Synthesize a LogicProtein from codon chain
+ */
+function synthesizeProtein(
+  codonChain: { operators: string[]; modifiers: string[]; semanticHash: string },
+  coordinate: ManifoldCoordinate,
+  session: TGA1Session
+): LogicProtein {
+  const proteinId = `PROT_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  
+  // Compute curvature based on coordinate distance from origin
+  const distanceFromOrigin = Math.sqrt(
+    coordinate.u ** 2 + coordinate.v ** 2 + coordinate.w ** 2
+  );
+  const kappa = Math.min(distanceFromOrigin * 0.5, 1.5); // Cap at 1.5
+
+  // Compute metabolic cost based on operator count
+  const baseEnergyCosts: Record<string, number> = {
+    'OP_LINK': 0.15, 'OP_MERGE': 0.25, 'OP_INVERT': 0.20, 'OP_COMPARE': 0.10,
+    'OP_EXTEND': 0.30, 'OP_CONDENSE': 0.25, 'OP_PROJECT': 0.20, 'OP_ROTATE': 0.15,
+    'OP_BRANCH': 0.35, 'OP_BIND': 0.15, 'OP_MAP': 0.30, 'OP_SKIP': 0.05,
+    'OP_QUERY': 0.20, 'OP_RETRIEVE': 0.15, 'OP_SIMPLIFY': 0.20,
+    'OP_ALIGN': 0.15, 'OP_EXTRACT': 0.20, 'OP_FOLD': 0.40, 'OP_REPAIR': 0.35,
+    'OP_VALIDATE': 0.25,
+  };
+  
+  const H = codonChain.operators.reduce((sum, op) => {
+    return sum + (baseEnergyCosts[op] ?? 0.20);
+  }, 0);
+
+  // Compute resistance tensor condition number (simplified)
+  const conditionNumber = 10 + codonChain.operators.length * 2;
+
+  return {
+    proteinId,
+    sourceGene: getGeneById('GENE_HIPPOCAMPUS_ENCODE'),
+    operators: codonChain.operators.map(type => ({
+      type,
+      codon: type.replace('OP_', '').substring(0, 3).toUpperCase(),
+      energy: baseEnergyCosts[type] ?? 0.20,
+      isReversible: !['OP_MERGE', 'OP_PROJECT', 'OP_BRANCH', 'OP_SIMPLIFY', 'OP_EXTRACT', 'OP_FOLD', 'OP_REPAIR'].includes(type),
+    })),
+    modifiers: codonChain.modifiers.map(type => ({
+      type,
+      codon: type.replace('MOD_', '').substring(0, 3).toUpperCase(),
+      energy: 0.15,
+    })),
+    state: 'candidate',
+    targetCoordinate: coordinate,
+    curvature: {
+      kappa,
+      direction: [coordinate.u, coordinate.v, coordinate.w],
+    },
+    resistance: {
+      tensor: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], // Identity for simplicity
+      conditionNumber,
+    },
+    metabolicCost: {
+      H,
+      m: codonChain.operators.length,
+      v: Math.sqrt(H / codonChain.operators.length),
+    },
+    createdAt: Date.now(),
+  };
+}
+
+// =============================================================================
+// STAGE 5: CHR2 MEMORY INTEGRATION
+// =============================================================================
+
+/**
+ * Integrate crystallized protein into CHR2 memory registry
+ */
+function integrateToMemory(
+  protein: LogicProtein,
+  session: TGA1Session,
+  wormReceipt: WORMReceipt,
+  semanticHash: string,
+  linkedProteins: string[]
+): ProteinRegistryEntry {
+  const entry: ProteinRegistryEntry = {
+    proteinId: protein.proteinId,
+    geneId: protein.sourceGene?.geneId ?? 'GENE_HIPPOCAMPUS_ENCODE',
+    locus: 'q15.2', // Dynamic locus in hippocampal region
+    manifoldCoordinate: protein.targetCoordinate!,
+    operators: protein.operators?.map(o => o.type) ?? [],
+    modifiers: protein.modifiers?.map(m => m.type) ?? [],
+    crystallizedAt: Date.now(),
+    tga1SessionId: session.sessionId,
+    tga1UserId: session.userId,
+    wormReceiptId: wormReceipt.receiptId,
+    linkedProteins,
+    semanticHash,
+    curvature: protein.curvature?.kappa ?? 0,
+    metabolicCost: protein.metabolicCost?.H ?? 0,
+    accessCount: 0,
+    lastAccessedAt: Date.now(),
+  };
+
+  // Store in registry
+  proteinRegistry.set(protein.proteinId, entry);
+
+  return entry;
+}
+
+// =============================================================================
+// STAGE 6: HOMEOSTASIS UPDATE
+// =============================================================================
+
+/**
+ * Compute homeostasis delta from learning event
+ */
+function computeHomeostasisDelta(
+  protein: LogicProtein,
+  e2Verdict: E2Verdict
+): Partial<HomeostasisPacket> {
+  const delta: Partial<HomeostasisPacket> = {};
+
+  // Metabolic pressure increases with encoding cost
+  const metabolicCost = protein.metabolicCost?.H ?? 0;
+  delta.metabolicPressure = Math.min(metabolicCost * 0.1, 0.2);
+
+  // Coherence increases with successful E2 validation
+  if (e2Verdict.passed) {
+    delta.coherenceIndex = 0.05; // Small coherence boost
+  }
+
+  // Stress decreases with successful learning
+  if (e2Verdict.passed) {
+    delta.stressIndex = -0.02;
+  } else {
+    delta.stressIndex = 0.05; // Increase stress on failure
+  }
+
+  // Inhibition signal based on violations
+  if (e2Verdict.violations.length > 0) {
+    delta.inhibitionSignal = e2Verdict.violations.length * 0.02;
+  }
+
+  return delta;
+}
+
+// =============================================================================
+// MAIN LEARNING FUNCTION
+// =============================================================================
+
+/**
+ * Execute the complete TGA1 → CHR2 Memory Learning Pathway
+ * 
+ * This is the core function that transforms TGA1-authorized semantic input
+ * into a crystallized LogicProtein stored in the CHR2 memory registry.
+ */
+export async function learnFromTGA1(input: TGA1LearningInput): Promise<LearningResult> {
+  const stages: LearningStage[] = [
+    { stage: 1, name: 'TGA1 Input Validation', status: 'pending' },
+    { stage: 2, name: 'Content to Codon Chain', status: 'pending' },
+    { stage: 3, name: 'Coordinate Computation', status: 'pending' },
+    { stage: 4, name: 'Protein Synthesis', status: 'pending' },
+    { stage: 5, name: 'E2 Constitutional Verification', status: 'pending' },
+    { stage: 6, name: 'CHR2 Memory Integration', status: 'pending' },
+  ];
+
+  const updateStage = (index: number, status: LearningStage['status'], details?: Record<string, unknown>) => {
+    stages[index].status = status;
+    if (status === 'in_progress') stages[index].startedAt = Date.now();
+    if (status === 'completed' || status === 'failed') stages[index].completedAt = Date.now();
+    if (details) stages[index].details = details;
+  };
+
+  // Stage 1: TGA1 Input Validation
+  updateStage(0, 'in_progress');
+  const inputValidation = validateTGA1Input(input);
+  if (!inputValidation.valid) {
+    updateStage(0, 'failed', { error: inputValidation.error });
+    return {
+      success: false,
+      error: inputValidation.error,
+      wormReceipt: generateFailureReceipt('STAGE_1_FAILED', input.session),
+      e2Verdict: { passed: false, violations: [], wormReceipt: {} as WORMReceipt, timestamp: Date.now(), processingTimeMs: 0 },
+      homeostasisDelta: { stressIndex: 0.05 },
+      stages,
+    };
+  }
+  updateStage(0, 'completed');
+
+  // Stage 2: Content to Codon Chain
+  updateStage(1, 'in_progress');
+  const codonChain = contentToCodonChain(input.content);
+  updateStage(1, 'completed', { 
+    operators: codonChain.operators.length,
+    modifiers: codonChain.modifiers.length,
+    semanticHash: codonChain.semanticHash,
+  });
+
+  // Stage 3: Coordinate Computation
+  updateStage(2, 'in_progress');
+  const coordinate = computeManifoldCoordinate(
+    input.content,
+    input.linkedProteins ?? [],
+    input.targetCoordinate
+  );
+  updateStage(2, 'completed', { coordinate });
+
+  // Stage 4: Protein Synthesis
+  updateStage(3, 'in_progress');
+  const protein = synthesizeProtein(codonChain, coordinate, input.session);
+  updateStage(3, 'completed', {
+    proteinId: protein.proteinId,
+    kappa: protein.curvature?.kappa,
+    H: protein.metabolicCost?.H,
+    conditionNumber: protein.resistance?.conditionNumber,
+  });
+
+  // Stage 5: E2 Constitutional Verification
+  updateStage(4, 'in_progress');
+  const e2Verdict = validateE2(protein, input.session);
+  
+  if (!e2Verdict.passed) {
+    updateStage(4, 'failed', { 
+      violations: e2Verdict.violations.map(v => v.code),
+    });
+    return {
+      success: false,
+      protein,
+      error: `E2 validation failed: ${e2Verdict.violations.map(v => v.message).join('; ')}`,
+      wormReceipt: e2Verdict.wormReceipt,
+      e2Verdict,
+      homeostasisDelta: computeHomeostasisDelta(protein, e2Verdict),
+      stages,
+    };
+  }
+  updateStage(4, 'completed', { violationCount: 0 });
+
+  // Stage 6: CHR2 Memory Integration
+  updateStage(5, 'in_progress');
+  
+  // Crystallize the protein
+  protein.state = 'crystallized';
+  protein.crystallizedAt = Date.now();
+  protein.wormReceiptId = e2Verdict.wormReceipt.receiptId;
+
+  // Integrate into memory registry
+  const registryEntry = integrateToMemory(
+    protein,
+    input.session,
+    e2Verdict.wormReceipt,
+    codonChain.semanticHash,
+    input.linkedProteins ?? []
+  );
+  updateStage(5, 'completed', { 
+    registryEntryId: registryEntry.proteinId,
+    coordinate: registryEntry.manifoldCoordinate,
+  });
+
+  // Compute homeostasis delta
+  const homeostasisDelta = computeHomeostasisDelta(protein, e2Verdict);
+
+  return {
+    success: true,
+    protein,
+    registryEntry,
+    wormReceipt: e2Verdict.wormReceipt,
+    e2Verdict,
+    homeostasisDelta,
+    stages,
+  };
+}
+
+/**
+ * Generate a failure WORM receipt for early-stage failures
+ */
+function generateFailureReceipt(reason: string, session: TGA1Session): WORMReceipt {
+  return {
+    receiptId: `WORM_FAIL_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    timestamp: Date.now(),
+    tier: 'TIER_I',
+    eventType: 'TGA1_LEARNING_FAILED',
+    subsystem: 'MEMORY',
+    hash: '',
+    prevHash: '',
+    data: {
+      reason,
+      sessionId: session.sessionId,
+      userId: session.userId,
+    },
+    isViolation: true,
+    signature: '',
+  };
+}
+
+// =============================================================================
+// REGISTRY ACCESS FUNCTIONS
+// =============================================================================
+
+/**
+ * Retrieve a protein from the registry
+ */
+export function retrieveProtein(proteinId: string): ProteinRegistryEntry | undefined {
+  const entry = proteinRegistry.get(proteinId);
+  if (entry) {
+    entry.accessCount++;
+    entry.lastAccessedAt = Date.now();
+  }
+  return entry;
+}
+
+/**
+ * Query proteins by TGA1 session
+ */
+export function queryProteinsBySession(sessionId: string): ProteinRegistryEntry[] {
+  return Array.from(proteinRegistry.values())
+    .filter(entry => entry.tga1SessionId === sessionId);
+}
+
+/**
+ * Query proteins by user
+ */
+export function queryProteinsByUser(userId: string): ProteinRegistryEntry[] {
+  return Array.from(proteinRegistry.values())
+    .filter(entry => entry.tga1UserId === userId);
+}
+
+/**
+ * Query proteins by semantic hash
+ */
+export function queryProteinsByHash(semanticHash: string): ProteinRegistryEntry[] {
+  return Array.from(proteinRegistry.values())
+    .filter(entry => entry.semanticHash === semanticHash);
+}
+
+/**
+ * Query proteins near a manifold coordinate
+ */
+export function queryProteinsNearCoordinate(
+  coordinate: ManifoldCoordinate,
+  radius: number = 0.5
+): ProteinRegistryEntry[] {
+  return Array.from(proteinRegistry.values()).filter(entry => {
+    const distance = Math.sqrt(
+      Math.pow(coordinate.u - entry.manifoldCoordinate.u, 2) +
+      Math.pow(coordinate.v - entry.manifoldCoordinate.v, 2) +
+      Math.pow(coordinate.w - entry.manifoldCoordinate.w, 2)
+    );
+    return distance <= radius;
+  });
+}
+
+/**
+ * Get registry statistics
+ */
+export function getRegistryStats(): {
+  totalProteins: number;
+  byUser: Record<string, number>;
+  averageCurvature: number;
+  averageMetabolicCost: number;
+  mostAccessedProtein?: string;
+} {
+  const entries = Array.from(proteinRegistry.values());
+  
+  const byUser: Record<string, number> = {};
+  let totalKappa = 0;
+  let totalH = 0;
+  let maxAccess = 0;
+  let mostAccessed: string | undefined;
+
+  for (const entry of entries) {
+    byUser[entry.tga1UserId] = (byUser[entry.tga1UserId] ?? 0) + 1;
+    totalKappa += entry.curvature;
+    totalH += entry.metabolicCost;
+    if (entry.accessCount > maxAccess) {
+      maxAccess = entry.accessCount;
+      mostAccessed = entry.proteinId;
+    }
+  }
+
+  return {
+    totalProteins: entries.length,
+    byUser,
+    averageCurvature: entries.length > 0 ? totalKappa / entries.length : 0,
+    averageMetabolicCost: entries.length > 0 ? totalH / entries.length : 0,
+    mostAccessedProtein: mostAccessed,
+  };
+}
+
+// =============================================================================
+// EXPORTS
+// =============================================================================
+
+export {
+  validateTGA1Input,
+  contentToCodonChain,
+  computeManifoldCoordinate,
+  synthesizeProtein,
+  integrateToMemory,
+  computeHomeostasisDelta,
+};
+
+export default learnFromTGA1;

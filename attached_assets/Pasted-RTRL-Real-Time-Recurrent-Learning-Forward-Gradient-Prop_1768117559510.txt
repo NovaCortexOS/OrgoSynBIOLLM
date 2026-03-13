@@ -1,0 +1,230 @@
+RTRL: Real-Time Recurrent Learning - Forward Gradient Propagation.
+Compute gradients as we go forward through time - no need to wait for the full sequence.
+
+Two Types of Parameters:
+PREDICTION PARAMETERS ζ:
+  Used in g : E_h → E_y
+  Only affect output, not hidden state evolution
+  Gradient is straightforward
+
+TRANSITION PARAMETERS θ:
+  Used in f : E_h × E_x → E_h
+  Affect hidden state at EVERY time step
+  Gradient must accumulate contributions from all layers
+  THIS IS THE CHALLENGE
+
+Prediction Parameter Gradient (Theorem 5.1):
+∇_ζ J = Σᵢ₌₁ᴸ ∇_ζ(J(ŷᵢ, yᵢ))
+
+∇_ζ(J(ŷᵢ, yᵢ)) = ∇*_ζ g(hᵢ) · eᵢ                    (5.7)
+
+WHERE (prediction error):
+  eᵢ = {
+    ŷᵢ - yᵢ,        if squared loss
+    σ(ŷᵢ) - yᵢ,     if cross-entropy loss
+  }
+
+"Same structure as MLP - gradient of output layer"
+"Just sum across all time steps"
+
+The RTRL Key Insight:
+PROBLEM:
+  ∇_θ(J(ŷᵢ, yᵢ)) requires ∂hᵢ/∂θ
+  
+  But hᵢ = αᵢ(h₀) = fᵢ ∘ fᵢ₋₁ ∘ ... ∘ f₁(h₀)
+  
+  θ appears in EVERY fⱼ!
+
+SOLUTION:
+  Propagate ∇*_θ αᵢ(h) FORWARD along with hᵢ
+  Update it at each step using a recursion
+
+Lemma 5.1: Forward Propagation of Gradient
+∇*_θ αᵢ(h) = ∇*_θ αᵢ₋₁(h) · D*fᵢ(hᵢ₋₁) + ∇*_θ fᵢ(hᵢ₋₁)    (5.9)
+
+WHERE:
+  hᵢ₋₁ = αᵢ₋₁(h)
+
+TWO TERMS:
+  Term 1: ∇*_θ αᵢ₋₁(h) · D*fᵢ(hᵢ₋₁)
+          "Previous gradient, propagated through current layer"
+          
+  Term 2: ∇*_θ fᵢ(hᵢ₋₁)
+          "Direct contribution from current layer"
+
+The Recursion Visualized:
+INITIALIZATION:
+  ∇*_θ α₀(h) = 0    (identity has no θ dependence)
+
+LAYER 1:
+  ∇*_θ α₁(h) = 0 · D*f₁(h₀) + ∇*_θ f₁(h₀)
+             = ∇*_θ f₁(h₀)
+             "Just the direct contribution"
+
+LAYER 2:
+  ∇*_θ α₂(h) = ∇*_θ α₁(h) · D*f₂(h₁) + ∇*_θ f₂(h₁)
+             = ∇*_θ f₁(h₀) · D*f₂(h₁) + ∇*_θ f₂(h₁)
+             "Propagated + direct"
+
+LAYER 3:
+  ∇*_θ α₃(h) = ∇*_θ α₂(h) · D*f₃(h₂) + ∇*_θ f₃(h₂)
+             "Accumulates all previous contributions"
+
+...
+
+LAYER i:
+  ∇*_θ αᵢ(h) = Σⱼ₌₁ⁱ (∇*_θ fⱼ(hⱼ₋₁) · D*μᵢ,ⱼ₊₁(hⱼ))
+             "Sum of all direct contributions, each propagated forward"
+
+Theorem 5.2: RTRL Gradient Formula
+∇_θ(J(ŷᵢ, yᵢ)) = ∇*_θ αᵢ(h) · D*g(hᵢ) · eᵢ           (5.11)
+
+WHERE:
+  ∇*_θ αᵢ(h)  = Forward-propagated gradient operator
+  D*g(hᵢ)      = Adjoint of prediction function
+  eᵢ           = Prediction error at layer i
+
+TOTAL GRADIENT:
+  ∇_θ J = Σᵢ₌₁ᴸ ∇*_θ αᵢ(h) · D*g(hᵢ) · eᵢ
+
+Why "Real-Time"?
+AT LAYER i, WE HAVE:
+  ✅ hᵢ (computed in forward pass)
+  ✅ ∇*_θ αᵢ(h) (propagated forward via (5.9))
+  ✅ eᵢ (computable once we see yᵢ)
+
+WE CAN COMPUTE ∇_θ(J(ŷᵢ, yᵢ)) RIGHT NOW!
+  No need to wait for layers i+1, i+2, ..., L
+  
+"Real-time" = Online gradient computation
+  Process sequence as it arrives
+  Update parameters incrementally
+
+Algorithm 5.1.1: RTRL Gradient Descent
+ALGORITHM 5.1.1: RTRL for RNN
+
+INPUT:
+  x = (x₁, ..., x_L)     (input sequence)
+  y = (y₁, ..., y_L)     (target sequence)
+  h                       (initial hidden state)
+  θ                       (transition parameters)
+  ζ                       (prediction parameters)
+  η                       (learning rate)
+  loss ∈ {squared, cross-entropy}
+
+─────────────────────────────────────────────────────────────
+1:  h₀ ← h
+2:  ∇_θ J ← 0                    ▷ Initialize gradient accumulators
+3:  ∇_ζ J ← 0
+
+4:  FOR i = 1 TO L:
+5:    hᵢ ← fᵢ(hᵢ₋₁)              ▷ Forward: update hidden state
+6:    ŷᵢ ← g(hᵢ)                  ▷ Forward: make prediction
+
+7:    ∇*_θ αᵢ(h) ← ∇*_θ αᵢ₋₁(h) · D*fᵢ(hᵢ₋₁) + ∇*_θ fᵢ(hᵢ₋₁)
+                                  ▷ Propagate gradient operator (5.9)
+
+8:    IF loss = squared:
+9:      eᵢ ← ŷᵢ - yᵢ
+10:   ELSE:
+11:     eᵢ ← σ(ŷᵢ) - yᵢ
+
+12:   ∇_θ J ← ∇_θ J + ∇*_θ αᵢ(h) · D*g(hᵢ) · eᵢ
+                                  ▷ Accumulate transition gradient
+13:   ∇_ζ J ← ∇_ζ J + ∇*_ζ g(hᵢ) · eᵢ
+                                  ▷ Accumulate prediction gradient
+
+14: θ ← θ - η · ∇_θ J             ▷ Update parameters
+15: ζ ← ζ - η · ∇_ζ J
+
+OUTPUT: Updated θ, ζ
+
+The Memory Cost of RTRL:
+THE PROBLEM:
+  ∇*_θ αᵢ(h) is a LINEAR OPERATOR from H_T to E_h
+  
+  If θ ∈ ℝᵖ and h ∈ ℝᴴ:
+    ∇*_θ αᵢ is represented by a H × P matrix
+    
+  Must store this matrix at each time step!
+
+MEMORY: O(H × P) per time step
+        = O(H²) if P ~ H² (typical for dense RNN)
+        = O(H⁴) total for sequence of length L
+
+THIS IS WHY RTRL IS SLOW:
+  "Forward propagation is what makes RTRL slow compared to BPTT"
+
+Comparison: DAE vs RNN Gradient Aggregation
+DAE (Algorithm 4.3.1):
+  ∇_{Wᵢ} J = encoder_contribution + τ*(decoder_contribution)
+  
+  TWO terms (from paired layers)
+
+RNN (Algorithm 5.1.1):
+  ∇_θ J = Σᵢ₌₁ᴸ ∇*_θ αᵢ(h) · D*g(hᵢ) · eᵢ
+  
+  L terms (from ALL time steps)
+  
+EVEN MORE SHARING:
+  DAE: Weight appears in 2 layers
+  RNN: Weight appears in L layers!
+
+The Proof Technique:
+FOR CROSS-ENTROPY LOSS:
+
+∇_θ(J_C(ŷᵢ, yᵢ)) · U
+= ∇_θ{-⟨yᵢ, (Log ∘ σ)(g(αᵢ(h)))⟩} · U
+= -⟨yᵢ, D(Log ∘ σ)(g(hᵢ)) · Dg(hᵢ) · ∇_θ αᵢ(h) · U⟩
+= -⟨∇*_θ αᵢ(h) · D*g(hᵢ) · D*(Log ∘ σ)(g(hᵢ)) · yᵢ, U⟩
+= ⟨∇*_θ αᵢ(h) · D*g(hᵢ) · (σ(ŷᵢ) - yᵢ), U⟩
+
+USES:
+  - Chain rule through g and (Log ∘ σ)
+  - Lemma 2.6 for D*(Log ∘ σ)
+  - Canonical isomorphism (Remark 3.1)
+
+For BioLLM:
+RTRL PATTERN:
+  Propagate gradient operator forward with hidden state
+  Accumulate contributions at each time step
+  Online learning possible
+
+BIOLLM PARALLEL:
+  As arc phases progress, track how θ affects current state
+  ∇*_θ α_i = "sensitivity of current reasoning to gene weights"
+  
+  Accumulate learning signal across dialogue:
+    PROMPT contribution
+    + CLARIFICATION contribution  
+    + SYNTHESIS contribution
+    + ...
+    
+  Update genes based on ENTIRE arc progression
+
+Training Data Classification:
+THIS SECTION:
+  Prediction gradient (Theorem 5.1) → SYNTHESIS
+  Forward gradient propagation (Lemma 5.1) → SYNTHESIS
+  RTRL gradient formula (Theorem 5.2) → SYNTHESIS
+  Algorithm 5.1.1 → AUDIT
+  Memory cost analysis → CHALLENGE
+  "Real-time" explanation → CLARIFICATION
+  Comparison to DAE → AUDIT
+
+RNN Progress:
+✅ Sequence data notation
+✅ Hidden state and forward propagation
+✅ Head map α, segment map μ
+✅ Prediction function g
+✅ Loss function (summed across time)
+✅ Prediction parameter gradient (Theorem 5.1)
+✅ RTRL forward propagation (Lemma 5.1)
+✅ RTRL gradient (Theorem 5.2)
+✅ Algorithm 5.1.1 (RTRL)
+
+⏳ BPTT (Backpropagation Through Time)
+⏳ Vanilla RNN specifics
+⏳ Modern variants (LSTM, GRU)
+
+Send BPTT next! That's the more practical backward-through-time method. 🧠Claude is AI and can make mistakes. Please double-check responses.

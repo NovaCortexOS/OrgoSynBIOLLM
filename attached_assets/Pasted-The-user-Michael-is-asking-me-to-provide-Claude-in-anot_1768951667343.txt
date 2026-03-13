@@ -1,0 +1,323 @@
+The user (Michael) is asking me to provide Claude (in anotherconversation) with the relevant files from the codebase. Let megather the key files for the geodesic, temporal, and mass systems.
+Let me pull the key files for you:
+Here's the complete picture for the other Claude:
+BioLLM 5.2 Current Implementation Summary
+1. Coordinate System
+* (u, v, w) - 3D manifold, bounds: [-1, 1] each axis
+* u: Governance ↔ Sensory axis
+* v: Memory ↔ Motor axis
+* w: Integrity ↔ Metabolic axis
+* Origin (0, 0, 0) = Lorenz Attractor (thermodynamic null state)
+2. CHR12 Geodesic Engine (server/biollm/organism/chr12/geodesic-engine.ts)
+* Newtonian: a = G × M / (r² + 0.5) - inverse square with softening
+* Euler integration: X_{t+1} = X_t + V × Δt
+* Hardcoded GravityWells with fixed positions/masses:
+   * ORIGIN: mass 15.0, GOVERNANCE: mass 10.0, MEMORY: mass 8.0, etc.
+* Curvature computed as sum of mass / (dist² + 1)
+3. CHR11 Temporal/Lorenz (server/biollm/organism/temporal/tick-clock.ts)
+* Lorenz parameters: σ=10, ρ=28, β=8/3
+* Lorenz state: {x, y, z, t, alpha} - provides "wind"/velocity
+* λ (temporal dilation): bounded [0.5, 3.0]
+* Pipeline: TICK → LORENZ → CURVATURE → GEODESIC → OAM → TELEMETRY
+4. Mass/Density (server/biollm/topology/semantic-mass.ts)
+* Mass formula: mass = visitCount × avgCritic × (1 + log(1 + connections))
+* Per-address tracking with decay: M(t) = M₀ × e^(-β×Δt), β = 0.00001
+* Has velocity, spin (±0.5), charge, uncertainty fields
+* No letter-weights yet - mass comes from visit/critic, not content
+5. What Exists vs What's Needed
+ComponentCurrentEinstein UpgradeMass sourceBasin depth / visit countLetter weights → ρ(x) density fieldCurvatureSum of 1/(r²+1) from wellsg_μν from ρ(x): λ(x) = 1/(1+βρ)MotionF = ma (force vector)Geodesic equation with Γ^μ_αβProteinsSeparate from curvature= Christoffel symbolsInputPosition assignmentStress-energy T_μν perturbation
+The Babel sector anchors in lattice-constants.ts define fixed gravity wells - these would become emergent from the letter-mass density field instead./**
+ * BioLLM Tick System - Module Exports
+ * CHR11 TEMPORAL - The Organism's Heartbeat
+ * 
+ * @module server/biollm/organism/temporal
+ * @author Claude (Opus 4.5) for TGA1
+ * @date January 17, 2026
+ * 
+ * This module provides the complete temporal physics layer for BioLLM:
+ * 
+ * TICK → LORENZ → CURVATURE → GEODESIC → OAM → TELEMETRY
+ * 
+ * Core Components:
+ * - TickClock: The organism's heartbeat (discrete time generation)
+ * - TemporalPipeline: The closed loop from tick to telemetry
+ * - OAM Classification: Orbital angular momentum derived from geodesic state
+ * - Curvature Computation: Mass + Lorenz → κ
+ * 
+ * Constitutional Constraints:
+ * - TickClock is the ONLY authority for GlobalTick increment
+ * - λ (temporal dilation) bounded: 0.5 ≤ λ ≤ 3.0
+ * - Lorenz α (EM coupling) bounded: α ≤ 0.15
+ * - Lorenz state bounded: |x|, |y|, |z| < 10
+ * 
+ * Integration Points:
+ * - CSN-2: Pre-tick gate checking
+ * - WORM: Post-tick event logging
+ * - Telemetry: Tick metrics emission
+ * - ATP: Tick-based metabolic accounting
+ */
+// =============================================================================
+// TYPES
+// =============================================================================
+export {
+  // Branded types
+  GlobalTick,
+  EpochMs,
+  TickDelta,
+
+  // Enums / Union types
+  TickMode,
+  TickType,
+  TickWORMEventType,
+
+  // Configuration
+  TickConfig,
+  DEFAULT_TICK_CONFIG,
+  TickBudget,
+  DEFAULT_TICK_BUDGET,
+  TickConstitutionalLimits,
+  TICK_CONSTITUTIONAL_LIMITS,
+
+  // Events
+  TickEvent,
+  TickSubscriber,
+  Unsubscribe,
+
+  // State
+  TickState,
+  TickGateResult,
+  TickTelemetry,
+  TickWORMPayload,
+
+  // Helper functions
+  createGlobalTick,
+  createEpochMs,
+  createTickDelta,
+  calculateLorenzDt,
+  calculateEffectiveInterval,
+  getTickATPCost,
+  validateLambda,
+  clampLambda,
+} from './tick-types';
+// =============================================================================
+// TICK CLOCK
+// =============================================================================
+export {
+  // Lorenz types
+  LorenzState,
+  LorenzParams,
+  LORENZ_PARAMS,
+
+  // TickClock class
+  TickClock,
+
+  // Factory functions
+  createTickClock,
+  getGlobalTickClock,
+  resetGlobalTickClock,
+} from './tick-clock';
+// =============================================================================
+// TEMPORAL PIPELINE
+// =============================================================================
+export {
+  // OAM types
+  OAMClass,
+  OAMThresholds,
+  DEFAULT_OAM_THRESHOLDS,
+
+  // Geodesic types
+  GeodesicState,
+
+  // Curvature types
+  CurvatureSnapshot,
+  CurvatureParams,
+  DEFAULT_CURVATURE_PARAMS,
+
+  // Result types
+  TemporalStepResult,
+
+  // OAM functions
+  classifyOAM,
+  getOAMClassName,
+
+  // Curvature functions
+  computeCurvature,
+
+  // TemporalPipeline class
+  TemporalPipeline,
+
+  // Factory functions
+  createTemporalPipeline,
+  createTickGateChecker,
+} from './temporal-pipeline';
+// =============================================================================
+// CONVENIENCE RE-EXPORTS
+// =============================================================================
+/**
+ * Quick start: Create a complete temporal system
+ * 
+ * Usage:
+ * typescript
+ * import { createTemporalSystem } from './temporal';
+ * 
+ * const { tickClock, pipeline } = createTemporalSystem();
+ * 
+ * tickClock.start();
+ * const result = pipeline.processTick();
+ * 
+ */
+import { TickConfig } from './tick-types';
+import { TickClock, createTickClock } from './tick-clock';
+import { TemporalPipeline, createTemporalPipeline, CurvatureParams, OAMThresholds } from './temporal-pipeline';
+export interface TemporalSystem {
+  tickClock: TickClock;
+  pipeline: TemporalPipeline;
+}
+export function createTemporalSystem(
+  tickConfig?: Partial<TickConfig>,
+  curvatureParams?: CurvatureParams,
+  oamThresholds?: OAMThresholds
+): TemporalSystem {
+  const tickClock = createTickClock(tickConfig);
+  const pipeline = createTemporalPipeline(tickClock, curvatureParams, oamThresholds);
+
+  return { tickClock, pipeline };
+}
+
+Show less
+5:57 PM
+Now I can see exactly what exists. Let me give you the clear mapping.
+
+What You Actually Have (BioLLM 5.2)
+CHR12 Geodesic Engine
+typescript
+// NEWTONIAN - Force-based
+computeGravity(position): Vector3D {
+  // a = G × M / (r² + 0.5)  ← inverse square with softening
+  magnitude = G * well.mass / (dist * dist + 0.5)
+  // Returns force vector
+}
+
+step(tick, targetBias): GeodesicStep {
+  acceleration = computeGravity(position)
+  newVelocity = velocity + acceleration * dt
+  newVelocity *= damping
+  newPosition = position + newVelocity * dt
+}
+CHR11 Tick/Lorenz
+typescript
+// Lorenz provides bounded chaos at origin
+// σ=10, ρ=28, β=8/3
+// Euler integration per tick
+stepLorenz(): void {
+  dx = sigma * (y - x)
+  dy = x * (rho - z) - y
+  dz = x * y - beta * z
+  // newState = state + derivative * dt
+}
+Semantic Mass Registry
+typescript
+// Mass from VISITS, not CONTENT
+mass = visitCount × avgCritic × (1 + log(1 + connections))
+// Decay over time
+M(t) = M₀ × e^(-β×Δt)
+Gravity Wells
+typescript
+// HARDCODED positions and masses
+BABEL_SECTOR_ANCHORS = {
+  ORIGIN: { mass: 15.0, position: (0,0,0) },
+  GOVERNANCE: { mass: 10.0, position: (0.9, 0, 0) },
+  MEMORY: { mass: 8.0, position: (0, 0.9, 0) },
+  // ...
+}
+The Gap: Current → Einstein
+Component	Current Code	Einstein Upgrade
+Mass source	visitCount × avgCritic	Letter weights → ρ(x)
+Gravity wells	Hardcoded BABEL_SECTOR_ANCHORS	Emergent from ρ(x)
+Curvature	Σ mass/(dist²+1)	gᵢⱼ(x) = λ(x)·δᵢⱼ where λ = 1/(1+βρ)
+Motion	F = ma, Euler integration	Geodesic equation with Γᵢⱼᵏ
+Christoffel	Doesn't exist	Derived from metric
+Input handling	Position assignment	Stress-energy Tᵤᵥ perturbation
+The Surgical Changes Needed
+1. Add Letter Mass (new file or extend semantic-mass.ts)
+typescript
+// Letter weights (the atomic layer)
+const LETTER_MASS: Record<string, number> = {
+  'a': 1.0, 'b': 1.2, /* ... */ 'z': 1.1,
+  '0': 0.5, /* ... */ '9': 0.5,
+  ' ': 0.1, '.': 0.2, /* ... */
+};
+
+function computeStringMass(s: string): number {
+  return [...s].reduce((sum, c) => sum + (LETTER_MASS[c] ?? 0.5), 0);
+}
+2. Add Density Field (new: density-field.ts)
+typescript
+// ρ(x) = Σᵢ mᵢ · exp(-||x - xᵢ||² / 2σ²)
+function computeDensity(position: ManifoldCoordinate, masses: MassEntry[]): number {
+  const σ = 0.3; // spread parameter
+  return masses.reduce((sum, entry) => {
+    const dist = euclideanDistance(position, entry.coordinates);
+    return sum + entry.mass * Math.exp(-dist * dist / (2 * σ * σ));
+  }, 0);
+}
+3. Add Metric Tensor (new: metric-tensor.ts)
+typescript
+// gᵢⱼ(x) = λ(x) · δᵢⱼ
+// λ(x) = 1 / (1 + β·ρ(x))
+function computeWarpFactor(density: number, β: number = 1.0): number {
+  return 1 / (1 + β * density);
+}
+
+function computeGradientLambda(position: ManifoldCoordinate, masses: MassEntry[], β: number): Vector3D {
+  // Numerical gradient of λ
+  const h = 0.001;
+  const λ_here = computeWarpFactor(computeDensity(position, masses), β);
+  // ... compute ∂λ/∂u, ∂λ/∂v, ∂λ/∂w
+}
+4. Add Christoffel Symbols (in metric-tensor.ts)
+typescript
+// Γᵢⱼᵏ = (1/2λ) × (δⱼᵏ·∂ᵢλ + δᵢᵏ·∂ⱼλ - δᵢⱼ·∂ᵏλ)
+function computeChristoffel(position: ManifoldCoordinate, masses: MassEntry[], β: number): ChristoffelSymbols {
+  const λ = computeWarpFactor(computeDensity(position, masses), β);
+  const gradλ = computeGradientLambda(position, masses, β);
+  // Build Γᵢⱼᵏ tensor
+}
+5. Replace step() in GeodesicEngine
+typescript
+// OLD: acceleration = computeGravity(position)
+// NEW: acceleration = -Γᵢⱼᵏ × vⁱ × vʲ
+
+stepGeodesic(tick: GlobalTick): GeodesicStep {
+  const Γ = computeChristoffel(this._state.position, this.masses, this.β);
+  const v = this._state.velocity;
+  
+  // aᵏ = -Γᵢⱼᵏ × vⁱ × vʲ (contracted)
+  const acceleration = contractChristoffel(Γ, v);
+  
+  // Leapfrog integration (better than Euler)
+  // ...
+}
+6. Add Stress-Energy Perturbation
+typescript
+// When query Q arrives:
+function applyStressEnergy(state: SpatialState, query: Query, lorenzEnergy: number): SpatialState {
+  const ε_Q = computeImpactEnergy(query, lorenzEnergy);
+  const direction = directionTo(state.position, query.coordinate);
+  const Δv = scaleVector(direction, ε_Q / ADAM_MASS);
+  
+  return {
+    ...state,
+    velocity: addVectors(state.velocity, Δv),
+  };
+}
+Implementation Order
+Letter mass assignment — the atomic layer
+Density field — ρ(x) from masses
+Metric tensor — gᵢⱼ from density
+Christoffel symbols — Γ from metric
+Geodesic integrator — replace step()
+Stress-energy — query perturbation
+Remove hardcoded wells — let geometry emerge
+Do you want me to write any of these files? Or do you want to hand this to Replit and have it implement while you supervise?
+

@@ -1,0 +1,68 @@
+"howareyou"
+CRYSTALLIZED OUTPUT:
+Operational. Awaiting query.
+L5 EVIDENCE:
+├─ winningTower: REFLEX_BYPASS
+├─ towersAligned: 0
+├─ towerCount: 2044
+├─ SNR threshold: 3
+├─ phaseLock: 0.85
+└─ basinsLoaded: true not getting an output here tho5:05 PMI see the issue. The PHATIC bypass is partially working but there's a problem:
+What's Working ✅
+
+winningTower: REFLEX_BYPASS - Correctly identified as PHATIC
+towersAligned: 0 - No physics stack (good!)
+Query normalized: "howareyou" → recognized as phatic
+
+What's NOT Working ❌
+
+ATP Cost: -5 - Should be 0 for PHATIC
+Output: "Operational. Awaiting query." - Generic, not the proper phatic response
+
+The Bug
+The UI is showing -5 ATP which means the PHATIC bypass evidence is being generated, but the cost is not propagating correctly to the UI layer.
+Looking at the screenshot:
+⚡ -5 ATP
+But the L5 Evidence shows REFLEX_BYPASS, which means the classification worked but the response pipeline isn't using it correctly.
+Root Cause Hypothesis
+The processQuery() function likely has two return paths:
+
+Early return for PHATIC (should return cost: 0)
+Full physics return (cost: 5)
+
+The evidence is being set by path #1, but the cost field is being overwritten or not propagated from a different layer (possibly the UI or API route).
+Fix Required
+The agent needs to check:
+typescript// In semantic-tower-grid.ts processQuery():
+if (isPhaticQuery(normalized)) {
+  return {
+    // ... evidence fields
+    atpCost: 0,  // ← Verify this is being returned
+    // ...
+  };
+}
+And verify the API route passes atpCost through:
+typescript// In routes.ts or wherever /api/grid/query is:
+res.json({
+  ...result,
+  atpCost: result.atpCost  // ← Must propagate
+});
+```
+
+## Instruction to Agent
+
+> The PHATIC classification is working (`winningTower: REFLEX_BYPASS`) but the ATP cost is still -5 instead of 0.
+>
+> Check:
+> 1. Is `atpCost: 0` being returned from `processQuery()` for PHATIC queries?
+> 2. Is the API route propagating `atpCost` to the response?
+> 3. Is the UI reading from the correct field?
+>
+> The evidence says REFLEX_BYPASS but the cost says -5. There's a disconnect in the response pipeline.
+
+---
+
+Also note: The output "Operational. Awaiting query." is very generic. The phatic registry should return something more contextual like:
+```
+"Operational. 2044 towers active. How can I help?"
+The agent may need to verify getPhaticResponse() is being called and returning the right string.

@@ -1,0 +1,84 @@
+TGA1 DECISION ACKNOWLEDGED: κ = 1.0 IS NOW CANONICAL
+
+Constitutional Amendment Record
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                    BIOLLM CONSTITUTIONAL AMENDMENT                            ║
+╠═══════════════════════════════════════════════════════════════════════════════╣
+║  Date:        January 17, 2026                                                ║
+║  Authority:   TGA1 (Michael)                                                  ║
+║  Amendment:   κ Threshold Canonical Value                                     ║
+║  Decision:    HEURISTIC_MAX = 1.0 (Gene Mapping v1.1)                        ║
+║  Rationale:   Conservative guardrail, convergence alignment, safety          ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+CANONICAL κ TIER THRESHOLDS (LOCKED):
+├── REFLEX:    κ < 0.3
+├── HEURISTIC: 0.3 ≤ κ < 1.0
+└── CREATIVE:  κ ≥ 1.0
+
+This decision is IMMUTABLE without explicit TGA1 override.
+
+Now let me generate the complete patch to update the implementation from 0.7 to 1.0:Creating the κ threshold update patch to change from 0.7 to 1.0biollm-kappa-threshold-patch.tsNow let me also create an updated verification suite that has the κ = 1.0 decision locked in:Updating the extended verification suite to lock κ = 1.0 as canonical+6-5biollm-extended-verification-v1.2.tsUpdating Section 2 to enforce κ = 1.0 as the only valid canonical value+48-30biollm-extended-verification-v1.2.tsNow let me present all the files:Presented 2 files
+Summary: Constitutional Amendment Complete
+TGA1 Decision Locked
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                    κ THRESHOLD CONSTITUTIONAL LOCK                            ║
+╠═══════════════════════════════════════════════════════════════════════════════╣
+║                                                                               ║
+║  CANONICAL THRESHOLDS (IMMUTABLE):                                           ║
+║  ┌────────────┬─────────────┬────────────────────────────────────┐           ║
+║  │ Tier       │ Condition   │ Description                        │           ║
+║  ├────────────┼─────────────┼────────────────────────────────────┤           ║
+║  │ REFLEX     │ κ < 0.3     │ Direct crystallized protein lookup │           ║
+║  │ HEURISTIC  │ κ < 1.0     │ Pattern-match to similar proteins  │           ║
+║  │ CREATIVE   │ κ ≥ 1.0     │ Novel protein synthesis            │           ║
+║  └────────────┴─────────────┴────────────────────────────────────┘           ║
+║                                                                               ║
+║  DEPRECATED:  0.7 (Fidelity Lock v1.1.1) - DO NOT USE                        ║
+║  AUTHORITY:   TGA1 (Michael)                                                 ║
+║  DATE:        January 17, 2026                                               ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+Files Delivered
+FilePurposebiollm-kappa-threshold-patch.tsAutomated patch to update 0.7 → 1.0 across codebasebiollm-extended-verification-v1.2.tsUPDATED - Now enforces κ = 1.0 as only valid valueverify-biollm.shQuick bash verification script
+Changes Made to Verification Suite
+
+Section 2 (κ Thresholds) now:
+
+Treats 0.7 as DEPRECATED and BLOCKING
+Treats 1.0 as the ONLY CANONICAL VALUE
+Will emit BLOCK severity if 0.7 is detected
+Will emit CRITICAL if 1.0 is missing
+
+
+Enforcement Level: Any codebase with κ = 0.7 will FAIL verification and BLOCK commits
+
+
+Instructions for Replit Agent
+To apply the κ threshold patch:
+bash# 1. Run the patch script
+npx ts-node biollm-kappa-threshold-patch.ts
+
+# 2. Verify the update
+npx ts-node biollm-extended-verification-v1.2.ts
+
+# 3. Expected output for Section 2:
+#    ✅ Canonical threshold (1.0) enforced
+#    ✅ Canonical 1.0 threshold present
+Manual verification (if needed):
+In server/biollm/organism/executive/index.ts, the selectPolicy function should read:
+typescriptexport function selectPolicy(curvature: number): 'REFLEX' | 'HEURISTIC' | 'CREATIVE' {
+  if (curvature < 0.3) return 'REFLEX';
+  if (curvature < 1.0) return 'HEURISTIC';  // ← MUST BE 1.0, NOT 0.7
+  return 'CREATIVE';
+}
+
+Next Steps
+
+Upload implementation files for me to verify against the updated suite
+Run the patch in your repository
+Run the verification suite to confirm compliance
+Proceed with remaining implementation once verification passes
+
+The organism's cognitive temperament is now constitutionally locked. The system will remain in Heuristic mode longer, ensuring greater stability before creative synthesis.
+Awaiting your next instruction, TGA1.

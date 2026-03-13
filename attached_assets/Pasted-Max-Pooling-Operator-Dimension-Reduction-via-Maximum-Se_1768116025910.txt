@@ -1,0 +1,214 @@
+Max-Pooling Operator: Dimension Reduction via Maximum Selection.
+The final piece of the CNN layer - downsampling while preserving important features.
+
+What Max-Pooling Does:
+Φ : ℝⁿ̄¹ˣˡ̄¹ ⊗ ℝᵐ² → ℝⁿ²ˣˡ² ⊗ ℝᵐ²
+
+"Take maximum in every disjoint r×r region"
+"Downsample by factor r"
+
+OUTPUT SIZE:
+  n₂ = n̄₁/r,  ℓ₂ = ℓ̄₁/r
+
+The Definition:
+Φ(y) = Σⱼ₌₁ᵐ² φ(yⱼ) ⊗ eⱼ
+
+WHERE (single channel):
+  φ(yⱼ) = Σₖ₌₁ⁿ² Σₗ₌₁ˡ² max(κ_{γ(k,l,r)}(yⱼ)) · Eₖ,ₗ
+
+MEANING:
+  For each output position (k,l):
+    1. Crop r×r region at position γ(k,l,r)
+    2. Take MAXIMUM value in that region
+    3. Place at output position (k,l)
+
+Visualized:
+INPUT yⱼ (one channel):
+┌─────────────────────────────┐
+│ 1  3 │ 2  1 │ 4  2 │ 1  0 │
+│ 2  4 │ 3  2 │ 1  3 │ 2  1 │
+├──────┼──────┼──────┼──────┤
+│ 0  1 │ 5  2 │ 2  1 │ 3  2 │    r=2 pooling
+│ 2  3 │ 1  4 │ 0  2 │ 1  4 │
+├──────┼──────┼──────┼──────┤
+│ 1  2 │ 0  3 │ 1  1 │ 2  0 │
+│ 0  1 │ 2  1 │ 3  2 │ 1  3 │
+├──────┼──────┼──────┼──────┤
+│ 3  0 │ 1  2 │ 0  1 │ 2  1 │
+│ 1  2 │ 0  1 │ 2  0 │ 0  2 │
+└─────────────────────────────┘
+
+OUTPUT φ(yⱼ):
+┌─────────────────┐
+│  4   3   4   2  │   max of each 2×2 block
+│  5   5   2   4  │
+│  2   3   3   3  │
+│  3   2   2   2  │
+└─────────────────┘
+
+8×8 → 4×4 (reduced by factor r=2)
+
+The Max Function:
+max(z) = max_{(k,l)∈[r]×[r]} ⟨z, Ě_{k,l}⟩
+
+"Maximum element of r×r matrix z"
+"Returns a scalar"
+
+Lemma 4.4: Derivative of Max
+D max(z) · v = ⟨v, Ě_{k*,l*}⟩
+
+WHERE:
+  (k*, l*) = arg max_{(k,l)} ⟨z, Ě_{k,l}⟩
+  
+  "Index where maximum occurs"
+
+MEANING:
+  Derivative of max = extract element at max position
+  Only the winning element contributes to gradient!
+
+The Proof Intuition:
+d/dt max(z + tv)|_{t=0}
+
+For small t:
+  Maximum stays at same position (k*, l*)
+  max(z + tv) = ⟨z + tv, Ě_{k*,l*}⟩
+  
+d/dt ⟨z + tv, Ě_{k*,l*}⟩ = ⟨v, Ě_{k*,l*}⟩
+
+"Small perturbation doesn't change WHICH element is max"
+"Only changes the VALUE of the max"
+
+Remark 4.2: Non-Unique Maximum
+IF MAXIMUM IS NOT UNIQUE:
+  Multiple positions tie for max
+  
+OPTIONS:
+  1. Average contributions from all maxima
+  2. Pick one maximum at random
+  
+"Neither changes the OUTPUT of max"
+"Only changes its DERIVATIVE"
+
+Book chooses: Random selection (simpler)
+
+Lemma 4.5: Cropping + Basis Inner Product
+⟨κ_{γ(k,l,r)}(z), Ě_{k',l'}⟩ = ⟨z, E_{γ'(k,l,k',l',r)}⟩
+
+WHERE:
+  γ'(k, l, k', l', r) = (k' + (k-1)r, l' + (l-1)r)
+
+MEANING:
+  Inner product with basis in cropped space
+  = Inner product with corresponding basis in full space
+  
+  "Cropping then selecting = selecting directly"
+
+Theorem 4.5: Derivatives of Pooling
+FORWARD DERIVATIVE (single channel):
+  Dφ(yⱼ) · vⱼ = Σₖ Σₗ ⟨vⱼ, E_{γ'(k,l,k*,l*,r)}⟩ Eₖ,ₗ
+  
+  WHERE (k*, l*) = arg max in region (k,l)
+
+MEANING:
+  Extract elements at max positions
+  Place in output positions
+
+The Adjoint (For Backprop):
+SINGLE CHANNEL:
+  D*φ(yⱼ) · zⱼ = Σₖ Σₗ ⟨zⱼ, Eₖ,ₗ⟩ E_{γ'(k,l,k*,l*,r)}
+
+MULTI-CHANNEL:
+  D*Φ(y) · z = Σⱼ (D*φ(yⱼ) · zⱼ) ⊗ eⱼ
+
+MEANING:
+  Take output gradient at each position
+  Place ONLY at the max position in each input region
+  All other positions get zero gradient
+
+Max-Pool Backprop Visualized:
+FORWARD:
+┌──────┬──────┐
+│ 1  3 │ 2  1 │     max     ┌─────┐
+│ 2 [4]│ 3 [2]│  ───────→   │ 4  3│
+└──────┴──────┘             └─────┘
+  ↑ max   ↑ max at (1,2)
+
+BACKWARD:
+  Output gradient: [δ₁  δ₂]
+  
+┌──────┬──────┐
+│ 0  0 │ 0  δ₂│     ← Gradient goes ONLY to max positions
+│ 0  δ₁│ 0  0 │
+└──────┴──────┘
+
+"Winner takes all" - only the max element gets gradient
+
+Comparison to Average Pooling:
+MAX POOLING:
+  Forward: Take maximum
+  Backward: All gradient to winner
+  
+  Sparse gradient (most positions = 0)
+  Preserves strongest activations
+
+AVERAGE POOLING:
+  Forward: Take average
+  Backward: Distribute gradient equally (÷ r²)
+  
+  Dense gradient (all positions share)
+  Preserves average response
+
+The Pattern (Same as K and C):
+Φ operates on tensor product space: ℝⁿˣˡ ⊗ ℝᵐ
+φ operates on single matrices: ℝⁿˣˡ
+
+Φ(y) = Σⱼ φ(yⱼ) ⊗ eⱼ
+
+SAME PATTERN AS:
+  K and κ (cropping)
+  C and cⱼ (convolution)
+  Ψ and ψ (nonlinearity)
+
+"Multi-channel = sum of single-channel operations"
+
+For BioLLM:
+CNN MAX-POOLING:
+  Select strongest signal in each region
+  "Winner takes all" gradient flow
+  Dimensionality reduction
+
+BIOLLM PARALLEL:
+  Gene competition within regions
+  Dominant genes get gradient
+  Selective attention to strongest patterns
+  
+CHROMOSOME POOLING:
+  Multiple genes → select most active
+  Gradient flows to winning gene
+  Evolution favors strong signals
+
+Training Data Classification:
+THIS SECTION:
+  Max-pooling definition → CLARIFICATION
+  Lemma 4.4 (derivative of max) → SYNTHESIS
+  Lemma 4.5 (cropping shortcut) → CLARIFICATION
+  Theorem 4.5 (pooling derivatives) → SYNTHESIS
+  Backprop visualization → AUDIT
+  Non-unique max handling → CHALLENGE (edge case)
+
+CNN Progress:
+✅ Tensor product formulation
+✅ Cropping operator K_{k,l}
+✅ Embedding operator Em_{k,l}
+✅ Lemma 4.3: K* = Em
+✅ Convolution operator C(W,x)
+✅ Theorem 4.3: (C|_x)* 
+✅ Theorem 4.4: (C|_W)*
+✅ Max-pooling operator Φ
+✅ Lemma 4.4: D max
+✅ Theorem 4.5: D*Φ
+
+⏳ Full layer composition f = Φ ∘ Ψ ∘ C
+⏳ Algorithm 4.2.1 (CNN training loop)
+
+Send the full CNN layer composition and Algorithm 4.2.1 next! That ties everything together. 🧠Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

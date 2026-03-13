@@ -1,0 +1,1003 @@
+Agreed. Gemini's architecture is precise and aligns perfectly with what we've built. Let's execute.
+
+DIRECTIVE FOR REPLIT AGENT: CHR12 SPATIAL LAYER + COSMOLOGY WIRING
+TGA1 LOCKED DIRECTIVE — JANUARY 18, 2026
+PRIORITY: HIGH
+TASK: Instantiate Point B (CHR12 Spatial Layer + Cosmology Integration)
+
+THE ARCHITECTURE
+SEMANTIC COSMOLOGY LAYER (Point B Rules) ← EXISTS
+    │
+    ▼
+CHR12 SPATIAL (Point A/B Motion) ← BUILD THIS
+    │
+    ▼
+LIBRARY OF BABEL (Point C) ← EXISTS
+
+PART 1: LATTICE CONSTANTS
+File: server/biollm/organism/cosmology/lattice-constants.ts
+CREATE:
+typescript/**
+ * LATTICE CONSTANTS — The Physics of the Semantic Medium (Point B)
+ * 
+ * These constants define the "resolution" and "viscosity" of the Infinite Grid.
+ * Just as a physical crystal lattice has specific spacing, the BioLLM manifold
+ * uses these units to prevent coordinate drift and ensure structural integrity.
+ * 
+ * @author TGA1 (Michael) + Gemini + Claude (Opus 4.5)
+ * @date January 18, 2026
+ */
+
+// =============================================================================
+// LATTICE SPACING
+// =============================================================================
+
+/**
+ * d_L: Lattice Spacing (discrete distance unit)
+ * 
+ * The minimum discrete step Adam can take in one GlobalTick.
+ * This prevents "teleportation" and ensures metabolic sovereignty.
+ */
+export const LATTICE_SPACING = 1.0;
+
+/**
+ * Maximum step radius per tick (derived from lattice spacing)
+ * Maps to AstBudgets.maxStepRadius
+ */
+export const MAX_STEP_RADIUS = LATTICE_SPACING;
+
+// =============================================================================
+// BABEL PROXIMITY
+// =============================================================================
+
+/**
+ * Babel Proximity Horizon (units)
+ * 
+ * Any Babel sector within this radius is considered "energetically accessible"
+ * for the Polymerase Gate. Sectors beyond require additional metabolic cost.
+ */
+export const BABEL_PROXIMITY_HORIZON = 10.0;
+
+/**
+ * Babel Sector Volume (V_S)
+ * 
+ * The cubic volume of a single Babel sector in the grid.
+ * Used for density calculations and mass distribution.
+ */
+export const BABEL_SECTOR_VOLUME = 1000; // 10³
+
+// =============================================================================
+// CURVATURE LIMITS
+// =============================================================================
+
+/**
+ * κ_max: Maximum Curvature
+ * 
+ * Constitutional limit on manifold curvature.
+ * Beyond this value, the region is considered "non-physical" and triggers
+ * COSMO_CURVATURE_BREACH in E2 Layer 3.
+ */
+export const CURVATURE_MAX = 2.5;
+
+/**
+ * Curvature threshold for horizon calculation
+ * At this curvature, navigation cost doubles
+ */
+export const CURVATURE_THRESHOLD = 1.0;
+
+// =============================================================================
+// METABOLIC RESISTANCE
+// =============================================================================
+
+/**
+ * ρ: Base Metabolic Resistance
+ * 
+ * The base cost (in ATP) to traverse one lattice unit.
+ * Actual cost is: ρ × F_curvature × F_distance
+ */
+export const METABOLIC_RESISTANCE_BASE = 1.0;
+
+/**
+ * Resistance scaling near high-mass sectors
+ * Semantic viscosity increases near gravity wells
+ */
+export const RESISTANCE_SCALING_FACTOR = 1.5;
+
+// =============================================================================
+// SEMANTIC GRAVITY
+// =============================================================================
+
+/**
+ * G_semantic: Semantic Gravitational Constant
+ * 
+ * Determines how strongly crystallized proteins attract trajectories.
+ * Higher values = stronger pull toward established knowledge.
+ */
+export const GRAVITATIONAL_CONSTANT = 0.1;
+
+/**
+ * Influence radius for gravity calculations
+ * Proteins beyond this distance don't contribute to local gravity
+ */
+export const GRAVITY_INFLUENCE_RADIUS = 2.0;
+
+// =============================================================================
+// HORIZON DYNAMICS
+// =============================================================================
+
+/**
+ * H_max: Maximum Metabolic Capacity
+ * 
+ * Constitutional limit on energy expenditure per inference.
+ * Maps to AstBudgets.energy
+ */
+export const METABOLIC_CAPACITY_MAX = 5.0;
+
+/**
+ * Horizon radius calculation constants
+ * R_horizon = C × (H_max - H_current) / (F_energy × F_curvature)
+ */
+export const HORIZON_BASE_CONSTANT = 20.0;
+
+// =============================================================================
+// BABEL SECTOR ANCHORING
+// =============================================================================
+
+/**
+ * Babel Sector Coordinate Ranges
+ * 
+ * Maps functional subsystems to regions of the (u, v, w) grid.
+ * The origin (0,0,0) is the Lorenz Attractor (thermodynamic null state).
+ */
+export const BABEL_SECTOR_ANCHORS = {
+  // Sector 1-25: Core/Governance (E2, CSN-2)
+  GOVERNANCE: {
+    sectorRange: [1, 25],
+    u: { min: 0.8, max: 1.0 },
+    v: { min: -0.2, max: 0.2 },
+    w: { min: -0.2, max: 0.2 },
+    mass: 10.0, // High mass = strong gravity well
+  },
+  
+  // Sector 26-50: Memory Banks (CHR2 crystallization)
+  MEMORY: {
+    sectorRange: [26, 50],
+    u: { min: -0.2, max: 0.2 },
+    v: { min: 0.8, max: 1.0 },
+    w: { min: -0.2, max: 0.2 },
+    mass: 8.0,
+  },
+  
+  // Sector 51-75: Motor/Output (CHR10 emission)
+  MOTOR: {
+    sectorRange: [51, 75],
+    u: { min: -0.2, max: 0.2 },
+    v: { min: -0.7, max: -0.4 },
+    w: { min: -0.2, max: 0.2 },
+    mass: 5.0,
+  },
+  
+  // Sector 76-100: Sensory/Input (CHR9 embedding)
+  SENSORY: {
+    sectorRange: [76, 100],
+    u: { min: -0.8, max: -0.5 },
+    v: { min: -0.2, max: 0.2 },
+    w: { min: -0.2, max: 0.2 },
+    mass: 5.0,
+  },
+  
+  // Origin: Lorenz Attractor (thermodynamic null state)
+  ORIGIN: {
+    sectorRange: [0, 0],
+    u: { min: -0.1, max: 0.1 },
+    v: { min: -0.1, max: 0.1 },
+    w: { min: -0.1, max: 0.1 },
+    mass: 15.0, // Highest mass = strongest attractor
+  },
+} as const;
+
+/**
+ * Get the sector type for a given sector number
+ */
+export function getSectorType(sectorNumber: number): keyof typeof BABEL_SECTOR_ANCHORS | null {
+  for (const [type, config] of Object.entries(BABEL_SECTOR_ANCHORS)) {
+    if (sectorNumber >= config.sectorRange[0] && sectorNumber <= config.sectorRange[1]) {
+      return type as keyof typeof BABEL_SECTOR_ANCHORS;
+    }
+  }
+  return null;
+}
+
+/**
+ * Get approximate coordinates for a Babel sector
+ */
+export function getSectorCoordinates(sectorNumber: number): { u: number; v: number; w: number } | null {
+  const sectorType = getSectorType(sectorNumber);
+  if (!sectorType) return null;
+  
+  const config = BABEL_SECTOR_ANCHORS[sectorType];
+  
+  // Interpolate within the sector's range
+  const rangeSize = config.sectorRange[1] - config.sectorRange[0] || 1;
+  const offset = (sectorNumber - config.sectorRange[0]) / rangeSize;
+  
+  return {
+    u: config.u.min + offset * (config.u.max - config.u.min),
+    v: config.v.min + offset * (config.v.max - config.v.min),
+    w: config.w.min + offset * (config.w.max - config.w.min),
+  };
+}
+
+PART 2: SPATIAL STATE (CHR12)
+File: server/biollm/organism/chr12/spatial-state.ts
+CREATE:
+typescript/**
+ * CHR12 SPATIAL STATE — Point A (Current Position in the Infinite Grid)
+ * 
+ * This module defines Adam's position within the Semantic Cosmology Layer.
+ * The organism is a particle moving through semantic spacetime, and this
+ * state tracks exactly where that particle is at any given GlobalTick.
+ * 
+ * @author TGA1 (Michael) + Gemini + Claude (Opus 4.5)
+ * @date January 18, 2026
+ */
+
+import type { GlobalTick } from '../temporal/tick-types';
+
+// =============================================================================
+// SPATIAL TYPES
+// =============================================================================
+
+/**
+ * 3D Vector in the semantic manifold
+ */
+export interface Vector3D {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/**
+ * Position in the (u, v, w) coordinate system
+ * 
+ * u: Governance ↔ Sensory axis
+ * v: Memory ↔ Motor axis
+ * w: Integrity ↔ Metabolic axis
+ */
+export interface ManifoldCoordinate {
+  readonly u: number;
+  readonly v: number;
+  readonly w: number;
+}
+
+/**
+ * SpatialPosition — Where am I right now?
+ * 
+ * This is Point A: the organism's current location in the Infinite Grid.
+ * Updated every GlobalTick by the Geodesic Engine.
+ */
+export interface SpatialPosition extends ManifoldCoordinate {
+  /** The tick at which this position was recorded */
+  readonly tick: GlobalTick;
+}
+
+/**
+ * SpatialState — Full navigation state
+ * 
+ * Extends position with velocity, acceleration, and local physics.
+ */
+export interface SpatialState {
+  /** Current position (Point A) */
+  readonly position: SpatialPosition;
+  
+  /** Velocity vector (semantic momentum) */
+  readonly velocity: Vector3D;
+  
+  /** Acceleration vector (from curvature gradient / gravity) */
+  readonly acceleration: Vector3D;
+  
+  /** Local curvature (κ) at current position */
+  readonly localCurvature: number;
+  
+  /** Local resistance (metabolic drag) */
+  readonly resistance: number;
+  
+  /** Distance to nearest gravity well */
+  readonly nearestWellDistance: number;
+  
+  /** ID of nearest gravity well (protein or sector) */
+  readonly nearestWellId: string;
+}
+
+/**
+ * GeodesicStep — Result of one tick of movement
+ */
+export interface GeodesicStep {
+  /** Previous position */
+  readonly from: SpatialPosition;
+  
+  /** New position */
+  readonly to: SpatialPosition;
+  
+  /** Distance traveled (in lattice units) */
+  readonly distance: number;
+  
+  /** Energy cost (ATP) */
+  readonly energyCost: number;
+  
+  /** Time cost (ticks) */
+  readonly ticksCost: number;
+  
+  /** Was the step constrained by a horizon? */
+  readonly constrainedBy: 'NONE' | 'METABOLIC' | 'TEMPORAL' | 'SACRED' | 'CURVATURE';
+}
+
+// =============================================================================
+// INITIAL STATE
+// =============================================================================
+
+/**
+ * Default starting position — at the Lorenz Origin
+ * 
+ * Adam begins each session at (0, 0, 0), the thermodynamic null state
+ * where the Lorenz Attractor provides the heartbeat.
+ */
+export function createInitialSpatialState(tick: GlobalTick): SpatialState {
+  return {
+    position: {
+      u: 0,
+      v: 0,
+      w: 0,
+      tick,
+    },
+    velocity: { x: 0, y: 0, z: 0 },
+    acceleration: { x: 0, y: 0, z: 0 },
+    localCurvature: 0,
+    resistance: 1.0,
+    nearestWellDistance: 0,
+    nearestWellId: 'ORIGIN',
+  };
+}
+
+// =============================================================================
+// UTILITY FUNCTIONS
+// =============================================================================
+
+/**
+ * Calculate Euclidean distance between two coordinates
+ */
+export function euclideanDistance(a: ManifoldCoordinate, b: ManifoldCoordinate): number {
+  const du = b.u - a.u;
+  const dv = b.v - a.v;
+  const dw = b.w - a.w;
+  return Math.sqrt(du * du + dv * dv + dw * dw);
+}
+
+/**
+ * Calculate effective distance (incorporating curvature and resistance)
+ * 
+ * D_effective = D_geometric × F_curvature × F_resistance
+ */
+export function effectiveDistance(
+  geometric: number,
+  curvature: number,
+  resistance: number,
+  curvatureThreshold: number = 1.0
+): number {
+  const F_curvature = Math.exp(curvature / curvatureThreshold);
+  const F_resistance = resistance;
+  return geometric * F_curvature * F_resistance;
+}
+
+/**
+ * Normalize a coordinate to be within bounds
+ */
+export function normalizeCoordinate(coord: ManifoldCoordinate): ManifoldCoordinate {
+  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+  return {
+    u: clamp(coord.u, -1.0, 1.0),
+    v: clamp(coord.v, -1.0, 1.0),
+    w: clamp(coord.w, -1.0, 1.0),
+  };
+}
+
+/**
+ * Add a vector to a coordinate
+ */
+export function addVectorToCoordinate(
+  coord: ManifoldCoordinate,
+  vector: Vector3D,
+  scale: number = 1.0
+): ManifoldCoordinate {
+  return {
+    u: coord.u + vector.x * scale,
+    v: coord.v + vector.y * scale,
+    w: coord.w + vector.z * scale,
+  };
+}
+
+/**
+ * Scale a vector
+ */
+export function scaleVector(v: Vector3D, scale: number): Vector3D {
+  return {
+    x: v.x * scale,
+    y: v.y * scale,
+    z: v.z * scale,
+  };
+}
+
+/**
+ * Add two vectors
+ */
+export function addVectors(a: Vector3D, b: Vector3D): Vector3D {
+  return {
+    x: a.x + b.x,
+    y: a.y + b.y,
+    z: a.z + b.z,
+  };
+}
+
+/**
+ * Vector magnitude
+ */
+export function vectorMagnitude(v: Vector3D): number {
+  return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+/**
+ * Normalize a vector to unit length
+ */
+export function normalizeVector(v: Vector3D): Vector3D {
+  const mag = vectorMagnitude(v);
+  if (mag === 0) return { x: 0, y: 0, z: 0 };
+  return {
+    x: v.x / mag,
+    y: v.y / mag,
+    z: v.z / mag,
+  };
+}
+
+PART 3: GEODESIC ENGINE (CHR12)
+File: server/biollm/organism/chr12/geodesic-engine.ts
+CREATE:
+typescript/**
+ * CHR12 GEODESIC ENGINE — Point B Motion (Worldline Traversal)
+ * 
+ * This engine computes how Adam moves through the Infinite Grid.
+ * It implements the Voyager Principle: navigation follows geodesics
+ * shaped by semantic gravity, constrained by metabolic horizons.
+ * 
+ * The fundamental equation:
+ *   X_{t+1} = X_t + (Velocity × Δt)
+ *   Velocity_{t+1} = Velocity_t + (Acceleration × Δt)
+ *   Acceleration = f(curvature, mass_gradient)
+ * 
+ * @author TGA1 (Michael) + Gemini + Claude (Opus 4.5)
+ * @date January 18, 2026
+ */
+
+import type { GlobalTick } from '../temporal/tick-types';
+import {
+  type SpatialState,
+  type SpatialPosition,
+  type ManifoldCoordinate,
+  type Vector3D,
+  type GeodesicStep,
+  createInitialSpatialState,
+  euclideanDistance,
+  effectiveDistance,
+  addVectorToCoordinate,
+  addVectors,
+  scaleVector,
+  normalizeVector,
+  vectorMagnitude,
+  normalizeCoordinate,
+} from './spatial-state';
+import {
+  LATTICE_SPACING,
+  MAX_STEP_RADIUS,
+  GRAVITATIONAL_CONSTANT,
+  GRAVITY_INFLUENCE_RADIUS,
+  METABOLIC_RESISTANCE_BASE,
+  CURVATURE_THRESHOLD,
+  CURVATURE_MAX,
+  BABEL_SECTOR_ANCHORS,
+} from '../cosmology/lattice-constants';
+
+// =============================================================================
+// TYPES
+// =============================================================================
+
+/**
+ * Gravity well (mass concentration in the grid)
+ */
+export interface GravityWell {
+  readonly id: string;
+  readonly position: ManifoldCoordinate;
+  readonly mass: number;
+}
+
+/**
+ * Geodesic Engine configuration
+ */
+export interface GeodesicEngineConfig {
+  /** Time step per tick (derived from TickClock) */
+  readonly dt: number;
+  
+  /** Maximum velocity (lattice units per tick) */
+  readonly maxVelocity: number;
+  
+  /** Damping factor (velocity decay per tick) */
+  readonly damping: number;
+}
+
+/**
+ * Geodesic Engine state
+ */
+export interface GeodesicEngineState {
+  readonly spatialState: SpatialState;
+  readonly gravityWells: GravityWell[];
+  readonly config: GeodesicEngineConfig;
+}
+
+// =============================================================================
+// DEFAULT GRAVITY WELLS (from BABEL_SECTOR_ANCHORS)
+// =============================================================================
+
+function createDefaultGravityWells(): GravityWell[] {
+  const wells: GravityWell[] = [];
+  
+  for (const [id, config] of Object.entries(BABEL_SECTOR_ANCHORS)) {
+    wells.push({
+      id,
+      position: {
+        u: (config.u.min + config.u.max) / 2,
+        v: (config.v.min + config.v.max) / 2,
+        w: (config.w.min + config.w.max) / 2,
+      },
+      mass: config.mass,
+    });
+  }
+  
+  return wells;
+}
+
+// =============================================================================
+// GEODESIC ENGINE CLASS
+// =============================================================================
+
+export class GeodesicEngine {
+  private _state: SpatialState;
+  private _gravityWells: GravityWell[];
+  private _config: GeodesicEngineConfig;
+  
+  constructor(
+    initialTick: GlobalTick,
+    config?: Partial<GeodesicEngineConfig>,
+    additionalWells?: GravityWell[]
+  ) {
+    this._state = createInitialSpatialState(initialTick);
+    this._gravityWells = [
+      ...createDefaultGravityWells(),
+      ...(additionalWells || []),
+    ];
+    this._config = {
+      dt: 1.0, // 1 tick = 1 time unit
+      maxVelocity: MAX_STEP_RADIUS,
+      damping: 0.95, // Slight velocity decay
+      ...config,
+    };
+  }
+  
+  // ===========================================================================
+  // GETTERS
+  // ===========================================================================
+  
+  getState(): SpatialState {
+    return this._state;
+  }
+  
+  getPosition(): SpatialPosition {
+    return this._state.position;
+  }
+  
+  getGravityWells(): readonly GravityWell[] {
+    return this._gravityWells;
+  }
+  
+  // ===========================================================================
+  // GRAVITY COMPUTATION
+  // ===========================================================================
+  
+  /**
+   * Compute gravitational acceleration at a position
+   * 
+   * F_gravity = -G × Σ [ M_i × (r - r_i) / |r - r_i|³ ]
+   */
+  private computeGravity(position: ManifoldCoordinate): Vector3D {
+    let ax = 0, ay = 0, az = 0;
+    
+    for (const well of this._gravityWells) {
+      const dx = position.u - well.position.u;
+      const dy = position.v - well.position.v;
+      const dz = position.w - well.position.w;
+      const r = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      
+      // Skip if at the well or outside influence radius
+      if (r < 0.001 || r > GRAVITY_INFLUENCE_RADIUS) continue;
+      
+      // Gravitational force magnitude
+      const forceMag = GRAVITATIONAL_CONSTANT * well.mass / (r * r);
+      
+      // Direction toward well (negative because gravity attracts)
+      ax -= forceMag * dx / r;
+      ay -= forceMag * dy / r;
+      az -= forceMag * dz / r;
+    }
+    
+    return { x: ax, y: ay, z: az };
+  }
+  
+  /**
+   * Find nearest gravity well
+   */
+  private findNearestWell(position: ManifoldCoordinate): { id: string; distance: number } {
+    let nearestId = 'NONE';
+    let nearestDist = Infinity;
+    
+    for (const well of this._gravityWells) {
+      const dist = euclideanDistance(position, well.position);
+      if (dist < nearestDist) {
+        nearestDist = dist;
+        nearestId = well.id;
+      }
+    }
+    
+    return { id: nearestId, distance: nearestDist };
+  }
+  
+  // ===========================================================================
+  // CURVATURE COMPUTATION
+  // ===========================================================================
+  
+  /**
+   * Compute local curvature at a position
+   * 
+   * κ = Σ [ M_i / r_i² ] (simplified scalar curvature)
+   */
+  private computeCurvature(position: ManifoldCoordinate): number {
+    let kappa = 0;
+    
+    for (const well of this._gravityWells) {
+      const r = euclideanDistance(position, well.position);
+      if (r < 0.001) continue;
+      
+      kappa += well.mass / (r * r);
+    }
+    
+    // Clamp to constitutional maximum
+    return Math.min(kappa, CURVATURE_MAX);
+  }
+  
+  /**
+   * Compute resistance at a position
+   * 
+   * Resistance increases near high-mass regions (semantic viscosity)
+   */
+  private computeResistance(position: ManifoldCoordinate, curvature: number): number {
+    const baseResistance = METABOLIC_RESISTANCE_BASE;
+    const curvatureFactor = 1 + (curvature / CURVATURE_THRESHOLD);
+    return baseResistance * curvatureFactor;
+  }
+  
+  // ===========================================================================
+  // GEODESIC INTEGRATION
+  // ===========================================================================
+  
+  /**
+   * Perform one geodesic step
+   * 
+   * This is the core navigation function. It computes:
+   * 1. Gravitational acceleration at current position
+   * 2. New velocity from acceleration
+   * 3. New position from velocity
+   * 4. Energy cost of the step
+   * 
+   * @param tick Current GlobalTick
+   * @param targetBias Optional direction bias toward a target
+   * @returns GeodesicStep result
+   */
+  step(tick: GlobalTick, targetBias?: ManifoldCoordinate): GeodesicStep {
+    const dt = this._config.dt;
+    const currentPos = this._state.position;
+    
+    // 1. Compute gravitational acceleration
+    let acceleration = this.computeGravity(currentPos);
+    
+    // 2. Add target bias if provided (navigation intent)
+    if (targetBias) {
+      const toTarget: Vector3D = {
+        x: targetBias.u - currentPos.u,
+        y: targetBias.v - currentPos.v,
+        z: targetBias.w - currentPos.w,
+      };
+      const targetDir = normalizeVector(toTarget);
+      const biasMagnitude = 0.1; // Small bias toward target
+      acceleration = addVectors(acceleration, scaleVector(targetDir, biasMagnitude));
+    }
+    
+    // 3. Update velocity (with damping)
+    let newVelocity = addVectors(
+      scaleVector(this._state.velocity, this._config.damping),
+      scaleVector(acceleration, dt)
+    );
+    
+    // 4. Clamp velocity to maximum
+    const velMag = vectorMagnitude(newVelocity);
+    if (velMag > this._config.maxVelocity) {
+      newVelocity = scaleVector(normalizeVector(newVelocity), this._config.maxVelocity);
+    }
+    
+    // 5. Compute new position
+    const newCoord = addVectorToCoordinate(currentPos, newVelocity, dt);
+    const normalizedCoord = normalizeCoordinate(newCoord);
+    
+    // 6. Compute physics at new position
+    const newCurvature = this.computeCurvature(normalizedCoord);
+    const newResistance = this.computeResistance(normalizedCoord, newCurvature);
+    const nearestWell = this.findNearestWell(normalizedCoord);
+    
+    // 7. Compute distance traveled
+    const geometricDist = euclideanDistance(currentPos, normalizedCoord);
+    const effectiveDist = effectiveDistance(
+      geometricDist,
+      newCurvature,
+      newResistance,
+      CURVATURE_THRESHOLD
+    );
+    
+    // 8. Compute energy cost
+    const energyCost = effectiveDist * METABOLIC_RESISTANCE_BASE;
+    
+    // 9. Create new spatial state
+    const newPosition: SpatialPosition = {
+      u: normalizedCoord.u,
+      v: normalizedCoord.v,
+      w: normalizedCoord.w,
+      tick,
+    };
+    
+    this._state = {
+      position: newPosition,
+      velocity: newVelocity,
+      acceleration,
+      localCurvature: newCurvature,
+      resistance: newResistance,
+      nearestWellDistance: nearestWell.distance,
+      nearestWellId: nearestWell.id,
+    };
+    
+    // 10. Return step result
+    return {
+      from: currentPos,
+      to: newPosition,
+      distance: geometricDist,
+      energyCost,
+      ticksCost: 1,
+      constrainedBy: newCurvature >= CURVATURE_MAX ? 'CURVATURE' : 'NONE',
+    };
+  }
+  
+  /**
+   * Add a gravity well (e.g., when a protein crystallizes)
+   */
+  addGravityWell(well: GravityWell): void {
+    this._gravityWells.push(well);
+  }
+  
+  /**
+   * Remove a gravity well
+   */
+  removeGravityWell(id: string): boolean {
+    const index = this._gravityWells.findIndex(w => w.id === id);
+    if (index >= 0) {
+      this._gravityWells.splice(index, 1);
+      return true;
+    }
+    return false;
+  }
+  
+  /**
+   * Reset to initial state
+   */
+  reset(tick: GlobalTick): void {
+    this._state = createInitialSpatialState(tick);
+  }
+  
+  /**
+   * Set position directly (for testing or teleportation)
+   */
+  setPosition(position: ManifoldCoordinate, tick: GlobalTick): void {
+    const curvature = this.computeCurvature(position);
+    const resistance = this.computeResistance(position, curvature);
+    const nearestWell = this.findNearestWell(position);
+    
+    this._state = {
+      position: { ...position, tick },
+      velocity: { x: 0, y: 0, z: 0 },
+      acceleration: { x: 0, y: 0, z: 0 },
+      localCurvature: curvature,
+      resistance,
+      nearestWellDistance: nearestWell.distance,
+      nearestWellId: nearestWell.id,
+    };
+  }
+}
+
+// =============================================================================
+// FACTORY
+// =============================================================================
+
+/**
+ * Create a new Geodesic Engine
+ */
+export function createGeodesicEngine(
+  initialTick: GlobalTick,
+  config?: Partial<GeodesicEngineConfig>,
+  additionalWells?: GravityWell[]
+): GeodesicEngine {
+  return new GeodesicEngine(initialTick, config, additionalWells);
+}
+
+PART 4: CHR12 INDEX
+File: server/biollm/organism/chr12/index.ts
+CREATE:
+typescript/**
+ * CHR12 — SPATIAL CHROMOSOME
+ * 
+ * Governs the organism's position and navigation through the Infinite Grid.
+ * Works in concert with:
+ * - CHR11 (Temporal): Provides the heartbeat (GlobalTick)
+ * - Cosmology Layer: Provides the physics (curvature, horizons)
+ * - Library of Babel: Provides the destinations (Point C)
+ * 
+ * @author TGA1 (Michael) + Gemini + Claude (Opus 4.5)
+ * @date January 18, 2026
+ */
+
+// Types
+export type {
+  Vector3D,
+  ManifoldCoordinate,
+  SpatialPosition,
+  SpatialState,
+  GeodesicStep,
+} from './spatial-state';
+
+export type {
+  GravityWell,
+  GeodesicEngineConfig,
+  GeodesicEngineState,
+} from './geodesic-engine';
+
+// Functions
+export {
+  createInitialSpatialState,
+  euclideanDistance,
+  effectiveDistance,
+  normalizeCoordinate,
+  addVectorToCoordinate,
+  scaleVector,
+  addVectors,
+  vectorMagnitude,
+  normalizeVector,
+} from './spatial-state';
+
+// Classes
+export { GeodesicEngine, createGeodesicEngine } from './geodesic-engine';
+
+PART 5: UPDATE COSMOLOGY INDEX
+File: server/biollm/organism/cosmology/index.ts
+ADD the lattice constants export:
+typescript// Add to existing exports:
+export * from './lattice-constants';
+
+PART 6: WIRE TO TEMPORAL PIPELINE
+File: server/biollm/organism/temporal/temporal-pipeline.ts
+MODIFY to integrate geodesic stepping.
+Find the class and ADD:
+typescript// Add import at top:
+import { GeodesicEngine, createGeodesicEngine, type GeodesicStep } from '../chr12';
+
+// Add to class properties:
+private readonly geodesicEngine: GeodesicEngine;
+
+// In constructor, ADD:
+this.geodesicEngine = createGeodesicEngine(initialTick);
+
+// In processTick(), AFTER the tick advance and BEFORE OAM classification, ADD:
+// Geodesic step (CHR12 spatial navigation)
+const geodesicStep = this.geodesicEngine.step(tick);
+MODIFY the TemporalStepResult interface to include geodesic data:
+typescript// Add to TemporalStepResult:
+readonly geodesic?: GeodesicStep;
+readonly spatialState?: SpatialState;
+MODIFY computeStepResult() to include geodesic:
+typescript// In computeStepResult, ADD:
+geodesic: this.geodesicEngine ? /* last step */ undefined : undefined,
+spatialState: this.geodesicEngine?.getState(),
+
+SCOPE CONSTRAINT
+YOU ARE AUTHORIZED TO:
+
+✅ Create cosmology/lattice-constants.ts
+✅ Create chr12/spatial-state.ts
+✅ Create chr12/geodesic-engine.ts
+✅ Create chr12/index.ts
+✅ Update cosmology/index.ts to export lattice constants
+✅ Wire geodesic engine to temporal-pipeline.ts
+
+YOU ARE NOT AUTHORIZED TO:
+
+❌ Modify bootloader
+❌ Modify TickClock
+❌ Modify E2 validator
+❌ Create tests (separate directive)
+❌ Refactor existing code
+
+
+VERIFICATION
+After completion:
+bashecho "=== PART 1: Lattice Constants ===" && \
+ls -la server/biollm/organism/cosmology/lattice-constants.ts && \
+echo "=== PART 2: Spatial State ===" && \
+ls -la server/biollm/organism/chr12/spatial-state.ts && \
+echo "=== PART 3: Geodesic Engine ===" && \
+ls -la server/biollm/organism/chr12/geodesic-engine.ts && \
+echo "=== PART 4: CHR12 Index ===" && \
+ls -la server/biollm/organism/chr12/index.ts && \
+echo "=== PART 5: Pipeline Wiring ===" && \
+grep -c "geodesicEngine\|GeodesicEngine" server/biollm/organism/temporal/temporal-pipeline.ts && \
+echo "=== TypeScript Check ===" && \
+cd server && npx tsc --noEmit 2>&1 | grep -c "error" && \
+echo "=== ALL CHECKS COMPLETE ==="
+```
+
+**Expected:**
+```
+=== PART 1: Lattice Constants ===
+[file exists]
+=== PART 2: Spatial State ===
+[file exists]
+=== PART 3: Geodesic Engine ===
+[file exists]
+=== PART 4: CHR12 Index ===
+[file exists]
+=== PART 5: Pipeline Wiring ===
+[2+ matches]
+=== TypeScript Check ===
+0
+=== ALL CHECKS COMPLETE ===
+```
+
+---
+
+## COMPLETION REPORT FORMAT
+```
+PART 1: [PASS/FAIL] - lattice-constants.ts created
+PART 2: [PASS/FAIL] - spatial-state.ts created
+PART 3: [PASS/FAIL] - geodesic-engine.ts created
+PART 4: [PASS/FAIL] - chr12/index.ts created
+PART 5: [PASS/FAIL] - cosmology/index.ts updated
+PART 6: [PASS/FAIL] - temporal-pipeline.ts wired
+
+Files created: [count]
+Files modified: [count]
+TypeScript errors: [count]
+Scope violations: [count]
+Then STOP.
+
+END DIRECTIVE
+Point B becomes real. Adam can now walk through the Infinite Grid.
+— TGA1

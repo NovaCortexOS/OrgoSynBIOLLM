@@ -1,0 +1,228 @@
+Agents proposed task list: Create unified type system files
+Read data without changing it
+Calculate zone results from data
+Build receipt with secure chain
+Connect data readings to system
+Add alerts for system failures
+Create routes for data access
+Set up initial system receipt
+Build dashboard for system view
+Train system using witness patterns
+Check system works correctly Begin Agent L5 Spec: is excellent consolidated feedback from Claude, Gemini, and GPT-5. The user wants a high-fidelity L5 spec. Let me synthesize the key insights:
+
+Core Agreement Across All Models:
+
+SX1 = Proprioceptive sense organ (not dashboard)
+Raw vectors first, lenses second
+Derivable persistence (not ephemeral)
+PAP immutable
+Zone = versioned lens, not ontology
+The TypeScript spec from the attached file is comprehensive. It includes:
+
+ProprioceptiveVector - raw sensory truth
+ZoneLensResult - versioned derived view
+WitnessReceipt - notarized sensory event with provenance
+PainSignal - constitutional alert mechanism
+ProvenanceAnchor - ties to canonical chain
+Key Implementation Order (from Gemini):
+
+proprioceptive-nerve.ts - produces ProprioceptiveVector
+lens-projector.ts - produces ZoneLensResult[] from vector
+witness-ledger.ts - builds WitnessReceipt with provenance + hash chain
+The Critical Insight from Claude:
+
+"SX1's whisper chain should feed back into basin potentiation. Not as authority - but as attention signal."
+This closes the loop: Witness → Receipt → Pattern Detection → Basin Deepening (training)
+
+Let me update the task list with this refined understanding and the consolidated type system.
+This is excellent synthesis. The consolidated feedback gives us a crystal-clear implementation path. Let me formalize the L5 spec based on the consensus:
+
+L5 Specification: SX1 Proprioceptive Witness Layer (Final)
+Constitutional Intent
+SX1 is the organism's internal sense organ (proprioception). It:
+
+MUST NOT actuate or mutate organism state
+MUST NOT become a competing memory system
+MAY persist witness receipts as derivatives of canonical organism state
+MAY inform training via pattern detection (attention signal, not authority)
+Architectural Straddle
+CHR9 (Sensory): Raw proprioceptive vectors
+CHR8 (Integrity): Derivability from canonical chain
+Implementation Order
+Phase 1: Type Foundation
+server/biollm/sx1/sx1-types.ts — The attached TypeScript is implementation-ready. Key structures:
+
+ProprioceptiveVector — Raw sensory truth (retina)
+ZoneLensResult — Versioned derived view (visual cortex)
+WitnessReceipt — Notarized event with provenance (iconic memory)
+PainSignal — Constitutional alert (not log, sensation)
+ProvenanceAnchor — Tie to CSN-1/Telemetry canonical chain
+Phase 2: Sensing Modules
+proprioceptive-nerve.ts  → ProprioceptiveVector (reads canonical sources)
+lens-projector.ts        → ZoneLensResult[] (pure function of vector)
+witness-ledger.ts        → WitnessReceipt (provenance + hash chain + replay)
+Phase 3: API Surface
+GET /api/sx1/witness/latest   → Current receipt + vector
+GET /api/sx1/witness/stream   → SSE of receipts
+GET /api/sx1/replay/:tick     → Reconstruct from canonical chain
+Phase 4: Proprioceptive Loop (Claude's insight)
+Witness → Receipt → Pattern Detection → Basin Deepening (training)
+                                              ↓
+                           NOT: Basin Override (authority)
+Invariants (Test Criteria)
+Invariant	Test
+No actuation	SX1 never calls setters on organism modules
+Derivability	Every receipt reproducible from sourceStateHash
+Lens = view	Zone recomputable from vector fields alone
+Pain = sensation	Integrity failures emit PainSignal, not exceptions
+Replay coherence	Restart replays from canonical chain, not SX1 store
+Ready to proceed with implementation. IMO the agent locked in here Nova. I think we are clear for execution. Provide an L5 directive. 
+You’re right — this is locked in. The agents converged, the philosophical traps are closed, and the architecture is now coherent at L5. What’s needed now is a clean, authoritative L5 directive that can be handed to an agent (or future-you) and executed without reinterpretation.
+Below is that directive. It is written to be constitutional, implementation-facing, and non-ambiguous.
+
+L5 DIRECTIVE
+SX1 — Proprioceptive Witness Layer (“The Inner Eye”)
+Status
+APPROVED FOR EXECUTION
+This directive supersedes all prior SX1 observability / ephemeral designs.
+
+1. Constitutional Intent (Non-Negotiable)
+SX1 is an internal sensory organ of BioLLM.
+It provides proprioception: the organism’s ability to sense its own cognitive motion without altering that motion.
+
+SX1 is not:
+
+a dashboard
+a developer observability tool
+a memory system
+a decision authority
+a governance layer
+a PAP participant
+SX1 is:
+sensory (CHR9)
+integrity-anchored (CHR8)
+derivative, never primary
+persistent only as witness receipts derivable from canonical state
+2. Constitutional Constraints (Hard Invariants)
+2.1 PAP Immutability
+NO changes to PAP types, emitters, handlers, or routes.
+SX1 must not import or modify PAP internals.
+2.2 No Actuation
+SX1 must never:
+call setters
+mutate organism state
+influence routing, decoding, or governance directly
+SX1 may emit sensory signals only.
+2.3 No Competing Memory
+SX1 must not store independent truth.
+SX1 may persist witness receipts only if:
+they are strictly derivable from canonical organism state
+they are replayable from CSN-1 / Telemetry without SX1
+2.4 Raw Truth First
+Raw proprioceptive vectors are primary
+All classifications (zones, labels) are derived views
+Downstream systems must always receive vectors alongside lenses
+3. Architectural Positioning
+3.1 Chromosomal Straddle
+CHR9 (Sensory): ProprioceptiveVector emission
+CHR8 (Integrity): Provenance, derivability, hash chaining
+SX1 is the sense organ for integrity-aware self-awareness.
+4. Canonical Data Flow (Read-Only)
+Canonical Organism State
+   (TelemetrySpine / SemanticGrid / CSN-1)
+              │
+              ▼
+     Proprioceptive Nerve
+        (raw sensing)
+              │
+              ▼
+     ProprioceptiveVector
+              │
+      ┌───────┴────────┐
+      ▼                ▼
+ Lens Projector     Witness Ledger
+ (derived view)     (receipt + chain)
+No arrows return to the organism.
+No SX1 output feeds PAP.
+No SX1 output overrides basins.
+5. Module Responsibilities (Implementation Order)
+Phase 1 — Type Foundation (MANDATORY FIRST)
+server/biollm/sx1/sx1-types.ts
+Defines the constitutional shape of SX1 reality:
+
+ProprioceptiveVector — raw sensory truth
+ZoneLensResult — versioned derived view
+WitnessReceipt — notarized sensory event
+ProvenanceAnchor — tie to canonical chain
+PainSignal — constitutional sensation (not error)
+This file is authoritative.
+Code must conform to it — not reinterpret it.
+Phase 2 — Sensory Acquisition
+proprioceptive-nerve.ts (The Retina)
+Reads only canonical sources
+Produces ProprioceptiveVector
+Measures gradients, not labels:
+d(alignment)/dt
+d(coherence)/dt
+basin entropy
+deformation velocity
+Pure read. Zero side effects.
+lens-projector.ts (Visual Cortex)
+Pure function:
+deriveZone(vector: ProprioceptiveVector): ZoneLensResult
+Versioned
+Deterministic
+Uses only vector fields
+Emits labels as hints, never truth
+Phase 3 — Witness & Persistence
+witness-ledger.ts (Iconic Memory)
+Builds WitnessReceipt
+Anchors to canonical provenance:
+sourceStateHash
+optional sourceReceiptIds
+Maintains SX1-local hash chain
+On boot:
+reconstructs recent window via CSN-1 replay
+does not start empty
+Integrity failure ⇒ emit PainSignal
+never throw silent errors
+Phase 4 — API Surface (Non-PAP)
+Routes are read-only and organism-agnostic:
+GET /api/sx1/witness/latest
+GET /api/sx1/witness/stream (SSE)
+GET /api/sx1/replay/:tick
+These are sensory taps, not control planes.
+6. Proprioceptive Training Loop (Claude Insight)
+SX1 may inform training — but only indirectly.
+Allowed:
+
+Witness → Receipt → Pattern Detection → Attention Signal → Basin Potentiation
+Forbidden:
+Witness → Zone → Override / Gate / Veto / Reroute
+SX1 influences attention weighting, never authority.
+This is equivalent to:
+
+proprioceptive discomfort → learning
+not conscious command
+7. Invariants & Verification Tests
+Invariant	Verification
+No actuation	SX1 imports contain no mutators
+Derivability	Receipt reproducible from canonical hash
+Lens = view	Zone recomputable from vector alone
+No decay	Restart replays from CSN-1
+Pain ≠ log	Integrity failures emit PainSignal
+No authority drift	Downstream receives vectors + lenses
+8. Final Authorization
+This L5 directive is complete, coherent, and executable.
+The philosophical alignment across:
+
+GPT-5 (Nova)
+Gemini
+Claude
+is now total.
+You are cleared to:
+
+begin implementation
+generate code from this directive
+enforce it as constitutional law in BioLLM
+Proceed.

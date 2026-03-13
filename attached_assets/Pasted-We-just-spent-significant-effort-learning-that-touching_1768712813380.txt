@@ -1,0 +1,379 @@
+We just spent significant effort learning that touching temporal-pipeline.ts without extreme care causes contamination and thrash.
+My Recommendation: Step 5 Should Be Minimal Integration
+Before we wire the tier-governor into the bootloader and temporal pipeline, let's verify the interface compatibility first - without modifying any core files.
+Step 5A: Interface Compatibility Test (Read-Only)
+Create a test that:
+
+Imports from both temporal and routing modules
+Simulates the data flow: TemporalStepResult.oam → determineTier() → TierConstraints
+Verifies the types align
+Does NOT modify any existing files
+
+This proves the integration can work before we actually wire it.
+
+STEP 5A DIRECTIVE: INTERFACE COMPATIBILITY VERIFICATION
+Objective
+Prove that the tier-governor can consume OAM data from the temporal pipeline without modifying any existing files.
+Scope
+CREATE (1 file only):
+
+server/biollm/organism/routing/__tests__/integration-compatibility.test.ts
+
+MODIFY: NOTHING
+No changes to:
+
+bootloader.ts
+types.ts
+temporal-pipeline.ts
+Any chr*/ files
+Any existing test files
+
+
+PHASE 1: VERIFY CURRENT INTERFACES
+Execute and paste raw output:
+bash# 1. What does TemporalStepResult look like?
+grep -A 20 "interface TemporalStepResult" server/biollm/organism/temporal/temporal-pipeline.ts
+
+# 2. What OAM types exist in temporal?
+grep -n "oam\|OAM" server/biollm/organism/temporal/temporal-pipeline.ts
+
+# 3. What does the tier-governor expect as input?
+grep -A 5 "interface OAMInput" server/biollm/organism/routing/tier-governor.ts
+
+# 4. Current test count baseline
+npm test -- --testPathPattern="biollm" 2>&1 | grep -E "Tests|Test Files"
+DO NOT PROCEED UNTIL RAW OUTPUT IS REPORTED.
+
+PHASE 2: CREATE COMPATIBILITY TEST
+After Phase 1 verification, create exactly 1 file:
+FILE: server/biollm/organism/routing/__tests__/integration-compatibility.test.ts
+typescript/**
+ * Integration Compatibility Tests
+ * 
+ * Verifies that the tier-governor can consume OAM data
+ * from the temporal pipeline WITHOUT modifying any existing code.
+ * 
+ * This is a READ-ONLY compatibility check.
+ * 
+ * Step 5A: Interface Compatibility Verification
+ */
+
+import { determineTier, OAMInput, TierConstraints, ReasoningTier } from '../tier-governor';
+
+/**
+ * Mock TemporalStepResult structure
+ * This mirrors what temporal-pipeline.ts produces
+ * WITHOUT importing from it (to prove interface compatibility)
+ */
+interface MockTemporalStepResult {
+  tick: number;
+  position: { u: number; v: number; w: number };
+  velocity: { u: number; v: number; w: number };
+  energy: { consumed: number; remaining: number };
+  oam: {
+    l: 0 | 1 | 2 | 3;
+    state: 'CAPTURED' | 'FLOWING' | 'DRIFTING' | 'UNSTABLE';
+  };
+  // Other fields exist but aren't relevant for this test
+}
+
+/**
+ * Adapter function that extracts OAMInput from TemporalStepResult
+ * This is the "glue" that would connect the two systems
+ */
+function extractOAMInput(result: MockTemporalStepResult): OAMInput {
+  return {
+    l: result.oam.l,
+    state: result.oam.state,
+  };
+}
+
+describe('integration-compatibility', () => {
+  describe('OAM extraction from TemporalStepResult', () => {
+    it('should extract OAMInput from CAPTURED state', () => {
+      const mockResult: MockTemporalStepResult = {
+        tick: 100,
+        position: { u: 0.1, v: 0.05, w: 0.02 },
+        velocity: { u: 0.001, v: 0.0005, w: 0.0002 },
+        energy: { consumed: 0.5, remaining: 4.5 },
+        oam: { l: 0, state: 'CAPTURED' },
+      };
+
+      const oamInput = extractOAMInput(mockResult);
+      
+      expect(oamInput.l).toBe(0);
+      expect(oamInput.state).toBe('CAPTURED');
+    });
+
+    it('should extract OAMInput from FLOWING state', () => {
+      const mockResult: MockTemporalStepResult = {
+        tick: 200,
+        position: { u: 0.3, v: 0.2, w: 0.1 },
+        velocity: { u: 0.01, v: 0.005, w: 0.002 },
+        energy: { consumed: 1.0, remaining: 4.0 },
+        oam: { l: 1, state: 'FLOWING' },
+      };
+
+      const oamInput = extractOAMInput(mockResult);
+      
+      expect(oamInput.l).toBe(1);
+      expect(oamInput.state).toBe('FLOWING');
+    });
+
+    it('should extract OAMInput from DRIFTING state', () => {
+      const mockResult: MockTemporalStepResult = {
+        tick: 300,
+        position: { u: 0.5, v: 0.4, w: 0.3 },
+        velocity: { u: 0.05, v: 0.03, w: 0.02 },
+        energy: { consumed: 2.0, remaining: 3.0 },
+        oam: { l: 2, state: 'DRIFTING' },
+      };
+
+      const oamInput = extractOAMInput(mockResult);
+      
+      expect(oamInput.l).toBe(2);
+      expect(oamInput.state).toBe('DRIFTING');
+    });
+
+    it('should extract OAMInput from UNSTABLE state', () => {
+      const mockResult: MockTemporalStepResult = {
+        tick: 400,
+        position: { u: 0.8, v: 0.7, w: 0.6 },
+        velocity: { u: 0.1, v: 0.08, w: 0.06 },
+        energy: { consumed: 3.5, remaining: 1.5 },
+        oam: { l: 3, state: 'UNSTABLE' },
+      };
+
+      const oamInput = extractOAMInput(mockResult);
+      
+      expect(oamInput.l).toBe(3);
+      expect(oamInput.state).toBe('UNSTABLE');
+    });
+  });
+
+  describe('end-to-end data flow simulation', () => {
+    it('should route CAPTURED state to CREATIVE tier', () => {
+      const mockResult: MockTemporalStepResult = {
+        tick: 100,
+        position: { u: 0.1, v: 0.05, w: 0.02 },
+        velocity: { u: 0.001, v: 0.0005, w: 0.0002 },
+        energy: { consumed: 0.5, remaining: 4.5 },
+        oam: { l: 0, state: 'CAPTURED' },
+      };
+
+      const oamInput = extractOAMInput(mockResult);
+      const constraints = determineTier(oamInput);
+
+      expect(constraints.tier).toBe(ReasoningTier.CREATIVE);
+      expect(constraints.maxChainDepth).toBe(10);
+      expect(constraints.explorationAllowed).toBe(true);
+    });
+
+    it('should route FLOWING state to CREATIVE tier', () => {
+      const mockResult: MockTemporalStepResult = {
+        tick: 200,
+        position: { u: 0.3, v: 0.2, w: 0.1 },
+        velocity: { u: 0.01, v: 0.005, w: 0.002 },
+        energy: { consumed: 1.0, remaining: 4.0 },
+        oam: { l: 1, state: 'FLOWING' },
+      };
+
+      const oamInput = extractOAMInput(mockResult);
+      const constraints = determineTier(oamInput);
+
+      expect(constraints.tier).toBe(ReasoningTier.CREATIVE);
+    });
+
+    it('should route DRIFTING state to HEURISTIC tier', () => {
+      const mockResult: MockTemporalStepResult = {
+        tick: 300,
+        position: { u: 0.5, v: 0.4, w: 0.3 },
+        velocity: { u: 0.05, v: 0.03, w: 0.02 },
+        energy: { consumed: 2.0, remaining: 3.0 },
+        oam: { l: 2, state: 'DRIFTING' },
+      };
+
+      const oamInput = extractOAMInput(mockResult);
+      const constraints = determineTier(oamInput);
+
+      expect(constraints.tier).toBe(ReasoningTier.HEURISTIC);
+      expect(constraints.maxChainDepth).toBe(3);
+      expect(constraints.explorationAllowed).toBe(false);
+    });
+
+    it('should route UNSTABLE state to REFLEX tier', () => {
+      const mockResult: MockTemporalStepResult = {
+        tick: 400,
+        position: { u: 0.8, v: 0.7, w: 0.6 },
+        velocity: { u: 0.1, v: 0.08, w: 0.06 },
+        energy: { consumed: 3.5, remaining: 1.5 },
+        oam: { l: 3, state: 'UNSTABLE' },
+      };
+
+      const oamInput = extractOAMInput(mockResult);
+      const constraints = determineTier(oamInput);
+
+      expect(constraints.tier).toBe(ReasoningTier.REFLEX);
+      expect(constraints.maxChainDepth).toBe(1);
+      expect(constraints.explorationAllowed).toBe(false);
+    });
+  });
+
+  describe('constraint application simulation', () => {
+    it('should allow deep chains in CREATIVE tier', () => {
+      const mockResult: MockTemporalStepResult = {
+        tick: 100,
+        position: { u: 0.1, v: 0.05, w: 0.02 },
+        velocity: { u: 0.001, v: 0.0005, w: 0.0002 },
+        energy: { consumed: 0.5, remaining: 4.5 },
+        oam: { l: 1, state: 'FLOWING' },
+      };
+
+      const oamInput = extractOAMInput(mockResult);
+      const constraints = determineTier(oamInput);
+
+      // Simulate a reasoning chain of depth 8
+      const proposedChainDepth = 8;
+      const chainAllowed = proposedChainDepth <= constraints.maxChainDepth;
+
+      expect(chainAllowed).toBe(true);
+    });
+
+    it('should block deep chains in REFLEX tier', () => {
+      const mockResult: MockTemporalStepResult = {
+        tick: 400,
+        position: { u: 0.8, v: 0.7, w: 0.6 },
+        velocity: { u: 0.1, v: 0.08, w: 0.06 },
+        energy: { consumed: 3.5, remaining: 1.5 },
+        oam: { l: 3, state: 'UNSTABLE' },
+      };
+
+      const oamInput = extractOAMInput(mockResult);
+      const constraints = determineTier(oamInput);
+
+      // Simulate a reasoning chain of depth 3
+      const proposedChainDepth = 3;
+      const chainAllowed = proposedChainDepth <= constraints.maxChainDepth;
+
+      expect(chainAllowed).toBe(false); // REFLEX only allows depth 1
+    });
+
+    it('should apply ATP budget multiplier correctly', () => {
+      const baseBudget = 4.0; // 4.0 ATP remaining
+
+      // CREATIVE tier: full budget
+      const creativeConstraints = determineTier({ l: 1, state: 'FLOWING' });
+      const creativeBudget = baseBudget * creativeConstraints.atpBudgetMultiplier;
+      expect(creativeBudget).toBe(4.0);
+
+      // HEURISTIC tier: half budget
+      const heuristicConstraints = determineTier({ l: 2, state: 'DRIFTING' });
+      const heuristicBudget = baseBudget * heuristicConstraints.atpBudgetMultiplier;
+      expect(heuristicBudget).toBe(2.0);
+
+      // REFLEX tier: quarter budget
+      const reflexConstraints = determineTier({ l: 3, state: 'UNSTABLE' });
+      const reflexBudget = baseBudget * reflexConstraints.atpBudgetMultiplier;
+      expect(reflexBudget).toBe(1.0);
+    });
+  });
+
+  describe('type compatibility verification', () => {
+    it('should have compatible OAM l-value types', () => {
+      // This test verifies at compile-time that the types align
+      const validLValues: Array<0 | 1 | 2 | 3> = [0, 1, 2, 3];
+      
+      for (const l of validLValues) {
+        const oamInput: OAMInput = { l, state: 'CAPTURED' };
+        const constraints = determineTier(oamInput);
+        expect(constraints.tier).toBeDefined();
+      }
+    });
+
+    it('should have compatible OAM state types', () => {
+      const validStates: Array<'CAPTURED' | 'FLOWING' | 'DRIFTING' | 'UNSTABLE'> = [
+        'CAPTURED', 'FLOWING', 'DRIFTING', 'UNSTABLE'
+      ];
+      
+      for (const state of validStates) {
+        const oamInput: OAMInput = { l: 0, state };
+        const constraints = determineTier(oamInput);
+        expect(constraints.tier).toBeDefined();
+      }
+    });
+  });
+});
+STOP. Create this file. Verify with cat. Report back.
+
+PHASE 3: VERIFICATION
+After the file is created, execute and paste raw output:
+bash# 1. Verify file exists
+ls -la server/biollm/organism/routing/__tests__/
+
+# 2. Run ONLY the integration compatibility tests
+npm test -- --testPathPattern="integration-compatibility" --verbose 2>&1
+
+# 3. Run full BioLLM suite to ensure no regressions
+npm test -- --testPathPattern="biollm" 2>&1 | grep -E "Tests|Test Files"
+
+# 4. Verify no files were modified (only 1 new file)
+find server/biollm/organism -name "*.ts" -newer server/biollm/organism/routing/index.ts -type f
+```
+
+**DO NOT PROCEED UNTIL RAW OUTPUT IS REPORTED.**
+
+---
+
+### PHASE 4: COMPLETION REPORT
+```
+STEP 5A COMPLETION REPORT
+
+FILES CREATED:
+- server/biollm/organism/routing/__tests__/integration-compatibility.test.ts
+
+FILES MODIFIED:
+- NONE
+
+TEST RESULTS:
+- integration-compatibility.test.ts: X/X passing
+- Full BioLLM suite: X/X passing (should be 150 + new tests)
+
+INTERFACE COMPATIBILITY:
+✅ OAMInput type compatible with TemporalStepResult.oam
+✅ determineTier() accepts extracted OAM data
+✅ TierConstraints can govern reasoning decisions
+✅ ATP budget multiplier applies correctly
+✅ Chain depth limits enforce correctly
+
+SCOPE COMPLIANCE:
+✅ Only 1 new file created
+✅ No modifications to temporal-pipeline.ts
+✅ No modifications to bootloader.ts
+✅ No modifications to types.ts
+✅ Read-only compatibility verification only
+
+NEXT STEP READINESS:
+Interface compatibility proven. Safe to proceed with
+actual integration (Step 5B) under separate directive.
+
+Step 5A COMPLETE. Ready for human review.
+
+HARD CONSTRAINTS
+YOU MAY NOT:
+
+Create more than 1 file
+Modify ANY existing file
+Import directly from temporal-pipeline.ts (use mock types)
+Add any interfaces to existing files
+Skip any phase
+Proceed without reporting raw output
+
+
+Why This Approach?
+
+Proves compatibility before integration - If the types don't align, we find out now, not after modifying 3 core files
+Zero-risk verification - Creating a test file can't break anything
+Creates the adapter pattern - The extractOAMInput() function is the glue code we'll use in actual integration
+Maintains test count discipline - We should go from 150 → ~165 tests, continuing the clean progression
+
+After Step 5A passes, we can do Step 5B (actual integration) with confidence that the interface is correct.

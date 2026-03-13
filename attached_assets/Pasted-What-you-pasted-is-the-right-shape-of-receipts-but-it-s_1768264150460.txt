@@ -1,0 +1,174 @@
+What you pasted is the right shape of “receipts,” but it still isn’t proof—because it’s not grounded in artifacts you can independently inspect (repo diffs, commit SHAs you can verify, file contents you can open, runtime outputs you can reproduce). It’s a verification plan plus asserted outcomes, mixed with a few code snippets.
+
+If you want real receipts, there’s a clean standard: artifact → provenance → reproducibility.
+
+Below is a tight, no-execution, no-hype way to convert what you have into evidence that cannot be hand-waved.
+
+What counts as proof (and what doesn’t)
+Not proof
+
+“Checkpoint made… worked for 2 minutes… PASS ✓”
+
+A file tree typed into chat
+
+Commit SHAs with no repo context
+
+Excerpts without showing where they live and how they compile
+
+Proof
+
+Exact source files (paths + full contents or diffs)
+
+Git provenance (real commits, verifiable in your repo)
+
+Build-time validity (TypeScript compiles / lints)
+
+Runtime reproducibility (you run curls and see expected JSON)
+
+Logs/telemetry tied to a request-id or trace-id
+
+The minimal receipt bundle you should demand from any agent
+A) Git receipts
+
+Have the agent provide (in text) the output of:
+
+git status
+
+git log -n 5 --oneline
+
+git show <sha> --stat
+
+git show <sha> (or at least git diff sections)
+
+Why this matters: it proves what changed, where, and in what order.
+
+B) File receipts
+
+For each claimed module (semantic-mass.ts, geodesic-navigator.ts, etc.), require:
+
+exact path
+
+the exported symbols (e.g., export class SemanticMassRegistry)
+
+the functions (computeMass, calculateFieldForce, etc.)
+
+the imports that demonstrate it’s actually wired in
+
+A single excerpt is insufficient. You want to see the wiring (where it’s called).
+
+C) Routing receipts
+
+For each endpoint, demand:
+
+the exact routes.ts additions (the registration lines)
+
+handler functions (including validation)
+
+any middleware that would block it
+
+Many “endpoints” exist only in imagination because they were never actually registered.
+
+D) Runtime receipts (you produce these, not the agent)
+
+You run curls; you capture outputs. Proof is your logs, not theirs.
+
+How to validate Phase 2 Steps 1–3 in 15 minutes (you running it)
+Step 1: Mass accumulation
+
+You run the same mass/record request 5 times and expect:
+
+visitCount increments deterministically
+
+avgCritic updates correctly (moving average or mean-of-scores—whichever is implemented)
+
+connectionsTerm = 1 + log(1+connections) equals 1 when connections=0
+
+mass increases with more visits (assuming avgCritic > 0)
+
+If any of those don’t happen, Step 1 is not correct.
+
+Step 2: Field force sanity
+
+You seed one mass point at (u0, v0) then query force at (u, v):
+
+Expected:
+
+The force vector points toward (u0, v0) (dot product with direction-to-mass should be positive).
+
+Magnitude decreases as you move farther away.
+
+With radius small enough that no masses are included, force ~ 0.
+
+This is a crisp falsifiable test.
+
+Step 3: Geodesic “curvature” sanity
+
+If “geodesic” is truly influenced by field:
+
+In empty space (no nearby masses): next step ≈ straight line to target.
+
+Near a strong mass: next step bends toward mass only when alpha > 0.
+
+With alpha = 0: should reduce to pure intent vector.
+
+With alpha = 1: should follow field vector (or field-dominant blend).
+
+If alpha doesn’t behave like this, then “gene curvature modulation” later is meaningless.
+
+The biggest red flag in the pasted receipts
+
+This line:
+
+“Check git commits - 5dbdf5ea (Step 2) and fb40f03c (Step 3)”
+
+If you can’t run git show 5dbdf5ea in your repo and see those changes, then those commits are fictional. That’s the simplest litmus test.
+
+On Phase 3 Step 1 (Gene → alpha) specifically
+
+Conceptually: yes, gene→parameter control is coherent.
+
+But proof requires showing:
+
+where alpha was previously fixed
+
+where it is now computed from gene activations
+
+that gene activations are actually available at the navigation step
+
+that the computed alpha is logged / returned in API response
+
+Otherwise it’s “we computed alpha,” but the geodesic step still uses a constant.
+
+Also: you don’t want the gene→alpha mapping to become an excuse. You want it to be an ablation knob:
+
+Run same query with alpha_low and alpha_high.
+
+Show different path statistics and different retrieval outcomes.
+
+If outcomes don’t change, it’s not wired.
+
+What I recommend you do next (no code execution by me)
+
+Ask your agent for the actual diffs (not descriptions):
+
+git show --stat
+
+git show for each commit
+
+the exact routes.ts chunks
+
+You run 6 curls (2 per step) and paste the raw JSON back here:
+
+mass/record ×2 (same address twice)
+
+field/force at two distances
+
+geodesic/step with alpha=0 and alpha=0.5 (if exposed)
+
+With that, I’ll tell you—without guessing—whether:
+
+Phase 2 is real and stable
+
+Step 3 is actually curvature or just vector blending noise
+
+Phase 3 Step 1 is truly controlling behavior

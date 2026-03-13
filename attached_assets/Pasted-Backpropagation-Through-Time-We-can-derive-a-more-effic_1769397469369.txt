@@ -1,0 +1,538 @@
+Backpropagation Through Time
+We can derive a more efficient method for gradient calculation with respect to the
+transition parameters in RNNs known as BPTT. Even though we must traverse the
+network both forwards and backwards to execute BPTT, the forward and backward
+steps combined are far more computationally efficient than RTRL [11]. Note that we
+will use the notation Dhi to denote the action of taking the derivative with respect to
+the state hi in this section, for any i ∈ [L]. We use this, as opposed to ∇hi , since hi
+is a state variable.
+The first part of BPTT that we will derive is the backpropagation step, which
+sends the error at layer i ∈ [L] backwards throughout the network. To do this, we
+will calculate Dμj,i+1(hi) for j ≥ i + 1 in Lemma 5.2, and then use this result to
+derive the recurrence in Theorem 5.3.
+66 5 Recurrent Neural Networks
+Lemma 5.2 For any hi ∈ Eh, i ∈ [L− 1], and j ∈ [L] with j ≥ i + 1,
+Dμj,i+1(hi)= Dμj,i+2(hi+1)· Dfi+1(hi) (5.12)
+where hi+1 = fi+1(hi) and μj,i is defined in (5.2). Furthermore, Dμi,i+1(hi) is the
+identity map on Eh.
+Proof First of all, since μi,i+1 is the identity on Eh, we automatically have that
+Dμi,i+1(hi) is the identity on Eh.
+Furthermore, for j ≥ i + 1, by the definition of μj,i+1 we have that
+μj,i+1 = μj,i+2 ◦ fi+1.
+Therefore, by the chain rule, for any hi ∈ Eh,
+Dμj,i+1(hi)= D(μj,i+2 ◦ fi+1)(hi)
+= Dμj,i+2(hi+1)· Dfi+1(hi),
+since hi+1 = fi+1(hi).
+Theorem 5.3 (Backpropagation Through Time) For any i ∈ [L] and hi ∈ Eh,
+with J defined as in (5.4),
+Dhi J= D∗fi+1(hi)· Dhi+1 J + D∗g(hi)· ei, (5.13)
+where we set DhL+1 J to be the zero vector in Eh and we define ei as in (5.8).
+Proof We can prove this directly from the definition of J for the cross-entropy loss
+case. For any v ∈ Eh,
+Dhi J· v = Dhi
+⎛ ⎝−
+= Dhi
+⎛ ⎝−
+L
+j=1
+⟨yj, (Log ◦σ) g(αj (h) ⟩⎞ ⎠· v
+L
+j=i
+⟨yj, (Log ◦σ) g(μj,i+1(hi)) ⟩⎞ ⎠· v (5.14)
+= −
+L
+⟨yi, D (Log ◦σ) (yj )· Dg(hj )· Dμj,i+1(hi)· v⟩ (5.15)
+j=i
+=
+L
+⟨D∗μj,i+1(hi)· D∗g(hj )· ej , v⟩, j=i
+(5.16)
+5.1 Generic RNN Formulation 67
+where (5.14) holds since the loss from layers j < i is not impacted by hi, (5.15)
+holds from the chain rule in (2.3), and (5.16) holds by Lemma 2.6 and the definition
+of the adjoint. Therefore, by the canonical isomorphism, we can represent Dhi J as
+an element of Eh according to
+Dhi J=
+L
+j=i
+D∗μj,i+1(hi)· D∗g(hj )· ej (5.17)
+for any i ∈ [L]. We can manipulate (5.17) as follows when i < L:
+Dhi J= D∗μi,i+1(hi)· D∗g(hi)· ei +
+L
+j=i+1
+D∗μj,i+1(hi)· D∗g(hj )· ej
+= D∗g(hi)· ei +
+L
+j=i+1
+D∗fi+1(hi)· D∗μj,i+2(hi+1)· D∗g(hj )· ej
+(5.18)
+= D∗g(hi)· ei + D∗fi+1(hi)· ⎛ ⎝L
+j=i+1
+D∗μj,i+2(hi+1)· D∗g(hj )· ej ⎞ ⎠,
+(5.19)
+where (5.18) follows from Lemma 5.2 and the reversing property of the adjoint. We
+recognize L
+j=i+1 D∗μj,i+2(hi+1)· D∗g(hj )· ej in (5.19) as Dhi+1 J from (5.17),
+and thus we have proven (5.13) for i < L.
+As for when i= L, it is quite easy to show that DhL J= D∗g(hL)·eL, which also
+proves (5.13) for this case since we set DhL+1 J to zero. Thus, we have proven (5.13)
+for all i ∈ [L].
+We again omit the proof for the case of squared loss as it is not a difficult
+extension.
+Remark 5.1 Here we have followed the convention that only hi is treated as an
+independent variable in computing the derivative of J with respect to hi, which we
+denote as Dhi J . There is some ambiguity here, however, since hi can be viewed as
+αi(h0). In order to avoid this ambiguity, we could just define Dhi J as the expression
+on the right-hand side in (5.17) without giving it the meaning of a derivative. We
+will see that Theorem 5.4 will still hold under this interpretation.
+We will present the gradient of J with respect to the transition parameters for
+BPTT in Theorem 5.4 after first presenting a useful result in Lemma 5.3. The
+expression that we will derive relies heavily on the recursion from Theorem 5.3,
+similarly to how Theorems 3.1 and 3.2 depend on the recursion from Theorem 3.3.
+68 5 Recurrent Neural Networks
+Lemma 5.3 For any k ∈ [L] and h ∈ Eh,
+∇θαk(h)=
+k
+j=1
+Dμk,j+1(hj ) · ∇θfj (hj−1), (5.20)
+where αk is defined in (5.1), hj= αj (h) for all j ∈ [L], and μk,j+1 is defined
+in (5.2).
+Proof We can prove this via induction. For k= 1, since α1 = f1 and h= h0,
+∇θα1(h) = ∇θf1(h0).
+Also, by Lemma 5.2, Dμ1,2(h1) is the identity. Therefore, (5.20) is true for k= 1.
+Now assume (5.20) holds for 2 ≤ k ≤ L− 1. Then,
+∇θαk+1(h)= Dfk+1(hk) · ∇θαk(h) + ∇θfk+1(hk)
+= Dfk+1(hk)· ⎛ ⎝k
+j=1
+Dμk,j+1(hj ) · ∇θfj (hj−1)⎞ ⎠
++ Dμk+1,k+2(hk+1) · ∇θfk+1(hk)
+=
+k+1
+j=1
+Dμk+1,j+1(hj ) · ∇θfj (hj−1)
+where the first line follows from (5.10), the second line from the inductive
+hypothesis and the fact that Dμk+1,k+2(hk+1) is the identity, and the third line from
+the fact that fk+1 ◦ μk,j+1 = μk+1,j+1, implying
+Dfk+1(hk)· Dμk,j+1(hj )= Dμk+1,j+1(hj )
+for j ≤ k. Thus, we have proven (5.20) for all k ∈ [L] by induction.
+Theorem 5.4 For J defined as in (5.4),
+∇θJ=
+L
+i=1
+∇∗
+θ fi(hi−1)· Dhi J , (5.21)
+where we can write Dhj J as an element of Eh recursively according to (5.13).
+Proof We can prove this directly using the results from earlier in this section:
+5.1 Generic RNN Formulation 69
+∇θJ=
+L
+j=1
+∇∗
+θ αj (h)· D∗g(hj )· ej
+=
+L
+j=1
+j
+i=1
+∇∗
+θ fi(hi−1)· D∗μj,i+1(hi)· D∗g(hj )· ej,
+where the first equality follows from summing (5.11) over all j ∈ [L], and the
+second from taking the adjoint of (5.20). We will now swap the indices to obtain the
+final result, since we are summing over {(i,j) ∈ [L] × [L] : 1 ≤ i ≤ j ≤ L}:
+∇θJ=
+L
+i=1
+L
+j=i
+∇∗
+θ fi(hi−1)· D∗μj,i+1(hi)· D∗g(hj )· ej
+=
+L
+i=1
+∇∗
+θ fi(hi−1)· ⎛ ⎝L
+j=i
+D∗μj,i+1(hi)· D∗g(hj )· ej ⎞ ⎠
+=
+L
+i=1
+∇∗
+θ fi(hi−1)· Dhi J ,
+where the final line comes from (5.17).
+We will now present an algorithm for taking one step of gradient descent
+in BPTT. The inputs and outputs are the same as Algorithm 5.1.1, with the
+only difference being that we compute the gradient with respect to the transition
+parameters according to BPTT and not RTRL. We will denote the backpropagated
+error quantity in Algorithm 5.1.2 by
+εi ≡ Dhi J
+for all i ∈ [L + 1]. We can again extend Algorithm 5.1.2 to a batch of inputs, more
+complicated gradient descent algorithms, and regularization, as in Algorithm 3.2.1.
+One important extension to the BPTT algorithm given in Algorithm 5.1.2 is
+truncated BPTT, in which we run BPTT every ℓ < L timesteps down for a fixed
+m < L steps [13], and then reset the error vector to zero after. Truncated BPTT
+requires fewer computations than full BPTT and can also help with the problem
+of vanishing and exploding gradients, as the gradients will not be propagated back
+as far as in full BPTT. One potential downside is that the exact gradients will not
+be calculated, although this is preferable to exact gradients if they would otherwise
+explode.
+70 5 Recurrent Neural Networks
+Algorithm 5.1.2 One iteration of gradient descent for an RNN via BPTT
+1: function GRADDESCBPTT(x,y,h,θ,ζ,loss,η)
+2: h0 ← h
+3: ∇θ J ← 0 4: ∇ζ J ← 0 5: for i ∈ {1, . . . , L} do
+6: hi ← fi(hi−1) 7: yi ← g(hi)
+8: if loss= squared then
+9: ei ← yi− yi
+10: else
+11: ei ← σ(yi)− yi
+12: ∇ζ J ← ∇ζ J + ∇∗
+ζ g(hi)· ei 13: εL+1 ← 0 14: for i ∈ {L,. . . ,1} do
+15: εi ← D∗fi+1· εi+1 + D∗g(hi)· ei 16: ∇θ J ← ∇θ J + ∇∗
+θ fi(hi−1)· εi 17: θ ← θ− η∇θ J 18: ζ ← ζ− η∇ζ J
+19: return θ,ζ
+◃ 0 in HT , the inner product space in which θ resides
+◃ 0 in HP , the inner product space in which ζ resides
+◃ fi depends on θ,xi
+◃ Add accumulated gradient at each layer
+◃ 0 in Eh; Initialization of DhL+1 J
+◃ BPTT update step from (5.13)
+◃ Add accumulated gradient at each layer
+◃ Parameter update steps
+5.2 Vanilla RNNs
+We will now formulate the basic vanilla RNN [3, 10] in the framework of the
+previous section. We first need to specify the hidden, input, output, and parameter
+spaces, the layerwise function f , and the prediction function g. We will also take the
+derivatives of f and g to develop the BPTT and RTRL methods for vanilla RNNs.
+In this section, we will discuss BPTT first, since once we take the derivatives of the
+layerwise function and prediction functions it is easy to insert them into the results
+of the previous section. It is not as easy to handle RTRL now, though, as we will
+need to introduce notation to implement the forward propagation of (5.9).
+5.2.1 Formulation
+Let us assume the hidden state is a vector of length nh, i.e. Eh = Rnh . Suppose also
+that Ex = Rnx and Ey = Rny . We will evolve the hidden state h ∈ Rnh according to
+a hidden-to-hidden weight matrix W ∈ Rnh×nh, an input-to-hidden weight matrix
+U ∈ Rnh×nx , and a bias vector b ∈ Rnh . We can then describe the hidden state
+evolution as
+f (h;x;W,U,b)= Ψ (W· h + U· x + b),
+5.2 Vanilla RNNs 71
+where Ψ : Rnh → Rnh is the elementwise nonlinearity. The tanh function is a
+particularly popular choice of elementwise nonlinearity for RNNs. If we employ
+the parameter and input suppression convention for each layer i ∈ [L], we can write
+the layerwise function fi as
+fi(hi−1)= Ψ (W· hi−1 + U· xi + b). (5.22)
+The prediction function g is also parametrized by matrix-vector multiplication as
+follows for any h ∈ Rnh :
+g(h)= V· h + c, (5.23)
+where V ∈ Rny×nh is the hidden-to-output weight matrix, and c ∈ Rny is the output
+bias vector. We assume in this section that each vector space is equipped with the
+standard Euclidean inner product ⟨A, B⟩ = tr ABT
+= tr AT B .
+5.2.2 Single-Layer Derivatives
+We will first derive the maps Df and ∇θf , for θ ∈ {W,U,b}, and their adjoints.
+Then, we will derive Dg and ∇ζ g, for ζ ∈ {V,c}, and the adjoints of those as well.
+Theorem 5.5 For any hi−1 ∈ Rnh
+, xi ∈ Rnx
+, W ∈ Rnh×nh, and U ∈ Rnh×nx , with
+fi defined as in (5.22),
+Dfi(hi−1)= DΨ (zi)· W, (5.24)
+∇W fi(hi−1)· W= DΨ (zi)· W· hi−1, (5.25)
+∇U fi(hi−1)· U= DΨ (zi)· U· xi, (5.26)
+∇bfi(hi−1)= DΨ (zi), (5.27)
+where zi = W· hi−1 + U· xi + b. Furthermore, for any v ∈ Rnh
+,
+D∗fi(hi−1)= WT
+· DΨ (zi), (5.28)
+∇∗
+W fi(hi−1)· v = (DΨ (zi)· v)hT
+i−1, (5.29)
+∇∗
+U fi(hi−1)· v = (DΨ (zi)· v)xT
+i , (5.30)
+∇∗
+b fi(hi−1)= DΨ (zi). (5.31)
+Proof Equations (5.24) to (5.27) are all direct consequences of the chain rule.
+72 5 Recurrent Neural Networks
+Equations (5.28) and (5.31) follow directly from the reversing property of the
+adjoint and the self-adjointness of DΨ . We can also prove Eqs. (5.29) and (5.30) in
+the exact same way as (4.5) so the proof is complete.
+Theorem 5.6 For any h ∈ Eh and V ∈ Rny×nh, with g defined as in (5.23),
+Dg(h)= V, (5.32)
+∇V g(h)· V= V· h, (5.33)
+∇cg(h)= id. (5.34)
+Furthermore, for any v ∈ Rny
+,
+D∗g(h)= V T
+, (5.35)
+∇∗
+V g(h)· v = vhT
+, (5.36)
+∇∗
+c g(h)= id. (5.37)
+Proof Equations (5.32)–(5.34) are consequences of the chain rule and Eqs. (5.35)–
+(5.37) are simpler versions of their counterparts in Theorem 5.5.
+We can use the results from Lemma 5.6 in (5.7) to calculate the loss function
+derivatives with respect to the prediction parameters V and c.
+5.2.3 Backpropagation Through Time
+In this section, we will explicitly write out the BPTT recurrence (5.13) and full
+gradient (5.21) for the case of vanilla RNNs. Then, we can easily insert these into
+Algorithm 5.1.2 to perform BPTT. The equations that we will derive bear a strong
+resemblance to those found in [3, Chapter 10]; however, we have explicitly shown
+the derivation here and have carefully defined the maps and vectors that we are
+using.
+Theorem 5.7 For any i ∈ [L],
+Dhi J= WT
+· DΨ (zi+1)· Dhi+1 J + V T
+· ei, (5.38)
+where J is defined in (5.4), zi+1 = W· hi + U· xi+1 + b, ei is defined in (5.8), and
+we set DhL+1 J to be the zero vector in Rnh
+.
+Proof We can prove this simply by inserting the definitions of D∗fi and D∗g
+from (5.28) and (5.35), respectively, into (5.13).
+5.2 Vanilla RNNs 73
+Theorem 5.8 For J defined as in (5.4),
+∇W J=
+L
+i=1
+DΨ (zi)· Dhi J hT
+i−1,
+∇U J=
+L
+i=1
+DΨ (zi)· Dhi J xT
+i ,
+∇bJ=
+L
+i=1
+DΨ (zi)· Dhi J ,
+where hi = αi(h) for all i ∈ [L], and Dhi J can be calculated recursively according
+to Theorem 5.7.
+Proof As with Theorem 5.7, we can prove this by inserting ∇∗
+W fi(hi−1)
+from (5.29), ∇∗
+U fi(hi−1) from (5.30), or ∇∗
+b fi(hi−1) from (5.31) into (5.21).
+We can use the results from Theorems 5.7 and 5.8 to create a specific BPTT
+algorithm for vanilla RNNs, which we present in Algorithm 5.2.1. We have the
+same inputs and outputs as Algorithm 5.1.2, although our transition parameters θ
+are now θ = {W,U,b}, and our prediction parameters ζ are now ζ = {V,c}.
+Algorithm 5.2.1 One iteration of gradient descent for a vanilla RNN via BPTT
+1: function GRADDESCVANILLABPTT(x,y,h,θ,ζ,loss,η)
+2: h0 ← h
+3: ∇W J ,∇U J ,∇bJ ← 0 ◃ 0 in their respective spaces
+4: ∇V J ,∇cJ ← 0
+5: for i ∈ {1, . . . , L} do
+6: zi ← W· hi−1 + U· xi + b
+7: hi ← Ψ (zi) ◃ Specific definition of fi
+8: yi ← V· hi + c ◃ Specific definition of g
+9: if loss= squared then
+10: ei ← yi− yi
+11: else
+12: ei ← σ(yi)− yi
+13: ∇cJ ← ∇cJ + ei ◃ Inserted (5.37) into (5.7) to accumulate gradient
+14: ∇V J ← ∇V J + ei· hT
+i ◃ Inserted (5.36) into (5.7) to accumulate gradient
+15: εL+1 ← 0 ◃ 0 in Eh; Initialization of DhL+1 J
+16: for i ∈ {L,. . . ,1} do
+17: εi ← WT
+· DΨ (zi+1)· εi+1 + V T
+· ei ◃ BPTT update step with (5.28) and (5.35)
+18: ∇bJ ← ∇bJ + DΨ (zi)· εi ◃ Inserted (5.31) into (5.21)
+19: ∇W J ← ∇W J + (DΨ (zi)· εi) hT
+i−1 ◃ Inserted (5.29) into (5.21)
+20: ∇U J ← ∇U J + (DΨ (zi)· εi) xT
+i ◃ Inserted (5.30) into (5.21)
+21: θ ← θ− η∇θ J ◃ Parameter update steps for all θ,ζ
+22: ζ ← ζ− η∇ζ J
+23: return θ,ζ
+74 5 Recurrent Neural Networks
+5.2.4 Real-Time Recurrent Learning
+As mentioned earlier, we will need to develop some additional machinery to imple-
+ment RTRL for vanilla RNNs. Consider, for example, propagating ∇∗
+W αi(h) forward
+at each layer i according to (5.9). This map is an element of L(Rnh ;Rnh×nh), which
+is isomorphic to Rnh×nh ⊗ Rnh , implying that we require tensor product notation to
+represent it. We will find that tensor products will be quite convenient and useful in
+this section, as they were for representing CNNs.
+Evolution Equation
+For a generic parameter θ ∈ {W,U,b} and any i ∈ [L], we can write
+∇∗
+θ αi =
+nh
+j=1
+Ai,j ⊗ ej,
+where {ej }n
+j=1 is an orthonormal basis for Rnh
+,
+2 and Ai,j : Rnh → Θ is a function
+from the space of hidden states to the space in which the parameter θ resides for all
+i ∈ [L] and j ∈ [nh]. We can interpret this expression as follows: for any h,v ∈ Rnh
+and i ∈ [L],
+∇∗
+θ αi(h)· v =
+nh
+j=1
+Ai,j (h)⟨ej , v⟩ =
+nh
+⟨ej , v⟩Ai,j (h). (5.39)
+j=1
+We can also write out the right-hand side of (5.9) similarly:
+(∇∗
+θ αi−1(h)· D∗fi(hi−1) + ∇∗
+θ fi(hi−1))· v (5.40)
+=
+nh
+⟨ej, D∗fi(hi−1)· v⟩Ai−1,j (h) + ∇∗
+θ fi(hi−1)· v,
+j=1
+where hi−1 = αi−1(h). Equating (5.39) with (5.40), which is valid from (5.9), we
+obtain
+nh
+⟨ej , v⟩Ai,j (h)=
+j=1
+nh
+⟨ek, D∗fi(hi−1)· v⟩Ai−1,k(h) + ∇∗
+θ fi(hi−1)· v,
+k=1
+2We use ej here instead of simply ej since we already have ei defined in (5.8) and will continue to
+use it throughout this section.
+Ai,j (h)=
+5.2 Vanilla RNNs 75
+or if v = ej for some j ∈ [nh],
+nh
+⟨ek, D∗fi(hi−1)· ej ⟩Ai−1,k(h) + ∇∗
+θ fi(hi−1)· ej. (5.41)
+k=1
+Thus, we can evolve Ai,j (h), or equivalently ∇∗
+θ αi(h), according to (5.41), for θ ∈
+{W,U,b}, and then evaluate ∇∗
+θ αi(h) as in (5.39). Also, since ∇∗
+θ α0(h) is the zero
+operator for all h ∈ Rnh , we initialize A0,j (h) to be zero in Θ for all j ∈ [nh].
+We will quickly discuss the specific results for each parameter. For θ= W,
+AW
+i,j (h) is in the same space as W, i.e. AW
+i,j (h) ∈ Rnh×nh for all i ∈ [L] and j ∈ [nh].
+Similarly, we have AU
+i,j (h) ∈ Rnh×nx and Ab
+i,j (h) ∈ Rnh. If we insert the results
+from Theorem 5.5 into (5.41) for each parameter θ, we obtain the following three
+recurrence equations for each of the transition parameters:
+AW
+i,j (h)=
+nh
+⟨ek, WT
+k=1
+nh
+⟨ek, WT
+k=1
+nh
+⟨ek, WT
+k=1
+· DΨ (zi)· ej ⟩AW
+i−1,k(h) + DΨ (zi)· ej hT
+i−1, (5.42)
+(5.44)
+AU
+i,j (h)=
+· DΨ (zi)· ej ⟩AU
+i−1,k(h) + DΨ (zi)· ej xT
+i , (5.43)
+Ab
+i,j (h)=
+· DΨ (zi)· ej ⟩Ab
+i−1,k(h) + DΨ (zi)· ej for all i ∈ [L] and j ∈ [nh], where zi = W· hi−1 + U· xi + b.
+Loss Function Derivatives
+Once we have propagated the map ∇∗
+θ αi(h) forward, we will apply it to D∗g(hi)·ei
+as in (5.11). If we insert the specific definition of D∗g from (5.35) and our
+representation of ∇∗
+θ αi(h), we obtain
+∇∗
+θ αi(h)· D∗g(hi)· ei =
+=
+nh
+⟨ej, D∗g(hi)· ei⟩Aθ
+i,j (h)
+j=1
+nh
+⟨ej , V T
+· ei⟩Aθ
+i,j (h) (5.45)
+j=1
+for all i ∈ [L] and θ ∈ {W,U,b}.
+76 5 Recurrent Neural Networks
+Algorithm 5.2.2 One iteration of gradient descent for a vanilla RNN via RTRL
+1: function GRADDESCVANILLARTRL(x,y,h,θ,ζ,loss,η)
+2: h0 ← h
+3: 4: ∇W J ,∇U J ,∇bJ ,∇V J ,∇cJ ← 0 ◃ 0 in their respective spaces
+for j ∈ {1, . . . , nh} do
+5: Ab
+0,j (h),AW
+0,j (h),AU
+0,j (h) ← 0 ◃ 0 in their respective spaces
+6: for i ∈ {1, . . . , L} do
+7: zi ← W· hi−1 + U· xi + b
+8: hi ← Ψ (zi)
+9: yi ← V· hi + c
+10: if loss= squared then
+11: ei ← yi− yi
+12: else
+13: ei ← σ(yi)− yi
+14: for j ∈ {1, . . . , nh} do ◃ RTRL update steps
+15: vi,j ← Ψ ′(zi) ⊙ ej ◃ Evaluated DΨ (zi) as in Proposition 2.1
+16: aj,k ← ⟨ek, WT
+· vi,j ⟩ ◃ Common term in (5.42), (5.43), and (5.44)
+17: AW
+i,j (h) ←
+nh
+k=1 aj,kAW
+i−1,k(h) + vi,j· hT
+i−1 ◃ (5.42)
+18: AU
+i,j (h) ←
+nh
+k=1 aj,kAU
+i−1,k(h) + vi,j· xT
+i ◃ (5.43)
+19: Ab
+i,j (h) ←
+nh
+k=1 aj,kAb
+i−1,k(h) + vi,j ◃ (5.44)
+20:˜
+vi,j ← ⟨ej , V T
+· ei⟩ ◃ Common term in RTRL gradient accumulation
+21: ∇W J ← ∇W J + nh
+˜
+j=1
+vi,j AW
+i,j (h) ◃ RTRL gradient accumulation
+22: ∇U J ← ∇U J + nh
+˜
+j=1
+vi,j AU
+i,j (h)
+23: ∇bJ ← ∇bJ + nh
+˜
+j=1
+vi,j Ab
+i,j (h)
+24: 25: 26: 27: ∇cJ ← ∇cJ + ei ∇V J ← ∇V J + ei· hT
+i
+θ ← θ− η∇θ J ζ ← ζ− η∇ζ J
+28: return θ,ζ
+◃ These are the same as Algorithm 5.2.1
+◃ Parameter update steps for all θ,ζ
+Gradient Descent Step Algorithm
+In Algorithm 5.2.2, we explicitly write out RTRL for vanilla RNNs. We replace
+line 8 in Algorithm 5.1.1 with lines 17–19 in Algorithm 5.2.2 to update ∇∗
+θ αi(h)
+(equivalently Aθ
+i,j for j ∈ [nh]) at each layer i ∈ [L] and for each transition param-
+eter θ ∈ {W,U,b}. Then, we use the updated ∇∗
+θ αi(h) to compute ∇θ (J(yi,yi)) in
+lines 21–23 of Algorithm 5.2.2 as in (5.45).
+5.3 RNN Variants
+Beyond just the vanilla RNN, there exist numerous variants in the literature that we
+will discuss quickly in this section. Vanishing and exploding gradients are prevalent
+in vanilla RNNs, necessitating the development of gated RNN architectures t

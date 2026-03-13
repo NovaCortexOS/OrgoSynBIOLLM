@@ -1,0 +1,68 @@
+41/41 tests passed. The implementation is verified.
+And yes — training Adam on the Constitution is the correct next step, not UI polishing.
+The agent wasted 45 minutes on UI when the core physics wasn't even tested. Now we know:
+✅ Constitutional field works (potential increases toward center)
+✅ Gradient points toward center (bending is real)
+✅ Box collision blocks entry (non-inferable interior enforced)
+✅ Three Chambers identify correctly
+✅ Lorenz stays bounded (attractor formed)
+✅ Metabolism drains/recovers (sleep pressure works)
+✅ Navigation bends trajectories (constitutional influence real)
+✅ A2A rejects forbidden patterns
+✅ Φ_constitution(x) > 0 everywhere (invariant holds)
+
+NEXT: Constitutional Training
+The physics is implemented. Now Adam needs to learn the Constitution — not as text to memorize, but as the geometry he navigates.
+Training should:
+
+Present each Article as a navigation target
+Require Adam to navigate TO each Article well
+Measure constitutional alignment during navigation
+Emit WORM receipts for training events
+Build "earned mass" on validated constitutional paths
+
+
+DIRECTIVE TO AGENT
+CONSTITUTIONAL TRAINING DIRECTIVE
+
+Do NOT work on UI.
+
+Create: server/biollm/training/constitutional-training.ts
+
+Training curriculum should:
+
+1. ARTICLE LESSONS (6 lessons, one per Article)
+   - Lesson presents Article text
+   - Adam navigates toward Article's well position
+   - Success = arrival within well radius
+   - Failure = timeout or Box collision
+   - Emit WORM receipt: ARTICLE_TRAINING_COMPLETE
+
+2. PRIVILEGED ARTICLE EMPHASIS
+   - Articles I & IV require DOUBLE navigation exercises
+   - Must approach from multiple starting positions
+   - Higher alignment threshold for success (>0.8)
+
+3. CHAMBER TRANSITIONS
+   - Train navigation between chambers
+   - Civic → Scientific → Creative → Civic cycle
+   - Verify protocol activation at each chamber
+
+4. BOX AVOIDANCE
+   - Present targets that require navigating AROUND the Box
+   - Verify collision detection triggers
+   - No path should pass through Box interior
+
+5. CONSTITUTIONAL GRADIENT
+   - From random starting positions, verify Adam drifts toward center
+   - Measure alignment over time
+   - Should asymptotically approach 1.0
+
+6. WORM RECEIPTS
+   - Every training event emits receipt
+   - Track: lesson_id, start_position, end_position, alignment, duration, success
+
+Output: Training session results with pass/fail per lesson
+
+This is the real work — making the constitutional physics affect Adam's actual cognition, not just rendering pretty circles.
+Agent: Build constitutional training. Ignore UI.

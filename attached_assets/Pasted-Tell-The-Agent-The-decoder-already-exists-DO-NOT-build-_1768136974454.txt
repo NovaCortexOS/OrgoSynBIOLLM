@@ -1,0 +1,49 @@
+Tell The Agent
+The decoder already exists. DO NOT build an "insight synthesizer."
+
+The UI needs to call the existing decoder endpoint:
+
+POST /api/biollm/decoder/infer
+  { text: inputText, arcPhase: currentPhase }
+
+And display the response field in the chat UI.
+
+Add a "Response" section that shows:
+  - response (the decoded text)
+  - similarity (how close the match was)
+  - babelCoordinate (already shown)
+
+That's it. The backend work is done.
+
+Do NOT Build What Claude 3 Suggested
+Claude 3's suggestion:
+  - Template-based synthesis
+  - Pool semantic mapping
+  - InsightSynthesizer class
+
+THIS IS WORSE than what you have.
+
+What you have:
+  - Linear decoder (22 → 128)
+  - Embedding cache with cosine similarity
+  - Nearest-neighbor lookup
+  - Trained on actual (input, response) pairs
+
+Your decoder is LEARNED, not templated.
+Don't replace it with hardcoded templates.
+
+Summary
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║  Q: Do we need an insight synthesizer?                                       ║
+║  A: NO. The decoder already does this.                                       ║
+║                                                                              ║
+║  Q: What's missing?                                                          ║
+║  A: UI needs to call /api/biollm/decoder/infer and display the response.     ║
+║                                                                              ║
+║  Q: Is Claude 3 wrong?                                                       ║
+║  A: Claude 3 doesn't know Phase 3 was completed. Their suggestion is         ║
+║     outdated and would be a downgrade from what you have.                    ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+Wire the UI to the decoder. That's all that's left.Claude is AI and can make mistakes. Please double-check responses.

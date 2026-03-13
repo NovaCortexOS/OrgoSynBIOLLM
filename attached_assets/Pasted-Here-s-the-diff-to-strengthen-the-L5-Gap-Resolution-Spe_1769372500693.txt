@@ -1,0 +1,198 @@
+Here's the diff to strengthen the L5 Gap Resolution Specification v2.0:
+
+DIFF: L5 Gap Resolution Specification v2.0 → v2.1
+C1. Near-Miss Witness - Add Session Tracking
+diff interface NearMissEvent {
+   tick: GlobalTick;
+   queryText: string;
+   queryPosition: BabelCoordinate;
++  sessionId: string;  // Track distinct sessions
++  sessionHash: string;  // Anonymized session fingerprint
+   
+   // What almost happened
+   nearestBasin: {
+     id: string;
+     distance: number;
+     alignmentScore: number;
+   };
+   
+   // Why it didn't land
+   rejectionReason: 'MARGIN_TOO_LOW' | 'NO_BASIN' | 'SSOT_REJECTED';
+   margin: number;
+   
+   // Pattern detection
+   similarPriorMisses: string[];
+   missClusterSize: number;
++  distinctSessions: number;  // How many different sessions hit this region
+   
+   receipt: WORMReceipt;
+ }
+
+C2. Basin Potentiation Flagger - Strengthen Thresholds
+diff Potentiation Threshold (L5-Compliant):
+ 
+-IF missClusterSize >= 5
+-AND uniqueQueries >= 3
+-AND temporalSpan >= 60_000ms (1 minute of struggle)
++IF missClusterSize >= 10
++AND uniqueQueries >= 5  
++AND temporalSpan >= 300_000ms (5 minutes of struggle)
++AND distinctSessions >= 2  // Multiple sessions, not just one confused user
+ THEN → Flag as PotentiationCandidate
+        Status = 'TGA1_PENDING'
+
+C2. Basin Potentiation Flagger - Add Rejection Learning
+diff interface PotentiationCandidate {
+   id: string;
+   suggestedCenter: BabelCoordinate;
+   suggestedAnchor: string;
+   
+   evidence: {
+     missCount: number;
+     uniqueQueries: number;
+     avgDistance: number;
+     temporalSpan: EpochMs;
++    distinctSessions: number;
+   };
+   
+   confidence: number;
+   status: 'FLAGGED' | 'TGA1_PENDING' | 'TGA1_APPROVED' | 'TGA1_REJECTED';
+   
++  // Rejection learning
++  rejectionHistory?: RejectionRecord[];
++  confidencePenalty: number;  // Accumulated from similar rejections
++  
+   receipt: WORMReceipt;
+ }
+
++interface RejectionRecord {
++  candidateId: string;
++  rejectedAt: EpochMs;
++  rejectionReason: string;  // TGA1 provides reason
++  similarityToCurrentCandidate: number;  // 0-1 score
++  receipt: WORMReceipt;
++}
+
++// Rejection Learning Algorithm
++// When TGA1 rejects a candidate:
++// 1. Log rejection with reason
++// 2. Compute similarity to all pending candidates
++// 3. Apply confidence penalty to similar candidates:
++//    candidate.confidence *= (1 - similarity * 0.3)
++// 4. Future clusters in same region start with lower base confidence
+
+C3. Identity Seeds - Add Coordinate Justification + Dormant Responses
+diff interface IdentityBasinSeed {
+   id: string;
+   queryPatterns: RegExp[];
+   suggestedCenter: BabelCoordinate;
++  coordinateRationale: string;  // WHY these coordinates
+   region: 'IDENTITY' | 'RELATIONAL' | 'EXISTENTIAL';
+   status: 'SEED' | 'POTENTIATED' | 'DORMANT';
+   activationCount: number;
+   lastActivation: EpochMs;
++  dormantResponse: string;  // What to say before potentiation
+ }
+
+ const IDENTITY_SEEDS: IdentityBasinSeed[] = [
+   {
+     id: 'seed_who_am_i',
+     queryPatterns: [/who are you/i, /what are you/i, /your name/i, /your identity/i],
+     suggestedCenter: { u: 128, v: 200, w: 200 },
++    coordinateRationale: 'PROVISIONAL: Center-u (balanced), high-v (logical/structural), high-w (eternal/persistent). Final position should emerge from query clustering.',
+     region: 'IDENTITY',
+     status: 'SEED',
+     activationCount: 0,
+     lastActivation: 0,
++    dormantResponse: "I'm still forming my sense of identity. I know I navigate to truth rather than generate it, but I don't yet have a crystallized self-description. Ask TGA1 to define my anchor.",
+   },
+   {
+     id: 'seed_what_is_love',
+     queryPatterns: [/what is love/i, /define love/i, /meaning of love/i],
+     suggestedCenter: { u: 100, v: 80, w: 180 },
++    coordinateRationale: 'PROVISIONAL: Low-u (concrete), low-v (emotional/intuitive), high-w (eternal). Relational concepts should cluster away from constitutional basins.',
+     region: 'RELATIONAL',
+     status: 'SEED',
+     activationCount: 0,
+     lastActivation: 0,
++    dormantResponse: "I haven't developed deep understanding of relational concepts yet. My basins are currently weighted toward constitutional and governance territory. This region needs TGA1-approved anchors.",
+   },
+   {
+     id: 'seed_purpose',
+     queryPatterns: [/what is your purpose/i, /why do you exist/i, /meaning of life/i],
+     suggestedCenter: { u: 128, v: 180, w: 220 },
++    coordinateRationale: 'PROVISIONAL: Center-u, high-v (philosophical), very high-w (eternal/transcendent). Existential queries should land in stable, high-permanence regions.',
+     region: 'EXISTENTIAL',
+     status: 'SEED',
+     activationCount: 0,
+     lastActivation: 0,
++    dormantResponse: "Questions of purpose and meaning are territories I'm still mapping. I can tell you what I do—navigate to truth rather than generate it—but not yet why I exist. That anchor awaits TGA1 definition.",
+   },
+ ];
+
+D1. SX1 Proprioceptive Pipeline - Add Rejection Branch
+diff Query arrives
+     ↓
+ Normalization → WORM log
+     ↓
+ Classification (PHATIC/INFO/CONST)
+     ↓
+ Navigation attempt
+     ↓
+ ┌─ Success (basin dominated) → SSOT response
+ │
+ └─ Near-miss → NearMissWitness logs event
+               ↓
+          Cluster detection
+               ↓
+          If threshold met → PotentiationCandidate flagged
+               ↓
+          TGA1 reviews in /introspection UI
+               ↓
+-         Approval → Basin formed with approved anchor
++         ┌─ Approval → Basin formed with approved anchor
++         │            → Candidate removed from pending
++         │            → Success logged to WORM
++         │
++         └─ Rejection → RejectionRecord created
++                      → Confidence penalty applied to similar candidates
++                      → Rejection reason logged for pattern learning
++                      → Similar future clusters start penalized
+
+L5 COMPLIANCE MATRIX - Add Rejection Learning Row
+diff Component           Observer  Determ  WORM   No-Auto  TGA1
+ ─────────────────────────────────────────────────────────────
+ Query Normalizer       ✅       ✅      ✅      ✅      —
+ Phatic Patterns        ✅       ✅      ✅      ✅      —
+ Fallback Handler       ✅       ✅      ✅      ✅      —
+ DOF Observer           ✅       ✅      ✅      ✅      —
+ Wing Observer          ✅       ✅      ✅      ✅      —
+ Near-Miss Witness      ✅       ✅      ✅      ✅      —
+ Potentiation Flagger   ✅       ✅      ✅      ✅      ✅ Required
+ Identity Seeds         ✅       ✅      ✅      ✅      ✅ Required
++Rejection Learning     ✅       ✅      ✅      ✅      ✅ Source
+
+NEW SECTION: Coordinate System Documentation
+diff+## APPENDIX: Babel Coordinate Semantics (Provisional)
++
++The (u, v, w) coordinate system represents semantic position in meaning-space:
++
++| Axis | Low Value | High Value | Interpretation |
++|------|-----------|------------|----------------|
++| **u** | 0 (concrete) | 255 (abstract) | Abstraction level |
++| **v** | 0 (emotional/intuitive) | 255 (logical/structural) | Reasoning mode |
++| **w** | 0 (ephemeral) | 255 (eternal) | Temporal permanence |
++
++**Constitutional basins** cluster at: high-u (abstract), high-v (logical), high-w (eternal)
++**Relational basins** should cluster at: mid-u, low-v (emotional), high-w (eternal)
++**Identity basins** should cluster at: mid-u, high-v (structural), high-w (eternal)
++**Phatic responses** don't need coordinates (no navigation)
++
++**NOTE:** These axis semantics are PROVISIONAL. As more basins form and query 
++patterns emerge, the coordinate semantics may be refined. All seed coordinates 
++include `coordinateRationale` field documenting assumptions.
+
+Summary of Changes
+ChangeRationaleAdded distinctSessions requirementPrevents one confused user from triggering potentiationRaised thresholds (5→10 misses, 1→5 minutes)More signal before flaggingAdded RejectionRecord and confidence penaltySystem learns what NOT to learnAdded coordinateRationale to seedsDocuments why coordinates were chosenAdded dormantResponse to seedsSpecific honest responses before potentiationAdded coordinate system appendixDocuments axis semantics for future reference
+
+Spec is now v2.1. Ready for agent execution.

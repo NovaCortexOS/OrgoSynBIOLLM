@@ -1,0 +1,55 @@
+Build the Chat UI
+You've got CLI working. Now make it visual.
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║  NEXT STEP: Web Chat Interface                                               ║
+║                                                                              ║
+║  WHY:                                                                        ║
+║    - You can SEE what the network does                                       ║
+║    - Real-time feedback as you type                                          ║
+║    - Watch arc phases progress visually                                      ║
+║    - No terminal required                                                    ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+Tell the Agent:
+Build a web chat interface for BioLLM.
+
+Location: Add to existing web UI (client side)
+
+FEATURES:
+1. Text input box - send messages to the network
+2. Response display showing:
+   - Network output/activation
+   - Current arc phase (with visual indicator)
+   - Meaning score (progress bar)
+   - Neurons active count
+   
+3. Arc phase selector - manually set phase or let it auto-progress
+4. Dialectic visualization:
+   THESIS → ELENCHUS → APORIA → SYNTHESIS → ANAMNESIS
+   Show current position, meaning at each phase
+
+5. Training controls:
+   - "Train" button → runs training
+   - Progress indicator
+   - Fitness display
+
+API ENDPOINTS NEEDED:
+  POST /api/biollm/process - send text, get activation
+  POST /api/biollm/train - start training  
+  GET /api/biollm/status - network stats
+
+Keep it simple. One page. Real-time feedback.
+
+Note on the Output
+Output signal:    0.0000   ← This might be the timesteps issue
+Diversity:        0.0000
+Neurons active:   9/22     ← But neurons ARE firing
+The 9/22 neurons active means the network IS processing. The zero output signal might mean:
+
+timestepsPerTurn is still too low
+Output neurons aren't in the path
+
+But let's get the UI working first, then debug visibility issues.
+Go with Chat UI. You need to see it to understand it.

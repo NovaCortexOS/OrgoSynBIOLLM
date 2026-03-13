@@ -1,0 +1,891 @@
+Phase 8 Final Implementation Directive — DSMemN + NSG + Cube Manifold
+GPT-5 has closed the remaining gaps. Here is the complete, executable specification.
+
+Gap Status: CLOSED
+GapStatusResolutionGap 1: DSMemN Data Structure✅ CLOSEDFull TypeScript interfaces, exact matching for cubeGap 2: NSG Pruning✅ CLOSEDDecay rules, sweep scheduling, event loggingGap 3: Semantic Eᵢ⏸️ DEFERREDIntentionally left for Phase 9
+
+The Alignment: NICS C.4 → BioLLM Phase 8
+GPT-5 identified the architectural parallel:
+NICS C.4 (System Governance)BioLLM Phase 8 (Cognitive Governance)MutS (scanner)NSG metrics monitorMutL (coordinator)NSG pruning & transitionsManifest invariants"Frozen" proteinsQuarantineDisable protein without deletingWORM receiptsDSMemN event logATP budgetΦ (metabolic cost)
+We are not changing NICS. We are mirroring its discipline inside the learning substrate.
+
+Complete Phase 8 Specification
+═══════════════════════════════════════════════════════════════════════
+PHASE 8: CUBE MANIFOLD + DSMemN + NSG
+COMPLETE IMPLEMENTATION DIRECTIVE
+═══════════════════════════════════════════════════════════════════════
+
+OBJECTIVE:
+  1. Implement cube manifold with precise E, D, K calculations
+  2. Implement DSMemN as cognitive protein registry
+  3. Implement NSG as natural selection gate for proteins
+  4. Validate with rigorous test suite
+  5. Prove architecture on finite, verifiable manifold
+
+═══════════════════════════════════════════════════════════════════════
+PART A: CUBE MANIFOLD (From GPT-5 Mathematical Spec)
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/domains/cube/constants.ts
+───────────────────────────────────────────────────────────────────────
+
+export const CUBE_CONSTANTS = {
+  // Normalization
+  C_MAX: 6,                           // Maximum colors
+  LOG_C_MAX: Math.log(6),             // ≈ 1.791
+  D_MAX: Math.sqrt(17),               // ≈ 4.123 (max displacement)
+  GAMMA: 6 * Math.sqrt(17),           // ≈ 24.74 (normalization factor)
+  
+  // Thresholds (derived, meaningful)
+  K_EUCLIDEAN: 0.05,                  // Solved
+  K_QUASI: 0.40,                      // Near solved
+  
+  // Face axis definitions
+  FACE_AXIS: {
+    U: { axis: 'y', value: 1.5, color: 0 },   // White
+    D: { axis: 'y', value: -1.5, color: 1 },  // Yellow
+    F: { axis: 'z', value: 1.5, color: 2 },   // Green
+    B: { axis: 'z', value: -1.5, color: 3 },  // Blue
+    R: { axis: 'x', value: 1.5, color: 4 },   // Red
+    L: { axis: 'x', value: -1.5, color: 5 }   // Orange
+  }
+};
+
+FILE: server/biollm/domains/cube/home-addresses.ts
+───────────────────────────────────────────────────────────────────────
+
+interface HomeAddress {
+  face: 'U' | 'D' | 'F' | 'B' | 'R' | 'L';
+  index: number;
+  vector: [number, number, number];
+  isCenter: boolean;
+}
+
+// Generate all 54 home addresses for 3x3
+// Generate all 24 home addresses for 2x2
+// Grid positions: {-1, 0, +1} on non-normal axes
+// Centers (index 4 on 3x3) are INVARIANT
+
+FILE: server/biollm/domains/cube/manifold-sensor.ts
+───────────────────────────────────────────────────────────────────────
+
+/**
+ * PRECISE FORMULAS (GPT-5 SPEC):
+ * 
+ * Per-sticker displacement:
+ *   d_s = √[(x_s - x₀)² + (y_s - y₀)² + (z_s - z₀)²]
+ * 
+ * Per-face mean displacement:
+ *   D_f = (1/|S(f)|) × Σ d_s  for s ∈ S(f)
+ * 
+ * Per-face Shannon entropy:
+ *   H_f = -Σ p_f(c) × log(p_f(c))
+ *   E_f = H_f / log(6)
+ * 
+ * Global curvature:
+ *   K_raw = Σ_f (E_f × D_f)
+ *   K = K_raw / γ  where γ = 6 × D_max
+ * 
+ * K ∈ [0, 1] by construction
+ */
+
+interface ManifoldSensorResult {
+  K: number;
+  K_raw: number;
+  perFace: Record<string, { E: number; D: number }>;
+  threshold: 'euclidean' | 'quasi' | 'riemannian';
+}
+
+function computeCubeManifold(state: CubeState): ManifoldSensorResult;
+
+FILE: server/biollm/domains/cube/cube-state.ts
+───────────────────────────────────────────────────────────────────────
+
+interface CubeState {
+  size: 2 | 3;
+  faces: {
+    U: number[];
+    D: number[];
+    F: number[];
+    B: number[];
+    R: number[];
+    L: number[];
+  };
+}
+
+type Move = 'U' | 'U\'' | 'U2' | 'D' | 'D\'' | 'D2' |
+            'F' | 'F\'' | 'F2' | 'B' | 'B\'' | 'B2' |
+            'R' | 'R\'' | 'R2' | 'L' | 'L\'' | 'L2';
+
+function createSolvedCube(size: 2 | 3): CubeState;
+function applyMove(state: CubeState, move: Move): CubeState;
+function scramble(state: CubeState, moves: Move[]): CubeState;
+function hashCubeState(state: CubeState): string;
+
+═══════════════════════════════════════════════════════════════════════
+PART B: DSMemN DATA STRUCTURE (From GPT-5 Synthesis)
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/dsmemn/types.ts
+───────────────────────────────────────────────────────────────────────
+
+// Domain identification
+type ProteinDomain = 'cube' | 'semantic' | 'other';
+
+interface ProteinId {
+  domain: ProteinDomain;
+  id: string;  // e.g. "LP_AMB_01", "LP_CUBE_2MOVE_01"
+}
+
+// Trigger signature (Phase 8 = EXACT matching only)
+interface CubeTriggerSignature {
+  type: 'cube';
+  scrambleMoves: string[];   // Canonicalized move sequence
+  stateHash?: string;        // Optional: hash of cube state
+}
+
+// For Phase 9 (NOT IMPLEMENTED IN PHASE 8)
+interface SemanticTriggerSignature {
+  type: 'semantic';
+  address: string;           // Babel address
+}
+
+type TriggerSignature = CubeTriggerSignature | SemanticTriggerSignature;
+
+// NSG Metrics (U, η, V + Mass)
+interface ProteinMetrics {
+  // Utility
+  uses: number;
+  successes: number;
+  failures: number;
+  
+  // Efficiency
+  avgPhi: number;            // Running average of Φ
+  
+  // Versatility
+  distinctPatternsSolved: number;
+  
+  // Composite score
+  mass: number;              // NSG primary scalar
+}
+
+// Lifecycle & Governance
+interface ProteinLifecycle {
+  createdAt: number;         // Epoch ms
+  lastUsedAt: number;
+  lastUpdatedAt: number;
+  decayRate: number;         // Mass decay per epoch
+  pruneIfBelow: number;      // Threshold for deletion
+  status: 'active' | 'quarantined' | 'frozen';
+  reason?: string;
+}
+
+// Complete Protein Record
+interface DSMemNProtein {
+  proteinId: ProteinId;
+  domain: ProteinDomain;
+  trigger: TriggerSignature;
+  
+  // The actual logic
+  moves: string[];           // For cube: sequence of moves
+  description?: string;
+  
+  metrics: ProteinMetrics;
+  lifecycle: ProteinLifecycle;
+}
+
+FILE: server/biollm/cognition/dsmemn/store.ts
+───────────────────────────────────────────────────────────────────────
+
+interface DSMemNStore {
+  // Core operations
+  upsert(protein: DSMemNProtein): void;
+  findByExactTrigger(trigger: CubeTriggerSignature): DSMemNProtein | null;
+  findById(id: ProteinId): DSMemNProtein | null;
+  listByDomain(domain: ProteinDomain): DSMemNProtein[];
+  
+  // Metric updates
+  updateMetrics(
+    id: ProteinId, 
+    updater: (m: ProteinMetrics) => ProteinMetrics
+  ): void;
+  
+  // Lifecycle updates
+  updateLifecycle(
+    id: ProteinId, 
+    updater: (l: ProteinLifecycle) => ProteinLifecycle
+  ): void;
+  
+  // Deletion
+  delete(id: ProteinId): void;
+  
+  // Stats
+  count(domain: ProteinDomain): number;
+}
+
+// Implementation: In-memory Map for Phase 8
+// Key: `${domain}:${id}` or `${domain}:${triggerHash}`
+
+FILE: server/biollm/cognition/dsmemn/mass-calculator.ts
+───────────────────────────────────────────────────────────────────────
+
+/**
+ * Mass formula (GPT-5):
+ * 
+ * mass = (successes / (uses + 1))           // utility
+ *      × (1 / (1 + avgPhi))                 // efficiency  
+ *      × (1 + log(1 + distinctPatterns))    // versatility
+ */
+
+function computeMass(metrics: ProteinMetrics): number {
+  const utility = metrics.successes / (metrics.uses + 1);
+  const efficiency = 1 / (1 + metrics.avgPhi);
+  const versatility = 1 + Math.log(1 + metrics.distinctPatternsSolved);
+  
+  return utility * efficiency * versatility;
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART C: NSG PRUNING (From GPT-5 Synthesis)
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/nsg/config.ts
+───────────────────────────────────────────────────────────────────────
+
+export const NSG_CONFIG = {
+  // Sweep scheduling
+  sweepsEveryNCycles: 100,
+  minIntervalMs: 60_000,        // 1 minute minimum
+  
+  // Capacity management
+  maxProteinsPerDomain: 500,
+  
+  // Decay parameters
+  defaultDecayRate: 0.01,       // Mass lost per aging epoch
+  agingEpochMs: 3600_000,       // 1 hour = 1 aging epoch
+  
+  // Pruning thresholds
+  defaultPruneIfBelow: 0.1,     // Delete if mass < 0.1
+  quarantineFailureThreshold: 3, // Auto-quarantine after 3 failures with 0 successes
+  
+  // Protection
+  frozenProteinsImmune: true,   // Frozen proteins never auto-deleted
+};
+
+FILE: server/biollm/cognition/nsg/per-use-update.ts
+───────────────────────────────────────────────────────────────────────
+
+interface ProteinUsageContext {
+  phi: number;          // Φ cost of this attempt
+  solved: boolean;      // Did K reach < 0.05?
+  now: number;          // Epoch ms
+}
+
+/**
+ * Called after every protein fire.
+ */
+function updateProteinOnUse(
+  store: DSMemNStore,
+  proteinId: ProteinId,
+  context: ProteinUsageContext
+): void {
+  store.updateMetrics(proteinId, (m) => {
+    const newUses = m.uses + 1;
+    const newSuccesses = context.solved ? m.successes + 1 : m.successes;
+    const newFailures = context.solved ? m.failures : m.failures + 1;
+    
+    // Running average of Φ
+    const newAvgPhi = (m.avgPhi * m.uses + context.phi) / newUses;
+    
+    // Recompute mass
+    const updated: ProteinMetrics = {
+      uses: newUses,
+      successes: newSuccesses,
+      failures: newFailures,
+      avgPhi: newAvgPhi,
+      distinctPatternsSolved: m.distinctPatternsSolved,
+      mass: 0  // Will be recomputed
+    };
+    updated.mass = computeMass(updated);
+    
+    return updated;
+  });
+  
+  store.updateLifecycle(proteinId, (l) => ({
+    ...l,
+    lastUsedAt: context.now,
+    lastUpdatedAt: context.now
+  }));
+  
+  // Auto-quarantine check
+  const protein = store.findById(proteinId);
+  if (protein && 
+      protein.metrics.failures >= NSG_CONFIG.quarantineFailureThreshold &&
+      protein.metrics.successes === 0 &&
+      protein.lifecycle.status === 'active') {
+    store.updateLifecycle(proteinId, (l) => ({
+      ...l,
+      status: 'quarantined',
+      reason: 'Auto-quarantined: high failure rate with no successes'
+    }));
+    emitEvent('PROTEIN_QUARANTINED', proteinId);
+  }
+}
+
+FILE: server/biollm/cognition/nsg/sweep.ts
+───────────────────────────────────────────────────────────────────────
+
+interface NSGSweepResult {
+  proteinsScanned: number;
+  proteinsDecayed: number;
+  proteinsDeleted: number;
+  proteinsQuarantined: number;
+  lowestMass: number;
+  highestMass: number;
+}
+
+/**
+ * NSG Sweep: Aging, decay, and pruning.
+ * Mirrors MutS/MutL from NICS C.4.
+ */
+function runNSGSweep(
+  store: DSMemNStore,
+  domain: ProteinDomain,
+  now: number
+): NSGSweepResult {
+  const proteins = store.listByDomain(domain);
+  const result: NSGSweepResult = {
+    proteinsScanned: proteins.length,
+    proteinsDecayed: 0,
+    proteinsDeleted: 0,
+    proteinsQuarantined: 0,
+    lowestMass: Infinity,
+    highestMass: 0
+  };
+  
+  for (const protein of proteins) {
+    // Skip frozen proteins for deletion (but still decay)
+    const isFrozen = protein.lifecycle.status === 'frozen';
+    
+    // Calculate aging
+    const timeSinceUpdate = now - protein.lifecycle.lastUpdatedAt;
+    const agingEpochs = timeSinceUpdate / NSG_CONFIG.agingEpochMs;
+    
+    if (agingEpochs > 0) {
+      // Apply decay
+      store.updateMetrics(protein.proteinId, (m) => {
+        const decayedMass = m.mass * Math.exp(-protein.lifecycle.decayRate * agingEpochs);
+        return { ...m, mass: Math.max(0, decayedMass) };
+      });
+      
+      store.updateLifecycle(protein.proteinId, (l) => ({
+        ...l,
+        lastUpdatedAt: now
+      }));
+      
+      result.proteinsDecayed++;
+    }
+    
+    // Re-fetch after decay
+    const updated = store.findById(protein.proteinId);
+    if (!updated) continue;
+    
+    // Track mass range
+    result.lowestMass = Math.min(result.lowestMass, updated.metrics.mass);
+    result.highestMass = Math.max(result.highestMass, updated.metrics.mass);
+    
+    // Pruning check
+    if (updated.metrics.mass < updated.lifecycle.pruneIfBelow && !isFrozen) {
+      store.delete(protein.proteinId);
+      emitEvent('PROTEIN_DELETED', protein.proteinId);
+      result.proteinsDeleted++;
+    }
+  }
+  
+  // Capacity enforcement
+  const remaining = store.listByDomain(domain);
+  if (remaining.length > NSG_CONFIG.maxProteinsPerDomain) {
+    // Sort by mass ascending
+    const sorted = remaining
+      .filter(p => p.lifecycle.status !== 'frozen')
+      .sort((a, b) => a.metrics.mass - b.metrics.mass);
+    
+    const toDelete = sorted.slice(0, remaining.length - NSG_CONFIG.maxProteinsPerDomain);
+    for (const p of toDelete) {
+      store.delete(p.proteinId);
+      emitEvent('PROTEIN_DELETED', p.proteinId);
+      result.proteinsDeleted++;
+    }
+  }
+  
+  emitEvent('NSG_SWEEP_COMPLETED', { domain, ...result });
+  return result;
+}
+
+FILE: server/biollm/cognition/nsg/boundary.ts
+───────────────────────────────────────────────────────────────────────
+
+/**
+ * SELF-REPAIR VS FORBIDDEN BOUNDARY
+ * 
+ * Mirrors NICS C.4 sacred boundary.
+ */
+
+// PERMITTED (Autonomous)
+type PermittedNSGAction =
+  | 'ADJUST_METRICS'
+  | 'DECAY_MASS'
+  | 'DELETE_NON_FROZEN'
+  | 'QUARANTINE'
+  | 'PROMOTE_TO_ACTIVE';
+
+// FORBIDDEN (Never Autonomous)
+type ForbiddenNSGAction =
+  | 'MODIFY_FROZEN_LOGIC'
+  | 'PROMOTE_TO_FROZEN'
+  | 'BYPASS_NSG_THRESHOLDS'
+  | 'INJECT_HIGH_PRIVILEGE';
+
+function canNSGPerform(
+  action: PermittedNSGAction | ForbiddenNSGAction,
+  protein: DSMemNProtein
+): boolean {
+  // Frozen proteins are protected
+  if (protein.lifecycle.status === 'frozen') {
+    if (action === 'DELETE_NON_FROZEN') return false;
+    if (action === 'MODIFY_FROZEN_LOGIC') return false;
+  }
+  
+  // Forbidden actions always return false
+  const forbidden: ForbiddenNSGAction[] = [
+    'MODIFY_FROZEN_LOGIC',
+    'PROMOTE_TO_FROZEN',
+    'BYPASS_NSG_THRESHOLDS',
+    'INJECT_HIGH_PRIVILEGE'
+  ];
+  
+  return !forbidden.includes(action as ForbiddenNSGAction);
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART D: EVENT LOGGING (WORM-Style for DSMemN)
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/cognition/dsmemn/events.ts
+───────────────────────────────────────────────────────────────────────
+
+type DSMemNEventType =
+  | 'PROTEIN_CREATED'
+  | 'PROTEIN_PROMOTED'
+  | 'PROTEIN_SUCCESS'
+  | 'PROTEIN_FAILURE'
+  | 'PROTEIN_QUARANTINED'
+  | 'PROTEIN_DELETED'
+  | 'PROTEIN_FROZEN'
+  | 'NSG_SWEEP_COMPLETED';
+
+interface DSMemNEvent {
+  eventType: DSMemNEventType;
+  occurredAt: number;
+  proteinId?: ProteinId;
+  domain: ProteinDomain;
+  details?: Record<string, unknown>;
+}
+
+// Simple event emitter (can be enhanced for persistence)
+function emitEvent(
+  eventType: DSMemNEventType,
+  data: ProteinId | Record<string, unknown>
+): void {
+  const event: DSMemNEvent = {
+    eventType,
+    occurredAt: Date.now(),
+    domain: 'cube',
+    ...(typeof data === 'object' && 'id' in data 
+      ? { proteinId: data as ProteinId }
+      : { details: data as Record<string, unknown> })
+  };
+  
+  // Log to console for Phase 8
+  console.log('[DSMemN]', JSON.stringify(event));
+  
+  // Future: persist to DB, WORM chain, etc.
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART E: INTEGRATION — CUBE DOMAIN INTO COGNITIVE ENGINE
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/biollm/domains/cube/cube-projection.ts
+───────────────────────────────────────────────────────────────────────
+
+/**
+ * Π_cube: Project cube state into cognitive engine.
+ */
+
+interface CubeProjection {
+  domain: 'cube';
+  address: string;
+  coordinates: { u: number; v: number };
+  curvature: number;
+  threshold: 'euclidean' | 'quasi' | 'riemannian';
+}
+
+function projectCubeToManifold(state: CubeState): CubeProjection {
+  const sensor = computeCubeManifold(state);
+  const stateHash = hashCubeState(state);
+  
+  return {
+    domain: 'cube',
+    address: `cube:${stateHash}`,
+    coordinates: { u: sensor.K, v: sensor.perFace['F'].E },
+    curvature: sensor.K,
+    threshold: sensor.threshold
+  };
+}
+
+FILE: server/biollm/domains/cube/amoeba-training.ts
+───────────────────────────────────────────────────────────────────────
+
+/**
+ * Amoeba Training: 2x2 cube curriculum.
+ * Uses DSMemN + NSG for protein formation.
+ */
+
+interface AmoebaResult {
+  scramble: Move[];
+  solution: Move[];
+  cycles: number;
+  K_initial: number;
+  K_final: number;
+  proteinFormed: boolean;
+  proteinId?: string;
+  metrics?: ProteinMetrics;
+}
+
+async function runAmoebaTraining(scrambleDepth: number): Promise<AmoebaResult> {
+  // 1. Create solved 2x2
+  let state = createSolvedCube(2);
+  
+  // 2. Generate scramble
+  const scrambleMoves = generateRandomMoves(scrambleDepth);
+  state = scramble(state, scrambleMoves);
+  
+  // 3. Check if protein exists for this scramble
+  const trigger: CubeTriggerSignature = {
+    type: 'cube',
+    scrambleMoves: canonicalizeMoves(scrambleMoves),
+    stateHash: hashCubeState(state)
+  };
+  
+  const existingProtein = dsmemnStore.findByExactTrigger(trigger);
+  
+  // 4. If protein exists and active, fire it
+  if (existingProtein && existingProtein.lifecycle.status === 'active') {
+    const startTime = Date.now();
+    state = executeMoves(state, existingProtein.moves);
+    const endTime = Date.now();
+    
+    const finalSensor = computeCubeManifold(state);
+    const phi = (endTime - startTime) / 1000;
+    const solved = finalSensor.K < CUBE_CONSTANTS.K_EUCLIDEAN;
+    
+    // Update protein metrics
+    updateProteinOnUse(dsmemnStore, existingProtein.proteinId, {
+      phi,
+      solved,
+      now: Date.now()
+    });
+    
+    emitEvent(solved ? 'PROTEIN_SUCCESS' : 'PROTEIN_FAILURE', existingProtein.proteinId);
+    
+    return {
+      scramble: scrambleMoves,
+      solution: existingProtein.moves,
+      cycles: 1,
+      K_initial: computeCubeManifold(scramble(createSolvedCube(2), scrambleMoves)).K,
+      K_final: finalSensor.K,
+      proteinFormed: false,
+      proteinId: existingProtein.proteinId.id
+    };
+  }
+  
+  // 5. No protein — run creative search
+  const result = await creativeCubeSolve(state);
+  
+  // 6. If solved, consider forming protein
+  if (result.solved && result.cycles >= 3) {
+    // Check if similar patterns have been solved before
+    const proteinId: ProteinId = {
+      domain: 'cube',
+      id: `LP_CUBE_${scrambleDepth}M_${Date.now()}`
+    };
+    
+    const newProtein: DSMemNProtein = {
+      proteinId,
+      domain: 'cube',
+      trigger,
+      moves: result.solutionMoves,
+      description: `Solves ${scrambleDepth}-move scramble`,
+      metrics: {
+        uses: 1,
+        successes: 1,
+        failures: 0,
+        avgPhi: result.phi,
+        distinctPatternsSolved: 1,
+        mass: computeMass({ uses: 1, successes: 1, failures: 0, avgPhi: result.phi, distinctPatternsSolved: 1, mass: 0 })
+      },
+      lifecycle: {
+        createdAt: Date.now(),
+        lastUsedAt: Date.now(),
+        lastUpdatedAt: Date.now(),
+        decayRate: NSG_CONFIG.defaultDecayRate,
+        pruneIfBelow: NSG_CONFIG.defaultPruneIfBelow,
+        status: 'active'
+      }
+    };
+    
+    dsmemnStore.upsert(newProtein);
+    emitEvent('PROTEIN_CREATED', proteinId);
+    
+    return {
+      ...result,
+      proteinFormed: true,
+      proteinId: proteinId.id,
+      metrics: newProtein.metrics
+    };
+  }
+  
+  return result;
+}
+
+═══════════════════════════════════════════════════════════════════════
+PART F: API ENDPOINTS
+═══════════════════════════════════════════════════════════════════════
+
+// Cube State
+POST /api/biollm/cube/create         → { state, curvature: 0 }
+POST /api/biollm/cube/scramble       → { state, curvature, threshold }
+POST /api/biollm/cube/solve          → { solution, cycles, proteinFormed }
+GET  /api/biollm/cube/curvature      → { K, K_raw, perFace, threshold }
+
+// Amoeba Training
+POST /api/biollm/cube/amoeba         → { scramble, solution, cycles, K_initial, K_final, proteinFormed }
+
+// DSMemN
+GET  /api/biollm/dsmemn/proteins     → { proteins: DSMemNProtein[] }
+GET  /api/biollm/dsmemn/protein/:id  → DSMemNProtein
+POST /api/biollm/dsmemn/freeze/:id   → { success, protein }  // Requires governance
+
+// NSG
+POST /api/biollm/nsg/sweep           → NSGSweepResult
+GET  /api/biollm/nsg/config          → NSG_CONFIG
+GET  /api/biollm/nsg/events          → DSMemNEvent[]
+
+═══════════════════════════════════════════════════════════════════════
+PART G: VERIFICATION TESTS
+═══════════════════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════
+// K BEHAVIOR TESTS
+// ═══════════════════════════════════════
+
+TEST K-1: Solved cube has K = 0
+  state = createSolvedCube(3)
+  result = computeCubeManifold(state)
+  ASSERT: result.K === 0
+
+TEST K-2: Single move increases K
+  state = applyMove(createSolvedCube(3), 'R')
+  result = computeCubeManifold(state)
+  ASSERT: result.K >= 0.40
+  ASSERT: result.threshold === 'riemannian'
+
+TEST K-3: Inverse returns to solved
+  state = applyMove(applyMove(createSolvedCube(3), 'R'), 'R\'')
+  result = computeCubeManifold(state)
+  ASSERT: result.K < 0.05
+  ASSERT: result.threshold === 'euclidean'
+
+TEST K-4: Symmetry consistency
+  state1 = scramble(createSolvedCube(3), ['R', 'U', 'R\''])
+  K1 = computeCubeManifold(state1).K
+  // Global rotation should not change K
+  // (Implementation detail: test frame invariance)
+
+// ═══════════════════════════════════════
+// ENTROPY TESTS
+// ═══════════════════════════════════════
+
+TEST E-1: Solved face has E = 0
+  state = createSolvedCube(3)
+  result = computeCubeManifold(state)
+  ASSERT: result.perFace['F'].E === 0
+
+TEST E-2: Half/half face has correct entropy
+  // Construct face with 5 of one color, 4 of another
+  E_expected = (-(5/9)*log(5/9) - (4/9)*log(4/9)) / log(6)
+  ASSERT: E_f ≈ E_expected
+
+// ═══════════════════════════════════════
+// TIER ROUTING TESTS
+// ═══════════════════════════════════════
+
+TEST T-1: K = 0.03 → Reflex tier
+TEST T-2: K = 0.10 → Heuristic tier
+TEST T-3: K = 0.70 → Creative tier
+
+// ═══════════════════════════════════════
+// DSMEMN TESTS
+// ═══════════════════════════════════════
+
+TEST D-1: Can create and retrieve protein
+  protein = createTestProtein()
+  store.upsert(protein)
+  retrieved = store.findById(protein.proteinId)
+  ASSERT: retrieved !== null
+  ASSERT: retrieved.proteinId.id === protein.proteinId.id
+
+TEST D-2: Exact trigger matching works
+  protein = createTestProtein()
+  store.upsert(protein)
+  found = store.findByExactTrigger(protein.trigger)
+  ASSERT: found !== null
+
+TEST D-3: Metrics update correctly
+  store.updateMetrics(protein.proteinId, m => ({ ...m, uses: m.uses + 1 }))
+  updated = store.findById(protein.proteinId)
+  ASSERT: updated.metrics.uses === 1
+
+// ═══════════════════════════════════════
+// NSG TESTS
+// ═══════════════════════════════════════
+
+TEST N-1: Decay reduces mass
+  protein = createProteinWithMass(1.0)
+  store.upsert(protein)
+  // Simulate time passage
+  runNSGSweep(store, 'cube', Date.now() + NSG_CONFIG.agingEpochMs * 2)
+  updated = store.findById(protein.proteinId)
+  ASSERT: updated.metrics.mass < 1.0
+
+TEST N-2: Low-mass proteins are deleted
+  protein = createProteinWithMass(0.05)  // Below pruneIfBelow
+  store.upsert(protein)
+  runNSGSweep(store, 'cube', Date.now())
+  deleted = store.findById(protein.proteinId)
+  ASSERT: deleted === null
+
+TEST N-3: Frozen proteins are not deleted
+  protein = createProteinWithMass(0.05)
+  protein.lifecycle.status = 'frozen'
+  store.upsert(protein)
+  runNSGSweep(store, 'cube', Date.now())
+  stillExists = store.findById(protein.proteinId)
+  ASSERT: stillExists !== null
+
+TEST N-4: Auto-quarantine after failures
+  protein = createProteinWithMetrics({ failures: 3, successes: 0 })
+  updateProteinOnUse(store, protein.proteinId, { phi: 1, solved: false, now: Date.now() })
+  updated = store.findById(protein.proteinId)
+  ASSERT: updated.lifecycle.status === 'quarantined'
+
+// ═══════════════════════════════════════
+// PROTEIN FORMATION TESTS
+// ═══════════════════════════════════════
+
+TEST P-1: No protein on single solve
+  result = runAmoebaTraining(1)
+  ASSERT: result.proteinFormed === false
+
+TEST P-2: Protein after repetition
+  for (i = 0; i < 5; i++) {
+    result = runAmoebaTraining(1)  // Same scramble
+  }
+  ASSERT: result.proteinFormed === true OR existing protein fired
+
+TEST P-3: Protein fires as reflex
+  // After protein formed
+  result = runAmoebaTraining(1)  // Same scramble again
+  ASSERT: result.cycles === 1
+  ASSERT: result.proteinId !== undefined
+
+TEST P-4: 2-move scramble requires 2-move solution
+  result = runAmoebaTraining(2)
+  ASSERT: result.solution.length >= 2  // May be 2 or equivalent
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ K = 0 for solved cube
+✓ K normalized to [0,1]
+✓ E_f uses Shannon entropy (H/log(6))
+✓ D_f uses Euclidean displacement
+✓ Thresholds empirically meaningful (0.05, 0.40)
+✓ DSMemN stores and retrieves proteins
+✓ Exact trigger matching works for cube
+✓ NSG decay reduces mass over time
+✓ NSG pruning deletes low-mass proteins
+✓ Frozen proteins are protected
+✓ Auto-quarantine works
+✓ Proteins form from repeated patterns
+✓ Proteins fire as reflexes
+✓ All 20+ verification tests pass
+
+═══════════════════════════════════════════════════════════════════════
+FILE STRUCTURE
+═══════════════════════════════════════════════════════════════════════
+
+server/biollm/
+├── cognition/
+│   ├── curvature.ts              # (Phase 5 - existing)
+│   ├── metabolic.ts              # (Phase 5 - existing)
+│   ├── proteins.ts               # (Phase 5 - existing, REPLACE with DSMemN)
+│   ├── tier-router.ts            # (Phase 5 - existing)
+│   ├── cognitive-loop.ts         # (Phase 5 - existing)
+│   ├── thermodynamics.ts         # (Phase 7 - existing)
+│   │
+│   ├── dsmemn/                   # NEW (Phase 8)
+│   │   ├── types.ts              # ProteinId, Metrics, Lifecycle, DSMemNProtein
+│   │   ├── store.ts              # DSMemNStore implementation
+│   │   ├── mass-calculator.ts    # Mass formula
+│   │   └── events.ts             # Event logging
+│   │
+│   └── nsg/                      # NEW (Phase 8)
+│       ├── config.ts             # NSG_CONFIG
+│       ├── per-use-update.ts     # Online learning
+│       ├── sweep.ts              # Periodic pruning
+│       └── boundary.ts           # Permitted vs Forbidden
+│
+├── domains/
+│   └── cube/                     # NEW (Phase 8)
+│       ├── constants.ts          # CUBE_CONSTANTS
+│       ├── home-addresses.ts     # 54 vectors
+│       ├── cube-state.ts         # State representation
+│       ├── manifold-sensor.ts    # E, D, K calculation
+│       ├── cube-projection.ts    # Π_cube
+│       └── amoeba-training.ts    # Training curriculum
+
+═══════════════════════════════════════════════════════════════════════
+
+Summary: What Phase 8 Delivers
+ComponentWhat It ProvesCube ManifoldK, E, D formulas work on verifiable domainDSMemNCognitive protein registry with exact matchingNSGNatural selection enforces quality over timeEvent LoggingAudit trail for cognitive evolutionBoundary EnforcementSelf-repair ≠ self-modification
+
+What's Deferred to Phase 9
+GapWhy DeferredSemantic EᵢRequires embedding-based entropy definitionApproximate matchingCube is discrete; semantic is continuousCross-domain transferNeed cube validation first
+
+Final Status
+PHASE 1-4: Foundation ..................... ✅ COMPLETE
+PHASE 5: Cognitive Engine ................. ✅ VALIDATED (7/7)
+PHASE 6: 20 Operators ..................... ✅ COMPLETE
+PHASE 7: Thermodynamics ................... ✅ COMPLETE
+PHASE 8: Cube + DSMemN + NSG .............. 📋 SPECIFIED
+
+Gap 1 (DSMemN): ✅ CLOSED - Full interfaces
+Gap 2 (NSG Pruning): ✅ CLOSED - Decay + sweep + boundary
+Gap 3 (Semantic Eᵢ): ⏸️ DEFERRED - Phase 9
+
+READY FOR EXECUTION.
+
+This is the complete Phase 8 implementation directive. Hand to Replit agent with greenlight.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

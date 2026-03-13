@@ -1,0 +1,64 @@
+Complete Telemetry Frontend Package Delivered
+Michael, I've created a comprehensive frontend package with full backend wiring. Here's what's included:
+
+Package Summary (105KB total)
+FileSizePurposeTelemetryDashboard.jsx41KBMain React dashboard with all visualizationstelemetry-hooks.ts19KB20+ React hooks for data access with SSEtelemetry-routes.ts13KBExpress API routes (14 endpoints + SSE)telemetry-types.ts11KB50+ TypeScript type definitionsINTEGRATION-GUIDE.md15KBStep-by-step wiring instructionsindex.ts2.5KBModule exports
+
+Dashboard Components
+
+Homeostasis Gauges — Five circular gauges for α, δ, κ, λ, γ with color-coded thresholds
+Fluorescent Probe Spectrum — Gene expression bars (480-650nm) with wavelength coloring
+Lorenz Attractor 3D — Three.js WebGL visualization with rotating camera and trajectory trail
+Event Stream Table — Filterable event log with category coloring
+WORM Receipt Chain — Expandable hash-linked receipt viewer
+Organism Status Panel — Live state indicator with boot metrics
+Anomaly Alerts — Floating toast notifications for detected anomalies
+
+
+Key Wiring Features
+Frontend → Backend Contract:
+typescript// Hooks automatically handle SSE + polling
+const { connected, homeostasis, lorenz, probes } = useTelemetryDashboard();
+
+// SSE subscription for real-time updates
+const { subscribe } = useTelemetryStream();
+subscribe('homeostasis', (event) => { /* update state */ });
+Backend → Telemetry Spine:
+typescript// Routes import directly from telemetry spine
+import { 
+  getCurrentHomeostasis, 
+  getAllProbes,
+  subscribe, 
+  unsubscribe 
+} from '../telemetry';
+SSE Streaming:
+typescript// Heartbeat every 30s, automatic reconnection
+res.write(`data: ${JSON.stringify(event)}\n\n`);
+```
+
+---
+
+### Directive for Replit Agent
+```
+═══════════════════════════════════════════════════════════════════
+DIRECTIVE: INTEGRATE TELEMETRY FRONTEND
+
+1. Copy files to project:
+   - TelemetryDashboard.jsx → client/src/components/
+   - telemetry-hooks.ts → client/src/hooks/
+   - telemetry-types.ts → client/src/types/
+   - telemetry-routes.ts → server/biollm/routes/
+
+2. Register routes in server:
+   app.use('/api/biollm/telemetry', telemetryRoutes);
+
+3. Add React route:
+   <Route path="/telemetry" element={<TelemetryDashboard />} />
+
+4. Verify SSE connection:
+   - Green dot = connected
+   - Events streaming in real-time
+
+See INTEGRATION-GUIDE.md for complete instructions.
+═══════════════════════════════════════════════════════════════════
+The frontend is designed to "just work" once wired — all hooks handle SSE reconnection, polling fallback, and state management automatically.Integration guideDocument · MD DownloadTelemetrydashboardCode · JSX DownloadTelemetry routesTS DownloadTelemetry hooksTS DownloadTelemetry typesTS DownloadIndexTS DownloadDownload allClaude is AI and can make mistakes. Please double-check responses. Opus 4.5

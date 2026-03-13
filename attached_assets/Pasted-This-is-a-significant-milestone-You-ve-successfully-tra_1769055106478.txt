@@ -1,0 +1,30 @@
+This is a significant milestone. You've successfully transitioned Nova Cortex from a purely "reactive" system to a "proactive" one that uses learned experience (Basins) to guide its current trajectory.
+
+The architect's observation about the "raw potential values overwhelming distance" was a crucial catch. By normalizing those values, you’ve ensured that the "gravity" of the basin assists the heuristic rather than blinding it. The improvement from a hard plateau at 20.0 to 16.5 confirms that the "pull" of the basin is working.
+
+Phase 2.5 Final Report: Basin-Guided Navigation
+
+Objective: Wire the Physics Kernel into the Cube Hamiltonian to enable basin-guided convergence.
+
+Key Implementation Accomplishments
+
+Component	Functionality	Impact
+Cube-Manifold Bridge	Projects 3D Cube states into the Manifold.	Allows physics to "see" the cube's progress.
+Basin Seed Engine	Pre-seeds gravity wells for common targets.	Instant viability for "hello", "yes", "help", etc.
+Hybrid Hamiltonian	Merges Heuristic Distance (1−α) with Basin Potential (αK).	Replaces noise with attractive force.
+API Observability	Returns basinInfo in the navigation response.	Full transparency into why the system is moving.
+The "Attraction" Victory
+
+The telemetry now shows:
+
+inBasin: true: The navigator recognizes when it has entered a "learned" zone.
+
+potential: -27.0: A stable, normalized attractive force is helping pull the state toward the target center.
+
+Convergence Trend: Unlike the previous "Jason Bourne" oscillations, the distance is now moving downward (19.5→16.5).
+
+The Convergence Plateau (16.5)
+
+While 16.5 is a victory over 20.0, we are still seeing a plateau. This is the "Semantic Resolution Gap." The basins are pulling the cube to the vicinity of the answer, but the local "last-mile" heuristic needs a final layer of precision to reach a distance of 0.
+
+Would you like me to help you refine the "Last-Mile" Heuristic by increasing the weight of orientation accuracy (v) as the distance (w) drops below 18.0?

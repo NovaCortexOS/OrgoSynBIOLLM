@@ -1,0 +1,1043 @@
+DIRECTIVE FOR BIOLLM(4): IMPLEMENT CONTRACT 5 - PATH CRITIC
+
+OBJECTIVE
+Implement the Hebbian learning engine. The Critic evaluates path quality, computes curvature gradients, and identifies crystallization candidates. This is the training loop that turns BioLLM from a static navigator into a learning organism.
+
+FILES TO CREATE
+File 1: server/biollm/organism/critic/path-critic.ts
+typescript/**
+ * Path Critic - The Value Function of BioLLM
+ * Evaluates navigation paths and produces learning signals
+ */
+
+import { ManifoldCoordinate } from '../chr12/spatial-state';
+import { OAMState } from '../temporal/tick-types';
+import { CurvatureUpdate, computeCurvatureUpdate } from './curvature-gradient';
+
+/**
+ * Path evaluation metrics
+ */
+export interface PathEvaluation {
+  score: number;         // Combined quality score [0, 1]
+  efficiency: number;    // Energy optimality [0, 1]
+  directness: number;    // Geodesic alignment [0, 1]
+  stability: number;     // OAM consistency [0, 1]
+}
+
+/**
+ * Full critic result with learning signals
+ */
+export interface CriticResult {
+  evaluation: PathEvaluation;
+  curvatureGradient: CurvatureUpdate[];
+  crystallizationCandidate: boolean;
+}
+
+/**
+ * Configuration for critic weights
+ */
+export interface CriticConfig {
+  efficiencyWeight: number;   // Default 0.4
+  directnessWeight: number;   // Default 0.4
+  stabilityWeight: number;    // Default 0.2
+  crystallizationThreshold: number;  // Default 0.85
+}
+
+const DEFAULT_CONFIG: CriticConfig = {
+  efficiencyWeight: 0.4,
+  directnessWeight: 0.4,
+  stabilityWeight: 0.2,
+  crystallizationThreshold: 0.85
+};
+
+/**
+ * Compute efficiency: How well did we use our energy budget?
+ * optimal = minimal energy for path length
+ * efficiency = optimal / actual (capped at 1.0)
+ */
+export function computeEfficiency(
+  energyUsed: number,
+  pathLength: number,
+  energyPerStep: number = 0.1
+): number {
+  if (energyUsed <= 0) return 1.0;
+  if (pathLength <= 0) return 0.0;
+  
+  const optimalEnergy = pathLength * energyPerStep;
+  const efficiency = optimalEnergy / energyUsed;
+  
+  return Math.min(1.0, Math.max(0.0, efficiency));
+}
+
+/**
+ * Compute directness: How straight was our path?
+ * Compares geodesic distance to actual path length
+ */
+export function computeDirectness(path: ManifoldCoordinate[]): number {
+  if (path.length < 2) return 1.0;
+  
+  const start = path[0];
+  const end = path[path.length - 1];
+  
+  // Euclidean distance (geodesic approximation in flat regions)
+  const geodesicDistance = Math.sqrt(
+    Math.pow(end.u - start.u, 2) +
+    Math.pow(end.v - start.v, 2) +
+    Math.pow(end.w - start.w, 2)
+  );
+  
+  // Actual path length
+  let pathLength = 0;
+  for (let i = 1; i < path.length; i++) {
+    pathLength += Math.sqrt(
+      Math.pow(path[i].u - path[i-1].u, 2) +
+      Math.pow(path[i].v - path[i-1].v, 2) +
+      Math.pow(path[i].w - path[i-1].w, 2)
+    );
+  }
+  
+  if (pathLength <= 0) return 1.0;
+  
+  const directness = geodesicDistance / pathLength;
+  return Math.min(1.0, Math.max(0.0, directness));
+}
+
+/**
+ * Compute stability: How consistent was OAM during traversal?
+ * Lower variance = higher stability
+ */
+export function computeStability(oamHistory: OAMState[]): number {
+  if (oamHistory.length < 2) return 1.0;
+  
+  // Extract l values
+  const lValues = oamHistory.map(oam => oam.l);
+  
+  // Compute mean
+  const mean = lValues.reduce((a, b) => a + b, 0) / lValues.length;
+  
+  // Compute variance
+  const variance = lValues.reduce((acc, l) => acc + Math.pow(l - mean, 2), 0) / lValues.length;
+  
+  // Max possible variance for l ∈ [0, 3] is ~2.25
+  const maxVariance = 2.25;
+  const normalizedVariance = variance / maxVariance;
+  
+  // Stability = 1 - normalized variance
+  return Math.max(0.0, 1.0 - normalizedVariance);
+}
+
+/**
+ * Main evaluation function
+ * Computes path quality and produces learning signals
+ */
+export function evaluatePath(
+  path: ManifoldCoordinate[],
+  energyUsed: number,
+  oamHistory: OAMState[],
+  success: boolean,
+  config: CriticConfig = DEFAULT_CONFIG
+): CriticResult {
+  // Compute individual metrics
+  const efficiency = computeEfficiency(energyUsed, path.length);
+  const directness = computeDirectness(path);
+  const stability = computeStability(oamHistory);
+  
+  // Weighted combination
+  const score = (
+    config.efficiencyWeight * efficiency +
+    config.directnessWeight * directness +
+    config.stabilityWeight * stability
+  );
+  
+  // Clamp to [0, 1]
+  const clampedScore = Math.min(1.0, Math.max(0.0, score));
+  
+  // Compute curvature gradient (learning signal)
+  const curvatureGradient = computeCurvatureUpdate(path, clampedScore, success);
+  
+  // Check crystallization eligibility
+  const crystallizationCandidate = success && clampedScore >= config.crystallizationThreshold;
+  
+  return {
+    evaluation: {
+      score: clampedScore,
+      efficiency,
+      directness,
+      stability
+    },
+    curvatureGradient,
+    crystallizationCandidate
+  };
+}
+
+/**
+ * Quick evaluation for simple pass/fail scenarios
+ */
+export function quickEvaluate(success: boolean, energyUsed: number, pathLength: number): number {
+  if (!success) return 0.0;
+  return computeEfficiency(energyUsed, pathLength);
+}
+
+File 2: server/biollm/organism/critic/curvature-gradient.ts
+typescript/**
+ * Curvature Gradient - The Learning Step
+ * Computes how the manifold should be reshaped based on path performance
+ * 
+ * Biological analogs:
+ * - LTP (Long-Term Potentiation): Good paths → reduced curvature
+ * - LTD (Long-Term Depression): Bad paths → increased curvature
+ */
+
+import { ManifoldCoordinate } from '../chr12/spatial-state';
+
+/**
+ * A single curvature update instruction
+ */
+export interface CurvatureUpdate {
+  coord: ManifoldCoordinate;
+  deltaKappa: number;  // Positive = harder, Negative = easier
+}
+
+/**
+ * Configuration for gradient computation
+ */
+export interface GradientConfig {
+  highScoreThreshold: number;      // Default 0.8
+  lowScoreThreshold: number;       // Default 0.5
+  highScoreMultiplier: number;     // Default -0.1 (flatten)
+  lowScoreMultiplier: number;      // Default -0.02 (mild flatten)
+  failurePenalty: number;          // Default +0.15 (steepen)
+}
+
+const DEFAULT_GRADIENT_CONFIG: GradientConfig = {
+  highScoreThreshold: 0.8,
+  lowScoreThreshold: 0.5,
+  highScoreMultiplier: -0.1,
+  lowScoreMultiplier: -0.02,
+  failurePenalty: 0.15
+};
+
+/**
+ * Compute curvature updates based on path performance
+ * 
+ * Rules:
+ * - Success + high score: Flatten entire path (easier next time)
+ * - Success + low score: Mild flattening
+ * - Failure: Steepen at failure point (harder to go there)
+ */
+export function computeCurvatureUpdate(
+  path: ManifoldCoordinate[],
+  score: number,
+  success: boolean,
+  config: GradientConfig = DEFAULT_GRADIENT_CONFIG
+): CurvatureUpdate[] {
+  if (path.length === 0) return [];
+
+  // Failure case: Increase curvature at failure point
+  if (!success) {
+    const failurePoint = path[path.length - 1];
+    return [{
+      coord: failurePoint,
+      deltaKappa: config.failurePenalty
+    }];
+  }
+
+  // High-quality success: Flatten entire path
+  if (score >= config.highScoreThreshold) {
+    return path.map(coord => ({
+      coord,
+      deltaKappa: config.highScoreMultiplier * score
+    }));
+  }
+
+  // Low-quality success: Mild flattening
+  if (score < config.lowScoreThreshold) {
+    return path.map(coord => ({
+      coord,
+      deltaKappa: config.lowScoreMultiplier * score
+    }));
+  }
+
+  // Medium-quality success: No update (neutral zone)
+  return [];
+}
+
+/**
+ * Aggregate multiple gradient updates at the same coordinate
+ */
+export function aggregateUpdates(updates: CurvatureUpdate[]): Map<string, CurvatureUpdate> {
+  const aggregated = new Map<string, CurvatureUpdate>();
+  
+  for (const update of updates) {
+    const key = `${update.coord.u.toFixed(6)},${update.coord.v.toFixed(6)},${update.coord.w.toFixed(6)}`;
+    
+    if (aggregated.has(key)) {
+      const existing = aggregated.get(key)!;
+      existing.deltaKappa += update.deltaKappa;
+    } else {
+      aggregated.set(key, { ...update });
+    }
+  }
+  
+  return aggregated;
+}
+
+/**
+ * Compute the total magnitude of curvature change
+ */
+export function gradientMagnitude(updates: CurvatureUpdate[]): number {
+  return updates.reduce((sum, u) => sum + Math.abs(u.deltaKappa), 0);
+}
+
+/**
+ * Clamp curvature updates to prevent extreme changes
+ */
+export function clampGradient(
+  updates: CurvatureUpdate[],
+  maxDelta: number = 0.5
+): CurvatureUpdate[] {
+  return updates.map(u => ({
+    coord: u.coord,
+    deltaKappa: Math.max(-maxDelta, Math.min(maxDelta, u.deltaKappa))
+  }));
+}
+
+File 3: server/biollm/organism/critic/crystallization.ts
+typescript/**
+ * Logic Protein Crystallization
+ * Paths that repeatedly perform well become O(1) shortcuts
+ * 
+ * This is the formation of:
+ * - Reflexes
+ * - Intuitions
+ * - Cached solutions
+ * - Semantic memory
+ */
+
+import { ManifoldCoordinate } from '../chr12/spatial-state';
+
+/**
+ * A candidate for crystallization
+ */
+export interface ProteinCandidate {
+  id: string;
+  triggerRegion: ManifoldCoordinate;
+  targetRegion: ManifoldCoordinate;
+  path: ManifoldCoordinate[];
+  successCount: number;
+  failureCount: number;
+  scores: number[];
+  lastUpdated: number;  // Tick number
+}
+
+/**
+ * A crystallized Logic Protein
+ */
+export interface LogicProtein {
+  id: string;
+  triggerRegion: ManifoldCoordinate;
+  targetRegion: ManifoldCoordinate;
+  cachedPath: ManifoldCoordinate[];
+  averageScore: number;
+  crystallizedAt: number;  // Tick number
+  usageCount: number;
+}
+
+/**
+ * Crystallization thresholds
+ */
+export interface CrystallizationConfig {
+  minSuccessCount: number;      // Default 10
+  minAverageScore: number;      // Default 0.85
+  maxVariance: number;          // Default 0.1
+  maxFailureRatio: number;      // Default 0.1
+}
+
+const DEFAULT_CRYSTALLIZATION_CONFIG: CrystallizationConfig = {
+  minSuccessCount: 10,
+  minAverageScore: 0.85,
+  maxVariance: 0.1,
+  maxFailureRatio: 0.1
+};
+
+/**
+ * Compute average score from history
+ */
+export function computeAverageScore(scores: number[]): number {
+  if (scores.length === 0) return 0;
+  return scores.reduce((a, b) => a + b, 0) / scores.length;
+}
+
+/**
+ * Compute variance of scores
+ */
+export function computeScoreVariance(scores: number[]): number {
+  if (scores.length < 2) return 0;
+  
+  const mean = computeAverageScore(scores);
+  const squaredDiffs = scores.map(s => Math.pow(s - mean, 2));
+  return squaredDiffs.reduce((a, b) => a + b, 0) / scores.length;
+}
+
+/**
+ * Check if a candidate should crystallize into a Logic Protein
+ */
+export function shouldCrystallize(
+  candidate: ProteinCandidate,
+  config: CrystallizationConfig = DEFAULT_CRYSTALLIZATION_CONFIG
+): boolean {
+  // Must have enough successful traversals
+  if (candidate.successCount < config.minSuccessCount) {
+    return false;
+  }
+  
+  // Failure ratio must be low
+  const totalAttempts = candidate.successCount + candidate.failureCount;
+  const failureRatio = candidate.failureCount / totalAttempts;
+  if (failureRatio > config.maxFailureRatio) {
+    return false;
+  }
+  
+  // Average score must be high
+  const averageScore = computeAverageScore(candidate.scores);
+  if (averageScore < config.minAverageScore) {
+    return false;
+  }
+  
+  // Variance must be low (consistent performance)
+  const variance = computeScoreVariance(candidate.scores);
+  if (variance > config.maxVariance) {
+    return false;
+  }
+  
+  return true;
+}
+
+/**
+ * Crystallize a candidate into a Logic Protein
+ */
+export function crystallize(
+  candidate: ProteinCandidate,
+  currentTick: number
+): LogicProtein {
+  return {
+    id: `protein_${candidate.id}`,
+    triggerRegion: candidate.triggerRegion,
+    targetRegion: candidate.targetRegion,
+    cachedPath: [...candidate.path],
+    averageScore: computeAverageScore(candidate.scores),
+    crystallizedAt: currentTick,
+    usageCount: 0
+  };
+}
+
+/**
+ * Check if a coordinate is within a trigger region
+ */
+export function isInTriggerRegion(
+  coord: ManifoldCoordinate,
+  trigger: ManifoldCoordinate,
+  radius: number = 0.1
+): boolean {
+  const distance = Math.sqrt(
+    Math.pow(coord.u - trigger.u, 2) +
+    Math.pow(coord.v - trigger.v, 2) +
+    Math.pow(coord.w - trigger.w, 2)
+  );
+  return distance <= radius;
+}
+
+/**
+ * Create a new protein candidate
+ */
+export function createCandidate(
+  id: string,
+  triggerRegion: ManifoldCoordinate,
+  targetRegion: ManifoldCoordinate,
+  path: ManifoldCoordinate[],
+  initialScore: number,
+  currentTick: number
+): ProteinCandidate {
+  return {
+    id,
+    triggerRegion,
+    targetRegion,
+    path: [...path],
+    successCount: 1,
+    failureCount: 0,
+    scores: [initialScore],
+    lastUpdated: currentTick
+  };
+}
+
+/**
+ * Update a candidate with a new traversal result
+ */
+export function updateCandidate(
+  candidate: ProteinCandidate,
+  success: boolean,
+  score: number,
+  currentTick: number
+): ProteinCandidate {
+  return {
+    ...candidate,
+    successCount: success ? candidate.successCount + 1 : candidate.successCount,
+    failureCount: success ? candidate.failureCount : candidate.failureCount + 1,
+    scores: success ? [...candidate.scores, score] : candidate.scores,
+    lastUpdated: currentTick
+  };
+}
+
+File 4: server/biollm/organism/critic/index.ts
+typescriptexport * from './path-critic';
+export * from './curvature-gradient';
+export * from './crystallization';
+
+TEST FILES TO CREATE
+File 5: server/biollm/organism/critic/__tests__/path-critic.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import {
+  computeEfficiency,
+  computeDirectness,
+  computeStability,
+  evaluatePath,
+  quickEvaluate,
+  PathEvaluation,
+  CriticResult
+} from '../path-critic';
+import { ManifoldCoordinate } from '../../chr12/spatial-state';
+import { OAMState } from '../../temporal/tick-types';
+
+describe('PathCritic', () => {
+  describe('computeEfficiency', () => {
+    it('returns 1.0 for optimal energy usage', () => {
+      const efficiency = computeEfficiency(1.0, 10, 0.1);
+      expect(efficiency).toBe(1.0);
+    });
+
+    it('returns < 1.0 for wasteful energy usage', () => {
+      const efficiency = computeEfficiency(2.0, 10, 0.1);
+      expect(efficiency).toBe(0.5);
+    });
+
+    it('returns 1.0 for zero energy used', () => {
+      const efficiency = computeEfficiency(0, 10, 0.1);
+      expect(efficiency).toBe(1.0);
+    });
+
+    it('returns 0.0 for zero path length', () => {
+      const efficiency = computeEfficiency(1.0, 0, 0.1);
+      expect(efficiency).toBe(0.0);
+    });
+
+    it('caps at 1.0 for better-than-optimal', () => {
+      const efficiency = computeEfficiency(0.5, 10, 0.1);
+      expect(efficiency).toBe(1.0);
+    });
+  });
+
+  describe('computeDirectness', () => {
+    it('returns 1.0 for straight path', () => {
+      const path: ManifoldCoordinate[] = [
+        { u: 0, v: 0, w: 0 },
+        { u: 1, v: 0, w: 0 }
+      ];
+      const directness = computeDirectness(path);
+      expect(directness).toBeCloseTo(1.0, 5);
+    });
+
+    it('returns < 1.0 for curved path', () => {
+      const path: ManifoldCoordinate[] = [
+        { u: 0, v: 0, w: 0 },
+        { u: 0.5, v: 0.5, w: 0 },
+        { u: 1, v: 0, w: 0 }
+      ];
+      const directness = computeDirectness(path);
+      expect(directness).toBeLessThan(1.0);
+    });
+
+    it('returns 1.0 for single point', () => {
+      const path: ManifoldCoordinate[] = [{ u: 0, v: 0, w: 0 }];
+      const directness = computeDirectness(path);
+      expect(directness).toBe(1.0);
+    });
+
+    it('returns 1.0 for empty path', () => {
+      const directness = computeDirectness([]);
+      expect(directness).toBe(1.0);
+    });
+  });
+
+  describe('computeStability', () => {
+    it('returns 1.0 for constant OAM', () => {
+      const oamHistory: OAMState[] = [
+        { l: 1, state: 'FLOWING' },
+        { l: 1, state: 'FLOWING' },
+        { l: 1, state: 'FLOWING' }
+      ];
+      const stability = computeStability(oamHistory);
+      expect(stability).toBe(1.0);
+    });
+
+    it('returns < 1.0 for varying OAM', () => {
+      const oamHistory: OAMState[] = [
+        { l: 0, state: 'CAPTURED' },
+        { l: 2, state: 'DRIFTING' },
+        { l: 3, state: 'UNSTABLE' }
+      ];
+      const stability = computeStability(oamHistory);
+      expect(stability).toBeLessThan(1.0);
+    });
+
+    it('returns 1.0 for single OAM', () => {
+      const oamHistory: OAMState[] = [{ l: 2, state: 'DRIFTING' }];
+      const stability = computeStability(oamHistory);
+      expect(stability).toBe(1.0);
+    });
+
+    it('returns value in [0, 1] range', () => {
+      const oamHistory: OAMState[] = [
+        { l: 0, state: 'CAPTURED' },
+        { l: 3, state: 'UNSTABLE' },
+        { l: 0, state: 'CAPTURED' },
+        { l: 3, state: 'UNSTABLE' }
+      ];
+      const stability = computeStability(oamHistory);
+      expect(stability).toBeGreaterThanOrEqual(0);
+      expect(stability).toBeLessThanOrEqual(1);
+    });
+  });
+
+  describe('evaluatePath', () => {
+    const straightPath: ManifoldCoordinate[] = [
+      { u: 0, v: 0, w: 0 },
+      { u: 0.5, v: 0, w: 0 },
+      { u: 1, v: 0, w: 0 }
+    ];
+    const stableOAM: OAMState[] = [
+      { l: 1, state: 'FLOWING' },
+      { l: 1, state: 'FLOWING' },
+      { l: 1, state: 'FLOWING' }
+    ];
+
+    it('produces score in [0, 1] range', () => {
+      const result = evaluatePath(straightPath, 0.3, stableOAM, true);
+      expect(result.evaluation.score).toBeGreaterThanOrEqual(0);
+      expect(result.evaluation.score).toBeLessThanOrEqual(1);
+    });
+
+    it('successful high-quality path is crystallization candidate', () => {
+      const result = evaluatePath(straightPath, 0.3, stableOAM, true);
+      expect(result.evaluation.score).toBeGreaterThan(0.85);
+      expect(result.crystallizationCandidate).toBe(true);
+    });
+
+    it('failed path is not crystallization candidate', () => {
+      const result = evaluatePath(straightPath, 0.3, stableOAM, false);
+      expect(result.crystallizationCandidate).toBe(false);
+    });
+
+    it('produces curvature gradient', () => {
+      const result = evaluatePath(straightPath, 0.3, stableOAM, true);
+      expect(result.curvatureGradient).toBeDefined();
+      expect(Array.isArray(result.curvatureGradient)).toBe(true);
+    });
+
+    it('high-quality success produces negative curvature (flattening)', () => {
+      const result = evaluatePath(straightPath, 0.3, stableOAM, true);
+      if (result.curvatureGradient.length > 0) {
+        expect(result.curvatureGradient[0].deltaKappa).toBeLessThan(0);
+      }
+    });
+
+    it('failure produces positive curvature (steepening)', () => {
+      const result = evaluatePath(straightPath, 0.3, stableOAM, false);
+      expect(result.curvatureGradient.length).toBe(1);
+      expect(result.curvatureGradient[0].deltaKappa).toBeGreaterThan(0);
+    });
+  });
+
+  describe('quickEvaluate', () => {
+    it('returns 0 for failure', () => {
+      expect(quickEvaluate(false, 1.0, 10)).toBe(0);
+    });
+
+    it('returns efficiency for success', () => {
+      const score = quickEvaluate(true, 1.0, 10);
+      expect(score).toBe(1.0);
+    });
+  });
+});
+
+File 6: server/biollm/organism/critic/__tests__/curvature-gradient.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import {
+  computeCurvatureUpdate,
+  aggregateUpdates,
+  gradientMagnitude,
+  clampGradient,
+  CurvatureUpdate
+} from '../curvature-gradient';
+import { ManifoldCoordinate } from '../../chr12/spatial-state';
+
+describe('CurvatureGradient', () => {
+  const samplePath: ManifoldCoordinate[] = [
+    { u: 0, v: 0, w: 0 },
+    { u: 0.5, v: 0.5, w: 0.5 },
+    { u: 1, v: 1, w: 1 }
+  ];
+
+  describe('computeCurvatureUpdate', () => {
+    it('failure produces positive curvature at failure point', () => {
+      const updates = computeCurvatureUpdate(samplePath, 0.5, false);
+      expect(updates).toHaveLength(1);
+      expect(updates[0].deltaKappa).toBeGreaterThan(0);
+      expect(updates[0].coord).toEqual(samplePath[samplePath.length - 1]);
+    });
+
+    it('high-score success produces negative curvature along path', () => {
+      const updates = computeCurvatureUpdate(samplePath, 0.9, true);
+      expect(updates).toHaveLength(samplePath.length);
+      updates.forEach(u => {
+        expect(u.deltaKappa).toBeLessThan(0);
+      });
+    });
+
+    it('low-score success produces mild negative curvature', () => {
+      const updates = computeCurvatureUpdate(samplePath, 0.3, true);
+      expect(updates).toHaveLength(samplePath.length);
+      updates.forEach(u => {
+        expect(u.deltaKappa).toBeLessThan(0);
+        expect(u.deltaKappa).toBeGreaterThan(-0.05);  // Mild
+      });
+    });
+
+    it('medium-score success produces no updates', () => {
+      const updates = computeCurvatureUpdate(samplePath, 0.6, true);
+      expect(updates).toHaveLength(0);
+    });
+
+    it('empty path produces no updates', () => {
+      const updates = computeCurvatureUpdate([], 0.9, true);
+      expect(updates).toHaveLength(0);
+    });
+
+    it('higher score produces stronger flattening', () => {
+      const updates09 = computeCurvatureUpdate(samplePath, 0.9, true);
+      const updates08 = computeCurvatureUpdate(samplePath, 0.8, true);
+      
+      const mag09 = gradientMagnitude(updates09);
+      const mag08 = gradientMagnitude(updates08);
+      
+      expect(mag09).toBeGreaterThan(mag08);
+    });
+  });
+
+  describe('aggregateUpdates', () => {
+    it('combines updates at same coordinate', () => {
+      const updates: CurvatureUpdate[] = [
+        { coord: { u: 0, v: 0, w: 0 }, deltaKappa: -0.1 },
+        { coord: { u: 0, v: 0, w: 0 }, deltaKappa: -0.1 },
+        { coord: { u: 1, v: 1, w: 1 }, deltaKappa: -0.05 }
+      ];
+      
+      const aggregated = aggregateUpdates(updates);
+      expect(aggregated.size).toBe(2);
+      
+      const originKey = '0.000000,0.000000,0.000000';
+      expect(aggregated.get(originKey)?.deltaKappa).toBeCloseTo(-0.2, 5);
+    });
+  });
+
+  describe('gradientMagnitude', () => {
+    it('computes sum of absolute deltas', () => {
+      const updates: CurvatureUpdate[] = [
+        { coord: { u: 0, v: 0, w: 0 }, deltaKappa: -0.1 },
+        { coord: { u: 1, v: 1, w: 1 }, deltaKappa: 0.2 }
+      ];
+      
+      const magnitude = gradientMagnitude(updates);
+      expect(magnitude).toBeCloseTo(0.3, 5);
+    });
+
+    it('returns 0 for empty updates', () => {
+      expect(gradientMagnitude([])).toBe(0);
+    });
+  });
+
+  describe('clampGradient', () => {
+    it('clamps extreme values', () => {
+      const updates: CurvatureUpdate[] = [
+        { coord: { u: 0, v: 0, w: 0 }, deltaKappa: -1.0 },
+        { coord: { u: 1, v: 1, w: 1 }, deltaKappa: 1.0 }
+      ];
+      
+      const clamped = clampGradient(updates, 0.5);
+      expect(clamped[0].deltaKappa).toBe(-0.5);
+      expect(clamped[1].deltaKappa).toBe(0.5);
+    });
+
+    it('preserves values within range', () => {
+      const updates: CurvatureUpdate[] = [
+        { coord: { u: 0, v: 0, w: 0 }, deltaKappa: -0.1 }
+      ];
+      
+      const clamped = clampGradient(updates, 0.5);
+      expect(clamped[0].deltaKappa).toBe(-0.1);
+    });
+  });
+});
+
+File 7: server/biollm/organism/critic/__tests__/crystallization.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import {
+  shouldCrystallize,
+  crystallize,
+  isInTriggerRegion,
+  createCandidate,
+  updateCandidate,
+  computeAverageScore,
+  computeScoreVariance,
+  ProteinCandidate,
+  LogicProtein
+} from '../crystallization';
+import { ManifoldCoordinate } from '../../chr12/spatial-state';
+
+describe('Crystallization', () => {
+  const triggerRegion: ManifoldCoordinate = { u: 0, v: 0, w: 0 };
+  const targetRegion: ManifoldCoordinate = { u: 1, v: 1, w: 1 };
+  const samplePath: ManifoldCoordinate[] = [
+    triggerRegion,
+    { u: 0.5, v: 0.5, w: 0.5 },
+    targetRegion
+  ];
+
+  describe('computeAverageScore', () => {
+    it('computes correct average', () => {
+      expect(computeAverageScore([0.8, 0.9, 1.0])).toBeCloseTo(0.9, 5);
+    });
+
+    it('returns 0 for empty array', () => {
+      expect(computeAverageScore([])).toBe(0);
+    });
+  });
+
+  describe('computeScoreVariance', () => {
+    it('returns 0 for constant scores', () => {
+      expect(computeScoreVariance([0.9, 0.9, 0.9])).toBe(0);
+    });
+
+    it('returns positive variance for varying scores', () => {
+      const variance = computeScoreVariance([0.7, 0.8, 0.9, 1.0]);
+      expect(variance).toBeGreaterThan(0);
+    });
+
+    it('returns 0 for single score', () => {
+      expect(computeScoreVariance([0.9])).toBe(0);
+    });
+  });
+
+  describe('shouldCrystallize', () => {
+    it('returns true for high-quality consistent candidate', () => {
+      const candidate: ProteinCandidate = {
+        id: 'test',
+        triggerRegion,
+        targetRegion,
+        path: samplePath,
+        successCount: 15,
+        failureCount: 0,
+        scores: [0.9, 0.88, 0.91, 0.89, 0.9, 0.88, 0.91, 0.89, 0.9, 0.88],
+        lastUpdated: 100
+      };
+      
+      expect(shouldCrystallize(candidate)).toBe(true);
+    });
+
+    it('returns false for insufficient successes', () => {
+      const candidate: ProteinCandidate = {
+        id: 'test',
+        triggerRegion,
+        targetRegion,
+        path: samplePath,
+        successCount: 5,  // Below threshold
+        failureCount: 0,
+        scores: [0.9, 0.9, 0.9, 0.9, 0.9],
+        lastUpdated: 100
+      };
+      
+      expect(shouldCrystallize(candidate)).toBe(false);
+    });
+
+    it('returns false for low average score', () => {
+      const candidate: ProteinCandidate = {
+        id: 'test',
+        triggerRegion,
+        targetRegion,
+        path: samplePath,
+        successCount: 15,
+        failureCount: 0,
+        scores: [0.6, 0.65, 0.7, 0.6, 0.65, 0.7, 0.6, 0.65, 0.7, 0.6],  // Avg ~0.65
+        lastUpdated: 100
+      };
+      
+      expect(shouldCrystallize(candidate)).toBe(false);
+    });
+
+    it('returns false for high variance', () => {
+      const candidate: ProteinCandidate = {
+        id: 'test',
+        triggerRegion,
+        targetRegion,
+        path: samplePath,
+        successCount: 15,
+        failureCount: 0,
+        scores: [0.5, 1.0, 0.5, 1.0, 0.5, 1.0, 0.5, 1.0, 0.5, 1.0],  // High variance
+        lastUpdated: 100
+      };
+      
+      expect(shouldCrystallize(candidate)).toBe(false);
+    });
+
+    it('returns false for high failure ratio', () => {
+      const candidate: ProteinCandidate = {
+        id: 'test',
+        triggerRegion,
+        targetRegion,
+        path: samplePath,
+        successCount: 10,
+        failureCount: 5,  // 33% failure rate
+        scores: [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9],
+        lastUpdated: 100
+      };
+      
+      expect(shouldCrystallize(candidate)).toBe(false);
+    });
+  });
+
+  describe('crystallize', () => {
+    it('creates Logic Protein from candidate', () => {
+      const candidate: ProteinCandidate = {
+        id: 'test',
+        triggerRegion,
+        targetRegion,
+        path: samplePath,
+        successCount: 15,
+        failureCount: 0,
+        scores: [0.9, 0.9, 0.9],
+        lastUpdated: 100
+      };
+      
+      const protein = crystallize(candidate, 200);
+      
+      expect(protein.id).toBe('protein_test');
+      expect(protein.triggerRegion).toEqual(triggerRegion);
+      expect(protein.targetRegion).toEqual(targetRegion);
+      expect(protein.cachedPath).toEqual(samplePath);
+      expect(protein.averageScore).toBeCloseTo(0.9, 5);
+      expect(protein.crystallizedAt).toBe(200);
+      expect(protein.usageCount).toBe(0);
+    });
+  });
+
+  describe('isInTriggerRegion', () => {
+    it('returns true for point within radius', () => {
+      const coord: ManifoldCoordinate = { u: 0.05, v: 0.05, w: 0.05 };
+      expect(isInTriggerRegion(coord, triggerRegion, 0.1)).toBe(true);
+    });
+
+    it('returns false for point outside radius', () => {
+      const coord: ManifoldCoordinate = { u: 0.5, v: 0.5, w: 0.5 };
+      expect(isInTriggerRegion(coord, triggerRegion, 0.1)).toBe(false);
+    });
+
+    it('returns true for exact match', () => {
+      expect(isInTriggerRegion(triggerRegion, triggerRegion, 0.1)).toBe(true);
+    });
+  });
+
+  describe('createCandidate', () => {
+    it('creates candidate with initial values', () => {
+      const candidate = createCandidate('test', triggerRegion, targetRegion, samplePath, 0.9, 100);
+      
+      expect(candidate.id).toBe('test');
+      expect(candidate.successCount).toBe(1);
+      expect(candidate.failureCount).toBe(0);
+      expect(candidate.scores).toEqual([0.9]);
+      expect(candidate.lastUpdated).toBe(100);
+    });
+  });
+
+  describe('updateCandidate', () => {
+    it('increments success count on success', () => {
+      const candidate = createCandidate('test', triggerRegion, targetRegion, samplePath, 0.9, 100);
+      const updated = updateCandidate(candidate, true, 0.88, 150);
+      
+      expect(updated.successCount).toBe(2);
+      expect(updated.failureCount).toBe(0);
+      expect(updated.scores).toEqual([0.9, 0.88]);
+      expect(updated.lastUpdated).toBe(150);
+    });
+
+    it('increments failure count on failure', () => {
+      const candidate = createCandidate('test', triggerRegion, targetRegion, samplePath, 0.9, 100);
+      const updated = updateCandidate(candidate, false, 0, 150);
+      
+      expect(updated.successCount).toBe(1);
+      expect(updated.failureCount).toBe(1);
+      expect(updated.scores).toEqual([0.9]);  // Score not added on failure
+    });
+  });
+});
+
+EXECUTION SEQUENCE
+bash# Step 1: Create critic module directory
+mkdir -p server/biollm/organism/critic/__tests__
+
+# Step 2: Create all source files
+# - path-critic.ts
+# - curvature-gradient.ts
+# - crystallization.ts
+# - index.ts
+
+# Step 3: Create all test files
+# - path-critic.test.ts
+# - curvature-gradient.test.ts
+# - crystallization.test.ts
+
+# Step 4: Run critic tests
+npx vitest run path-critic.test.ts
+npx vitest run curvature-gradient.test.ts
+npx vitest run crystallization.test.ts
+
+# Step 5: Run full suite
+npx vitest run --reporter=verbose 2>&1 | tail -50
+
+# Step 6: TSC check
+npx tsc --noEmit
+
+SUCCESS CRITERIA
+
+path-critic.test.ts: All tests pass
+curvature-gradient.test.ts: All tests pass
+crystallization.test.ts: All tests pass
+Full suite: 307+ tests pass (baseline + new critic tests)
+TSC: Clean
+Critical invariants:
+
+Score always in [0, 1]
+High-quality success → negative curvature (flattening)
+Failure → positive curvature (steepening)
+Crystallization requires high score + low variance + sufficient successes
+
+
+
+
+FAILURE PROTOCOL
+If any test fails:
+
+Report raw failure output
+Do not attempt silent fix
+Await directive
+
+
+Execute Contract 5. Report raw output at each step.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

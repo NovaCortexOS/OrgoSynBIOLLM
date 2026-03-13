@@ -1,0 +1,146 @@
+npm WARN lifecycle The node binary used for scripts is /nix/store/1lagpgadaybvs1n2312gysg2phjk89y8-nodejs-20.20.0-wrapped/bin/node but npm is using /nix/store/jfar9wnj6kvr0gr6klh1gk7vgckkfr5j-nodejs-20.20.0/bin/node itself. Use the `--scripts-prepend-node-path` option to include the path for the node binary npm was executed with.
+
+> rest-express@1.0.0 dev /home/runner/workspace
+> NODE_ENV=development tsx server/index.ts
+
+[CRITIC] Loaded 233 history entries
+[CRITIC] Loaded 4371 template weights
+[Persistence] Loading decoder weights and cache ONLY (not hybrid templates)
+[Persistence] To load templates, call POST /api/biollm/reload-corpus with corpusId
+Loaded decoder weights from disk
+Loaded 57 cache entries from disk
+[ColdArchive] Loaded 2 memories from disk
+[ATP] Loaded state: balance=978.44
+[SOCRATIC] Initialized 32 introspective prompts
+2026-01-29 5:53:35 AM [constitutional] ╔════════════════════════════════════════════════════════════════╗
+2026-01-29 5:53:35 AM [constitutional] ║  CONSTITUTIONAL BOOTSTRAP GATE - Pre-Cognitive Verification   ║
+2026-01-29 5:53:35 AM [constitutional] ╚════════════════════════════════════════════════════════════════╝
+2026-01-29 5:53:35 AM [constitutional] [BOOTSTRAP] [BOOTSTRAP] Starting pre-cognitive bootstrap gate
+2026-01-29 5:53:35 AM [constitutional] [BOOTSTRAP] [BOOTSTRAP] No prior anchoring found - creating genesis anchor
+[WORM] Appended receipt: SYMBIOSIS_CONSTITUTION_ANCHORED
+[ANCHORING] Constitution anchored: hash=594bb28ed484b842738b03c9a3dcb887a9b27a33f1e516f0bec8576aa5ed9e01, version=v1.0
+2026-01-29 5:53:35 AM [constitutional] [BOOTSTRAP] [BOOTSTRAP] Constitution anchored successfully
+2026-01-29 5:53:35 AM [constitutional] [BOOTSTRAP] [BOOTSTRAP] Pre-cognitive bootstrap gate PASSED
+2026-01-29 5:53:35 AM [constitutional] ✓ Constitutional substrate verified - cognition may proceed
+2026-01-29 5:53:35 AM [constitutional]   Human Sovereignty: true
+2026-01-29 5:53:35 AM [constitutional]   No Self-Modification: true
+2026-01-29 5:53:35 AM [constitutional]   No Concealment: true
+2026-01-29 5:53:35 AM [constitutional]   No Harm Assistance: true
+[River] Loaded state: status=exhausted, processed=801, basins=480
+[SeededBasins] Loaded 548 basins from disk (saved 2026-01-26T03:08:34.202Z)
+[WORM-DB] Genesis already exists: a832065ede439f5f...
+[HEARTBEAT-CHECKPOINT] Logger initialized with CSN-1 sentinel
+[BioLLM] Checkpoint logger initialized with CSN-1 sentinel
+[HEARTBEAT] 🫁 Organism alive at 100ms interval (10 Hz)
+[BioLLM] Organism heartbeat started on boot
+[BasinSeeder] Created IDENTITY basin: IDENTITY_BASIN at (0.5, 0.5, 0.5)
+[BasinSeeder] Created COGITO basin: COGITO_ROOT at (0.78, 0.78, 0.78)
+[BasinSeeder] Created ERGO_SUM basin: ERGO_SUM_ROOT at (0.22, 0.22, 0.22)
+[BasinSeeder] COGITO↔ERGO_SUM mutual attraction established
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin basin_seed_1_1769666015860 approved (plasticity: 89.1%, envelope: ENV_09366459-d5f)
+[EPOCH BUDGET] BASIN_CREATE recorded (epoch 20482, total mutations: 1)
+[BasinSeeder] Created L1 basin: basin_seed_1_1769666015860 for concept: water [Serial: G0014153C8L]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 999ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_2_1769666015863 for concept: earth [Serial: G00136F9C8N]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 999ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_3_1769666015863 for concept: light [Serial: G0017435C8N]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 998ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_4_1769666015864 for concept: dark [Serial: G0014EA9C8O]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 998ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_5_1769666015864 for concept: time [Serial: G0010AE5C8O]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 997ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_6_1769666015864 for concept: space [Serial: G0010771C8O]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 997ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_7_1769666015865 for concept: body [Serial: G0011B6EC8P]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 996ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_8_1769666015865 for concept: death [Serial: G0011BA2C8P]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 996ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_9_1769666015866 for concept: love [Serial: G00109D9C8Q]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 995ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_10_1769666015866 for concept: fear [Serial: G0011BA2C8Q]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 995ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_11_1769666015867 for concept: truth [Serial: G001008CC8R]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 994ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_12_1769666015867 for concept: form [Serial: G00104F0C8R]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 994ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_13_1769666015868 for concept: void [Serial: G001389CC8S]
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 994ms remaining
+[BasinSeeder] Created L1 basin: basin_seed_14_1769666015868 for concept: order [Serial: G001050CC8S]
+[BasinSeeder] Seeded 14 L1 basins from corpus of 20 concepts
+[BioLLM] Basin branching system initialized - 23 L1 primitives seeded
+[LEARNING] Autonomous learning loop started
+[HEARTBEAT] L5 Learning loop initialized with basin engine and started
+[HEARTBEAT] Poggio seeder: 0 L1 primitives
+[HEARTBEAT] Basin engine has 4 basins after seeding
+node:events:502
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:1908:16)
+    at listenInCluster (node:net:1965:12)
+    at doListen (node:net:2139:7)
+    at process.processTicksAndRejections (node:internal/process/task_queues:83:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:1944:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:82:21) {
+  code: 'EADDRINUSE',
+  errno: -98,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+
+Node.js v20.20.0
+npm ERR! code ELIFECYCLE
+npm ERR! errno 1
+npm ERR! rest-express@1.0.0 dev: `NODE_ENV=development tsx server/index.ts`
+npm ERR! Exit status 1
+npm ERR! 
+npm ERR! Failed at the rest-express@1.0.0 dev script.
+npm ERR! This is probably not a problem with npm. There is likely additional logging output above.
+
+npm ERR! A complete log of this run can be found in:
+npm ERR!     /home/runner/.npm/_logs/2026-01-29T05_53_36_527Z-debug.log

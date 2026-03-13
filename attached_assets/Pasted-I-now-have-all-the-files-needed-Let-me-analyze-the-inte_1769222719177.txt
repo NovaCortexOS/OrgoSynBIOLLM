@@ -1,0 +1,50 @@
+I now have all the files needed. Let me analyze the integration gap and create the fix.
+Integration Analysis
+Looking at the code, I can see the exact problem:
+Current Flow (Broken):
+SUBMIT_QUERY → motor-handler.seedTowerLattice(128 towers) 
+             → percept-emitter.setTowerGrid(seededTowers)
+             → Variance-based phase detection (0.015 threshold)
+             → NO constitutional basins, NO Kondo propagation
+Target Flow (Correct):
+SUBMIT_QUERY → SemanticTowerGrid.initialize(2048 towers)
+             → SemanticTowerGrid.loadBasinsFromManifold()
+             → SemanticTowerGrid.processQuery()
+             → SNR > 3.0 AND alignment > 0.85 phase-lock
+             → Kondo propagation to neighbors (κ=0.3, γ=0.1)
+             → Constitutional basin crystallization
+The key insight: semantic-tower-grid.ts already has everything implemented correctly. It's just not being called by the PAP layer. The motor-handler creates its own simplified 128-tower seeding instead of using the full SemanticTowerGrid class.
+Let me create the integration patch files:6 stepsCopy integration package to outputs for user downloadbashcp -r /home/claude/biollm-integration /mnt/user-data/outputs/Outputexit code 0Presented 4 filesL5 Integration Package Complete
+I've created a complete integration package with 4 files:
+1. motor-handler-integrated.ts - Drop-in replacement that:
+
+Uses SemanticTowerGrid singleton (2,048 towers)
+Loads constitutional basins from manifold on first query
+Routes queries through grid.processQuery() for proper phase-lock detection
+Preserves backward compatibility with percept-emitter
+
+2. pap-types-patch.ts - Shows the constant and type changes:
+
+TOWER_COUNT: 128 → 2048
+Adds L5_PHASE_LOCK_THRESHOLDS with correct values
+Documents the L5Evidence interface for WORM receipts
+
+3. verify-integration.js - Verification script that tests:
+
+Tower count = 2048
+Constitutional basins loaded
+Phase-lock achieved on sovereignty query
+Kondo propagation (multiple towers activated)
+
+4. README.md - Step-by-step integration instructions with rollback procedure
+Quick Integration
+bash# Replace motor-handler.ts
+cp biollm-integration/motor-handler-integrated.ts server/biollm/pap/motor-handler.ts
+
+# Update TOWER_COUNT in pap-types.ts
+# Change: export const TOWER_COUNT = 128;
+# To:     export const TOWER_COUNT = 2048;
+
+# Restart server and verify
+node biollm-integration/verify-integration.js
+The integration closes the gap between the fully-implemented SemanticTowerGrid class and the PAP layer that was bypassing it.

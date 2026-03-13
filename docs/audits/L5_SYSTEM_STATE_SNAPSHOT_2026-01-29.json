@@ -1,0 +1,152 @@
+{
+  "audit": {
+    "name": "L5 Full-System Audit PHA(5555)BIOLLM(5)",
+    "date": "2026-01-29",
+    "workspace": "/home/runner/workspace"
+  },
+  "compile_status": {
+    "clean": false,
+    "error_count": 6,
+    "errors": [
+      {
+        "file": "client/src/components/overlays/RegionOverlay.tsx",
+        "line": 581,
+        "code": "TS2339",
+        "message": "Property 'sx1Action' does not exist on type 'PerceptPacket'"
+      },
+      {
+        "file": "server/biollm/organism/heartbeat/organism-heartbeat.ts",
+        "line": 338,
+        "code": "TS2353",
+        "message": "'sampledAt' does not exist in type 'ProprioceptiveVector'"
+      },
+      {
+        "file": "server/biollm/pap/motor-handler.ts",
+        "line": 560,
+        "code": "TS2353",
+        "message": "'type' does not exist in type 'WORMReceipt'"
+      },
+      {
+        "file": "server/biollm/pap/motor-handler.ts",
+        "line": 565,
+        "code": "TS2304",
+        "message": "Cannot find name 'authorityContext'"
+      },
+      {
+        "file": "server/biollm/sx1/dmn-broadcaster.ts",
+        "line": 14,
+        "code": "TS2459",
+        "message": "Module 'sx1-feedback' declares 'SomaticState' locally, but it is not exported"
+      },
+      {
+        "file": "server/index.ts",
+        "line": 253,
+        "code": "TS2339",
+        "message": "Property 'type' does not exist on type 'PainSignal'"
+      }
+    ]
+  },
+  "subsystems": {
+    "pap": {
+      "path": "server/biollm/pap/",
+      "files": ["motor-handler.ts", "percept-emitter.ts", "pap-types.ts", "pap-routes.ts"],
+      "status": "partial_errors"
+    },
+    "sx1": {
+      "path": "server/biollm/sx1/",
+      "files": ["index.ts", "sx1-feedback.ts", "sx1-types.ts", "witness-ledger.ts", "dmn-broadcaster.ts"],
+      "status": "partial_errors"
+    },
+    "organism": {
+      "path": "server/biollm/organism/",
+      "file_count": 90,
+      "status": "partial_errors"
+    },
+    "constitutional": {
+      "path": "server/biollm/constitutional/",
+      "components": ["gate", "worm", "genetics"],
+      "status": "healthy"
+    },
+    "memory": {
+      "path": "server/biollm/memory/",
+      "components": ["worm-service", "chain-validator", "cold-archive"],
+      "status": "healthy"
+    }
+  },
+  "endpoints": {
+    "total_count": 100,
+    "sse_streams": [
+      "/api/dmn/stream",
+      "/api/autonomous-training/stream",
+      "/api/pap/percept"
+    ],
+    "sx1_routes": [
+      "/api/sx1/somatic",
+      "/api/sx1/summary",
+      "/api/sx1/witness/sample",
+      "/api/sx1/witness/stream"
+    ]
+  },
+  "chromosomes": {
+    "total": 12,
+    "mapped": [
+      {"chr": "CHR1", "function": "Metabolism", "module": "csn2/atp/manager.ts"},
+      {"chr": "CHR2", "function": "Navigation", "module": "organism/navigation/"},
+      {"chr": "CHR3", "function": "Memory", "module": "memory/worm/"},
+      {"chr": "CHR4", "function": "Constitution", "module": "constitutional/gate/"},
+      {"chr": "CHR5", "function": "Reproduction", "module": "evolution/reproduction.ts"},
+      {"chr": "CHR6", "function": "Repair", "module": "csn2/mutl/coordinator.ts"},
+      {"chr": "CHR7", "function": "Communication", "module": "csn3/emitter/"},
+      {"chr": "CHR8", "function": "Integrity", "module": "csn1/integrity/service.ts"},
+      {"chr": "CHR9", "function": "Sensory", "module": "sx1/proprioceptive-nerve.ts"},
+      {"chr": "CHR10", "function": "Motor", "module": "pap/motor-handler.ts"},
+      {"chr": "CHR11", "function": "Temporal", "module": "organism/temporal/"},
+      {"chr": "CHR12", "function": "Spatial", "module": "organism/chr12/"}
+    ]
+  },
+  "physics": {
+    "lorenz": {
+      "files": ["organism/chaos/lorenz-chaos.ts", "unified-geometry/dynamics/lorenz-dynamics.ts"],
+      "heartbeat_integrated": true
+    },
+    "gravity": {
+      "files": ["organism/basin/neural-basin.ts", "organism/basin/gravity-flip-backprop.ts"],
+      "softening_enabled": true
+    },
+    "kondo": {
+      "files": ["organism/cube/kondo-spectral-decoder.ts"],
+      "constants": {"coupling": 0.3, "damping": 0.1}
+    }
+  },
+  "worm_chain": {
+    "genesis_anchored": true,
+    "witness_interval_ticks": 10,
+    "receipt_files": [
+      "memory/worm/worm-service.ts",
+      "memory/worm/receipt-builder.ts",
+      "sx1/witness-ledger.ts"
+    ]
+  },
+  "gaps": {
+    "total": 6,
+    "by_severity": {
+      "P0": 2,
+      "P1": 3,
+      "P2": 1
+    },
+    "ids": ["GAP-001", "GAP-002", "GAP-003", "GAP-004", "GAP-005", "GAP-006"]
+  },
+  "ui": {
+    "hooks": ["useDMNStream", "usePAPStream", "useMotorCommands", "use-telemetry"],
+    "emergence_components": ["ThoughtStream", "CognitiveHUD", "SomaticHalo"],
+    "pages": 12
+  },
+  "evidence_paths": {
+    "boot_sequence": "server/index.ts:200-259",
+    "dmn_stream": "server/routes.ts:61-99",
+    "witness_trigger": "server/biollm/organism/heartbeat/organism-heartbeat.ts:305-307",
+    "motor_sx1": "server/biollm/pap/motor-handler.ts:70-71",
+    "kondo_constants": "server/biollm/pap/pap-types.ts:269-274",
+    "lorenz_evolution": "server/biollm/organism/heartbeat/organism-heartbeat.ts:evolveLorenz()"
+  }
+}

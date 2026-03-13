@@ -1,0 +1,86 @@
+Understood. Here's the directive for the Replit agent:
+
+DIRECTIVE: Integrate Telemetry Spine into BioLLM Organism
+Objective
+Integrate the Telemetry Spine module into the existing BioLLM server architecture to provide organism-wide observability and homeostatic feedback.
+Files to Create
+Copy the following files into server/biollm/telemetry/:
+
+types.ts — Type definitions
+organism-types.ts — Re-exported organism types
+event-store.ts — GTE event storage
+fluorescent-tracker.ts — Gene expression monitoring
+telemetry-adapter.ts — TAL (metrics → HomeostasisPacket)
+telemetry-spine.ts — Central coordination module
+organism-integration.ts — Organism lifecycle hooks
+index.ts — Module exports
+test-telemetry.ts — Test suite
+
+Integration Points
+1. Organism Boot Sequence (server/biollm/organism/organism.ts)
+typescriptimport { initOrganismTelemetry, onGenomeLoaded, onChromatinActivated, ... } from '../telemetry';
+
+// At start of boot():
+initOrganismTelemetry();
+
+// After loadGenome():
+onGenomeLoaded({ codons: 64, operators: CODON_STATS.operators, ... });
+
+// After activateChromatin():
+onChromatinActivated(silencedGenes);
+
+// After protein crystallization:
+onProteinCrystallized(protein.proteinId, mrna.geneId, operators.length, energy);
+
+// After navigation init:
+onNavigationInitialized(getLorenzState());
+
+// On LIVE:
+onOrganismLive({ proteinsAvailable, atpBudget });
+2. CSN-1 WORM Integration (server/biollm/csn1/worm.ts)
+typescriptimport { onWORMReceiptEmitted } from '../telemetry';
+
+// After emitting a receipt:
+onWORMReceiptEmitted(receiptId, prevHash, hash, tier, eventType, subsystem, data, isViolation);
+3. E1/E2 Validation (server/biollm/organism/regulation/)
+typescriptimport { onE1Validation, onE2Validation } from '../telemetry';
+
+// After E1: 
+onE1Validation(proteinId, score, passed);
+
+// After E2:
+onE2Validation(proteinId, passed, violations);
+4. Navigation Layer (server/biollm/organism/navigation/)
+typescriptimport { onNavigationQuery, onLorenzStep, getModulatedLorenzParams } from '../telemetry';
+
+// In Lorenz step function:
+const modulated = getModulatedLorenzParams();
+if (modulated) {
+  // Use modulated.sigma, modulated.rho, modulated.beta, modulated.dt
+}
+onLorenzStep(state, params);
+
+// After navigation query:
+onNavigationQuery(query, address, coords, probability, entropy, neighbors, atpConsumed, lorenzState);
+5. Add Telemetry API Routes (server/biollm/routes.ts or new file)
+typescript// GET /api/biollm/telemetry/status
+// GET /api/biollm/telemetry/events (with query params)
+// GET /api/biollm/telemetry/homeostasis
+// GET /api/biollm/telemetry/lorenz
+// GET /api/biollm/telemetry/probes
+// GET /api/biollm/telemetry/chromosome/:id
+// SSE /api/biollm/telemetry/stream (real-time events)
+Validation
+After integration, run:
+bashnpx tsx server/biollm/telemetry/test-telemetry.ts
+Expected output: All tests pass, telemetry spine operational.
+Key Constraints
+
+Telemetry observes, never enforces
+HomeostasisPacket modulates physics, not content
+Maintain the closed physiological loop
+All WORM receipts must flow through telemetry
+Fluorescent probes must update on gene expression changes
+
+
+This directive provides the Replit agent with clear instructions for integration while preserving the constitutional and architectural invariants of the BioLLM system.

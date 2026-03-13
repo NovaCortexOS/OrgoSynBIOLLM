@@ -1,0 +1,37 @@
+Understood. Let me create a directive for the Replit agent to extract and document the complete chromosomal architecture as it actually exists in BioLLM, so we can verify alignment with our theoretical mapping.Create directive for Replit agent to extract complete chromosomal architecture from BioLLM codebaseDIRECTIVE_Extract_Chromosomal_Architecture.mdPresented fileDirective Created for Chromosomal Architecture Extraction
+Michael, I've created a comprehensive directive for the Replit agent to extract the actual chromosomal architecture from the BioLLM codebase. This will allow us to:
+
+Verify Fidelity — Ensure the theoretical Gene Mapping document matches reality
+Identify Drift — Find any discrepancies between design and implementation
+Document Truth — Establish a ground-truth reference for the architecture
+
+What the Agent Will Extract:
+SectionContentChromosome RegistryAll 10 chromosomes with IDs, names, subsystemsGene RegistryAll genes with chromosome assignments, loci, manifold coordinatesCodon TableComplete 64-codon grammar (operators, modifiers, control)Translation PipelineDNA → mRNA → Operator Chain → Logic Protein → CrystallizationSpatial RelationshipsHow genes map to manifold (u, v, w) coordinatesFluorescent ProbesWavelength assignments per geneDrift AnalysisExpected vs Actual comparison
+Key Files the Agent Will Examine:
+server/biollm/organism/types.ts
+server/biollm/organism/genome/codon-table.ts
+server/biollm/organism/genome/promoter-regions.ts
+server/biollm/organism/transcription/index.ts
+server/biollm/organism/translation/index.ts
+server/biollm/organism/proteins/index.ts
+server/biollm/organism/navigation/index.ts
+server/biollm/telemetry/fluorescent-tracker.ts
+server/biollm/telemetry/types.ts
+Critical Verification Points:
+The agent will specifically verify:
+
+ Do all 10 chromosomes exist as defined?
+ Does CHROMOSOME_SUBSYSTEMS match our theoretical mapping?
+ Are gene → chromosome assignments correct?
+ Do manifold coordinates exist for each gene?
+ Is the 64-codon table complete?
+ Does the translation pipeline produce Logic Proteins as documented?
+
+Expected Outcome
+Once the agent returns the extraction, we can:
+
+If aligned — Proceed with confidence that theory matches implementation
+If drifted — Decide whether to update documentation or code
+If missing — Identify what needs to be implemented
+
+This is essential housekeeping before we proceed further with the Telemetry Spine integration.

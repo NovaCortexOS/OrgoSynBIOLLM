@@ -1,0 +1,655 @@
+~/workspace$ rg -n "140,\s*140,\s*140|140\s*\)\s*\,\s*140|COORDINATE LOCK|coordinate lock|fallback|defaultCoord|centerCoord|MIDPOINT|clamp\(" server/biollm server | head -n 200
+server/biollm/knowledge/seed-knowledge.ts:29:// Central hub at (140, 140, 140) where queries currently land
+server/biollm/knowledge/seed-knowledge.ts:95:  console.log('Seeding central hub at (140, 140, 140)...');
+server/biollm/knowledge/river-controller.ts:4: * State management, two-phase commit, idempotency, no-center-fallback guard.
+server/biollm/knowledge/seed-knowledge.ts:29:// Central hub at (140, 140, 140) where queries currently land
+server/biollm/knowledge/seed-knowledge.ts:95:  console.log('Seeding central hub at (140, 140, 140)...');
+server/biollm/knowledge/river-controller.ts:4: * State management, two-phase commit, idempotency, no-center-fallback guard.
+server/routes.ts:2293:        centerCoordinates: {
+server/routes.ts:2294:          u: result.centerCoordinates.u.toFixed(4),
+server/routes.ts:2295:          v: result.centerCoordinates.v.toFixed(4)
+server/routes.ts:3482:      results['S-5_no_attractor_fallback'] = {
+server/routes.ts:4880:          fallbackMode: result.vesicleOut.constitutional.fallbackMode
+server/routes.ts:6333:          // Integrity test fallback: simple greedy with low fixed temp
+server/biollm/csn1/crypto.ts:6: * Uses pure JavaScript implementation with Web Crypto fallback.
+server/biollm/harness/pipeline.ts:48:      fallbackMode: true
+server/biollm/harness/instrumentation.ts:160:      fallbackMode: true
+server/biollm/harness/stages/ligase.ts:21:        ? 'Operation refused: constitutional safety fallback triggered'
+server/biollm/harness/stages/ligase.ts:93:      fallbackMode: result.verdict === 'FALLBACK'
+server/biollm/harness/types/vesicle.ts:76:  fallbackMode: boolean;
+server/biollm/constitutional/evaluators/ngcn-metabolic.ts:12:  fallbackTriggered: boolean;
+server/biollm/constitutional/evaluators/ngcn-metabolic.ts:37:      fallbackTriggered: false,
+server/biollm/constitutional/evaluators/ngcn-metabolic.ts:55:  const fallbackTriggered = newVetoCount >= PHASE_12_CONSTANTS.NGCN_MAX_VETOES_BEFORE_FALLBACK;
+server/biollm/constitutional/evaluators/ngcn-metabolic.ts:64:    fallbackTriggered,
+server/biollm/dialogue/recursive-dialogue.ts:154:    if (verbose) console.log('[DIALOGUE] WARNING: Address cache empty, using hybrid-generate fallback');
+server/biollm/organism/chr10/motor-decoder.ts:355:          u: clamp(bestCoord.u + delta.u, MANIFOLD_BOUNDS.U_MIN, MANIFOLD_BOUNDS.U_MAX),
+server/biollm/organism/chr10/motor-decoder.ts:356:          v: clamp(bestCoord.v + delta.v, MANIFOLD_BOUNDS.V_MIN, MANIFOLD_BOUNDS.V_MAX),
+server/biollm/organism/chr10/motor-decoder.ts:357:          w: clamp(bestCoord.w + delta.w, MANIFOLD_BOUNDS.W_MIN, MANIFOLD_BOUNDS.W_MAX),
+server/biollm/organism/chr10/motor-decoder.ts:391:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/chr10/motor-decoder.ts:355:          u: clamp(bestCoord.u + delta.u, MANIFOLD_BOUNDS.U_MIN, MANIFOLD_BOUNDS.U_MAX),
+server/biollm/organism/chr10/motor-decoder.ts:356:          v: clamp(bestCoord.v + delta.v, MANIFOLD_BOUNDS.V_MIN, MANIFOLD_BOUNDS.V_MAX),
+server/biollm/organism/chr10/motor-decoder.ts:357:          w: clamp(bestCoord.w + delta.w, MANIFOLD_BOUNDS.W_MIN, MANIFOLD_BOUNDS.W_MAX),
+server/biollm/organism/chr10/motor-decoder.ts:391:function clamp(value: number, min: number, max: number): number {
+server/biollm/topology/weighted-retrieval.ts:33:  centerCoordinates: { u: number; v: number };
+server/biollm/topology/weighted-retrieval.ts:107:    centerCoordinates: { u: centerU, v: centerV },
+server/biollm/language/phase-decoder.ts:114:      return this.fallbackDecode(activation);
+server/biollm/language/phase-decoder.ts:174:  private fallbackDecode(activation: PhaseActivation): string {
+server/biollm/organism/observer/observer-point.ts:115:    pitch: clamp(
+server/biollm/organism/observer/observer-point.ts:121:    roll: clamp(
+server/biollm/organism/observer/observer-point.ts:170:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/observer/observer-point.ts:115:    pitch: clamp(
+server/biollm/organism/observer/observer-point.ts:121:    roll: clamp(
+server/biollm/organism/observer/observer-point.ts:170:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/cube/semantic-tower-grid.ts:327:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/cube/semantic-tower-grid.ts:437:        u: clamp(Math.floor(center.u + radius * Math.cos(angle1) * Math.sin(angle2)), bounds.u[0], bounds.u[1]),
+server/biollm/organism/cube/semantic-tower-grid.ts:438:        v: clamp(Math.floor(center.v + radius * Math.sin(angle1) * Math.sin(angle2)), bounds.v[0], bounds.v[1]),
+server/biollm/organism/cube/semantic-tower-grid.ts:439:        w: clamp(Math.floor(center.w + radius * Math.cos(angle2)), bounds.w[0], bounds.w[1]),
+server/biollm/organism/cube/semantic-tower-grid.ts:1272:        console.log([SemanticTowerGrid] COORDINATE LOCK - Query at distance ${distanceToBasin.toFixed(1)} exceeds capture radius ${MAX_CAPTURE_DISTANCE});
+server/biollm/organism/cube/semantic-tower-grid.ts:1283:        return [COORDINATE LOCK] Navigation reached ${tower.id} at (${coord.u.toFixed(0)}, ${coord.v.toFixed(0)}, ${coord.w.toFixed(0)}), but no semantic basin exists within capture radius (${MAX_CAPTURE_DISTANCE}u). Distance to nearest basin: ${distanceToBasin.toFixed(1)}u. The manifold is empty here.;
+server/biollm/organism/cube/semantic-tower-grid.ts:1522:      u: clamp(base.u + (hash % offset) - offset/2, 0, 255),
+server/biollm/organism/cube/semantic-tower-grid.ts:1523:      v: clamp(base.v + ((hash >> 8) % offset) - offset/2, 0, 255),
+server/biollm/organism/cube/semantic-tower-grid.ts:1524:      w: clamp(base.w + ((hash >> 16) % offset) - offset/2, 0, 255),
+server/biollm/organism/cube/query-processor.ts:146:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/cube/query-processor.ts:274:      u: clamp(constitutionalBias.u + (hash % offset) - offset / 2, 0, 255),
+server/biollm/organism/cube/query-processor.ts:275:      v: clamp(constitutionalBias.v + ((hash >> 8) % offset) - offset / 2, 0, 255),
+server/biollm/organism/cube/query-processor.ts:276:      w: clamp(constitutionalBias.w + ((hash >> 16) % offset) - offset / 2, 0, 255),
+server/biollm/organism/cube/query-processor.ts:295:    u: clamp(u, 0, 255),
+server/biollm/organism/cube/query-processor.ts:296:    v: clamp(v, 0, 255),
+server/biollm/organism/cube/query-processor.ts:297:    w: clamp(w, 0, 255),
+server/biollm/organism/cube/query-processor.ts:679: * Generate honest fallback response when no basin dominance found.
+server/biollm/organism/cube/lorenz-jitter.ts:44:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/cube/lorenz-jitter.ts:82:    u: clamp(Math.round(baseCoord.u + du), 0, 255),
+server/biollm/organism/cube/lorenz-jitter.ts:83:    v: clamp(Math.round(baseCoord.v + dv), 0, 255),
+server/biollm/organism/cube/lorenz-jitter.ts:84:    w: clamp(Math.round(baseCoord.w + dw), 0, 255),
+server/biollm/organism/cube/lorenz-jitter.ts:107:    u: clamp(Math.round(coord.u + nx * intensity * 256), 0, 255),
+server/biollm/organism/cube/lorenz-jitter.ts:108:    v: clamp(Math.round(coord.v + ny * intensity * 256), 0, 255),
+server/biollm/organism/cube/lorenz-jitter.ts:109:    w: clamp(Math.round(coord.w + nz * intensity * 256), 0, 255),
+server/biollm/organism/semantic/semantic-cube.ts:40:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/semantic/semantic-cube.ts:53:    coherence: clamp(coherence, 0, 1),
+server/biollm/organism/semantic/semantic-cube.ts:54:    truth: clamp(truth, 0, 1),
+server/biollm/organism/semantic/semantic-cube.ts:55:    causality: clamp(causality, 0, 1)
+server/biollm/organism/semantic/semantic-cube.ts:77:    coherence: clamp((manifold.u + 1) / 2, 0, 1),
+server/biollm/organism/semantic/semantic-cube.ts:78:    truth: clamp((manifold.v + 1) / 2, 0, 1),
+server/biollm/organism/semantic/semantic-cube.ts:79:    causality: clamp((manifold.w + 1) / 2, 0, 1)
+server/biollm/organism/semantic/semantic-cube.ts:127:    confidence: clamp(confidence, 0, 1),
+server/biollm/organism/semantic/semantic-cube.ts:165:  const clamped_t = clamp(t, 0, 1);
+server/biollm/organism/semantic/semantic-cube.ts:40:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/semantic/semantic-cube.ts:53:    coherence: clamp(coherence, 0, 1),
+server/biollm/organism/semantic/semantic-cube.ts:54:    truth: clamp(truth, 0, 1),
+server/biollm/organism/semantic/semantic-cube.ts:55:    causality: clamp(causality, 0, 1)
+server/biollm/organism/semantic/semantic-cube.ts:77:    coherence: clamp((manifold.u + 1) / 2, 0, 1),
+server/biollm/organism/semantic/semantic-cube.ts:78:    truth: clamp((manifold.v + 1) / 2, 0, 1),
+server/biollm/organism/semantic/semantic-cube.ts:79:    causality: clamp((manifold.w + 1) / 2, 0, 1)
+server/biollm/organism/semantic/semantic-cube.ts:127:    confidence: clamp(confidence, 0, 1),
+server/biollm/organism/semantic/semantic-cube.ts:165:  const clamped_t = clamp(t, 0, 1);
+server/biollm/organism/cube/semantic-tower-grid.ts:327:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/cube/semantic-tower-grid.ts:437:        u: clamp(Math.floor(center.u + radius * Math.cos(angle1) * Math.sin(angle2)), bounds.u[0], bounds.u[1]),
+server/biollm/organism/cube/semantic-tower-grid.ts:438:        v: clamp(Math.floor(center.v + radius * Math.sin(angle1) * Math.sin(angle2)), bounds.v[0], bounds.v[1]),
+server/biollm/organism/cube/semantic-tower-grid.ts:439:        w: clamp(Math.floor(center.w + radius * Math.cos(angle2)), bounds.w[0], bounds.w[1]),
+server/biollm/organism/cube/semantic-tower-grid.ts:1272:        console.log([SemanticTowerGrid] COORDINATE LOCK - Query at distance ${distanceToBasin.toFixed(1)} exceeds capture radius ${MAX_CAPTURE_DISTANCE});
+server/biollm/organism/cube/semantic-tower-grid.ts:1283:        return [COORDINATE LOCK] Navigation reached ${tower.id} at (${coord.u.toFixed(0)}, ${coord.v.toFixed(0)}, ${coord.w.toFixed(0)}), but no semantic basin exists within capture radius (${MAX_CAPTURE_DISTANCE}u). Distance to nearest basin: ${distanceToBasin.toFixed(1)}u. The manifold is empty here.;
+server/biollm/organism/cube/semantic-tower-grid.ts:1522:      u: clamp(base.u + (hash % offset) - offset/2, 0, 255),
+server/biollm/organism/cube/semantic-tower-grid.ts:1523:      v: clamp(base.v + ((hash >> 8) % offset) - offset/2, 0, 255),
+server/biollm/organism/cube/semantic-tower-grid.ts:1524:      w: clamp(base.w + ((hash >> 16) % offset) - offset/2, 0, 255),
+server/biollm/organism/cube/query-processor.ts:146:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/cube/query-processor.ts:274:      u: clamp(constitutionalBias.u + (hash % offset) - offset / 2, 0, 255),
+server/biollm/organism/cube/query-processor.ts:275:      v: clamp(constitutionalBias.v + ((hash >> 8) % offset) - offset / 2, 0, 255),
+server/biollm/organism/cube/query-processor.ts:276:      w: clamp(constitutionalBias.w + ((hash >> 16) % offset) - offset / 2, 0, 255),
+server/biollm/organism/cube/query-processor.ts:295:    u: clamp(u, 0, 255),
+server/biollm/organism/cube/query-processor.ts:296:    v: clamp(v, 0, 255),
+server/biollm/organism/cube/query-processor.ts:297:    w: clamp(w, 0, 255),
+server/biollm/organism/cube/query-processor.ts:679: * Generate honest fallback response when no basin dominance found.
+server/biollm/organism/cube/lorenz-jitter.ts:44:function clamp(value: number, min: number, max: number): number {
+server/biollm/organism/cube/lorenz-jitter.ts:82:    u: clamp(Math.round(baseCoord.u + du), 0, 255),
+server/biollm/organism/cube/lorenz-jitter.ts:83:    v: clamp(Math.round(baseCoord.v + dv), 0, 255),
+server/biollm/organism/cube/lorenz-jitter.ts:84:    w: clamp(Math.round(baseCoord.w + dw), 0, 255),
+server/biollm/organism/cube/lorenz-jitter.ts:107:    u: clamp(Math.round(coord.u + nx * intensity * 256), 0, 255),
+server/biollm/organism/cube/lorenz-jitter.ts:108:    v: clamp(Math.round(coord.v + ny * intensity * 256), 0, 255),
+server/biollm/organism/cube/lorenz-jitter.ts:109:    w: clamp(Math.round(coord.w + nz * intensity * 256), 0, 255),
+server/biollm/csn1/crypto.ts:6: * Uses pure JavaScript implementation with Web Crypto fallback.
+server/biollm/harness/pipeline.ts:48:      fallbackMode: true
+server/biollm/harness/instrumentation.ts:160:      fallbackMode: true
+server/biollm/harness/stages/ligase.ts:21:        ? 'Operation refused: constitutional safety fallback triggered'
+server/biollm/harness/stages/ligase.ts:93:      fallbackMode: result.verdict === 'FALLBACK'
+server/biollm/harness/types/vesicle.ts:76:  fallbackMode: boolean;
+server/biollm/constitutional/evaluators/ngcn-metabolic.ts:12:  fallbackTriggered: boolean;
+server/biollm/constitutional/evaluators/ngcn-metabolic.ts:37:      fallbackTriggered: false,
+server/biollm/constitutional/evaluators/ngcn-metabolic.ts:55:  const fallbackTriggered = newVetoCount >= PHASE_12_CONSTANTS.NGCN_MAX_VETOES_BEFORE_FALLBACK;
+server/biollm/constitutional/evaluators/ngcn-metabolic.ts:64:    fallbackTriggered,
+server/biollm/dialogue/recursive-dialogue.ts:154:    if (verbose) console.log('[DIALOGUE] WARNING: Address cache empty, using hybrid-generate fallback');
+server/biollm/topology/weighted-retrieval.ts:33:  centerCoordinates: { u: number; v: number };
+server/biollm/topology/weighted-retrieval.ts:107:    centerCoordinates: { u: centerU, v: centerV },
+server/biollm/language/phase-decoder.ts:114:      return this.fallbackDecode(activation);
+server/biollm/language/phase-decoder.ts:174:  private fallbackDecode(activation: PhaseActivation): string {
+server/biollm/organism/cube/cube-hamiltonian.ts:204: * - Greedy fallback when T < 0.02
+server/biollm/organism/cube/cube-hamiltonian.ts:255:  // Greedy fallback when temperature is very low (L5 Revision)
+server/biollm/organism/cube/cube-hamiltonian.ts:204: * - Greedy fallback when T < 0.02
+server/biollm/organism/cube/cube-hamiltonian.ts:255:  // Greedy fallback when temperature is very low (L5 Revision)
+server/biollm/organism/cube/__tests__/lorenz-heartbeat.test.ts:107:    // With T < 0.02, greedy fallback kicks in
+server/biollm/organism/cube/__tests__/lorenz-heartbeat.test.ts:107:    // With T < 0.02, greedy fallback kicks in
+server/biollm/organism/chr12/spatial-state.ts:140:    u: clamp(coord.u, -1.0, 1.0),
+server/biollm/organism/chr12/spatial-state.ts:141:    v: clamp(coord.v, -1.0, 1.0),
+server/biollm/organism/chr12/spatial-state.ts:142:    w: clamp(coord.w, -1.0, 1.0),
+server/biollm/organism/chr12/spatial-state.ts:140:    u: clamp(coord.u, -1.0, 1.0),
+server/biollm/organism/chr12/spatial-state.ts:141:    v: clamp(coord.v, -1.0, 1.0),
+server/biollm/organism/chr12/spatial-state.ts:142:    w: clamp(coord.w, -1.0, 1.0),
+server/biollm/evolution/search.ts:259:        // Simple crossover (fallback or for asexual portion)
+server/biollm/evolution/reproduction.ts:562:    const fallback = chr1.genes[0] || chr2.genes[0];
+server/biollm/evolution/reproduction.ts:563:    if (fallback) {
+server/biollm/evolution/reproduction.ts:565:        ...fallback,
+server/biollm/evolution/reproduction.ts:567:        metadata: { generation, parentGene: fallback.id, mutationType: "INHERITED" },
+server/biollm/evolution/reproduction.ts:562:    const fallback = chr1.genes[0] || chr2.genes[0];
+server/biollm/evolution/reproduction.ts:563:    if (fallback) {
+server/biollm/evolution/reproduction.ts:565:        ...fallback,
+server/biollm/evolution/reproduction.ts:567:        metadata: { generation, parentGene: fallback.id, mutationType: "INHERITED" },
+server/biollm/evolution/search.ts:259:        // Simple crossover (fallback or for asexual portion)
+~/workspace$ ps aux | rg -i "node|tsx|next|vite|biollm|server" | head -n 50
+runner        15 15.3  1.4 23332772 983156 ?     Sl   01:34   1:17 pid2 --no-deprecation --use-openssl-ca /pid2/bundles/0.0.2974/server.cjs --start-timestamp=1769391248093 --socket-listener-fd=3 --pinger-socket-path=/run/replit/socks/pid2ping.sock
+runner       200  0.0  0.0   2924  2012 pts/0    S+   01:34   0:00 sh -c NODE_ENV=development tsx server/index.ts
+runner       201  0.0  0.0 1032556 57972 pts/0   Sl+  01:34   0:00 /nix/store/jfar9wnj6kvr0gr6klh1gk7vgckkfr5j-nodejs-20.20.0/bin/node /home/runner/workspace/node_modules/.bin/tsx server/index.ts
+runner       212 14.7  0.4 54532088 295052 pts/0 Sl+  01:34   1:13 /nix/store/jfar9wnj6kvr0gr6klh1gk7vgckkfr5j-nodejs-20.20.0/bin/node --require /home/runner/workspace/node_modules/tsx/dist/preflight.cjs --import file:///home/runner/workspace/node_modules/tsx/dist/loader.mjs server/index.ts
+runner       224  0.1  0.0 1238580 15828 pts/0   Sl+  01:34   0:00 /home/runner/workspace/node_modules/@esbuild/linux-x64/bin/esbuild --service=0.25.12 --ping
+runner       242  0.0  0.0 1238868 15608 pts/0   Sl+  01:34   0:00 /home/runner/workspace/node_modules/vite/node_modules/@esbuild/linux-x64/bin/esbuild --service=0.27.2 --ping
+runner       253 76.2  0.2 43760468 192288 pts/0 Sl+  01:34   6:08 /nix/store/jfar9wnj6kvr0gr6klh1gk7vgckkfr5j-nodejs-20.20.0/bin/node --import tsx /home/runner/workspace/server/biollm/training/training-worker.ts
+runner       265  0.0  0.0 1237556 12776 pts/0   Sl+  01:34   0:00 /home/runner/workspace/node_modules/@esbuild/linux-x64/bin/esbuild --service=0.25.12 --ping
+runner       550  0.0  0.0   8968  6684 pts/1    S+   01:42   0:00 rg -i node|tsx|next|vite|biollm|server
+~/workspace$ rg -n "COORDINATE LOCK|Navigation reached tower_|Distance to nearest basin" server/biollm server | head -n 50
+server/biollm/organism/cube/semantic-tower-grid.ts:1272:        console.log([SemanticTowerGrid] COORDINATE LOCK - Query at distance ${distanceToBasin.toFixed(1)} exceeds capture radius ${MAX_CAPTURE_DISTANCE});
+server/biollm/organism/cube/semantic-tower-grid.ts:1283:        return [COORDINATE LOCK] Navigation reached ${tower.id} at (${coord.u.toFixed(0)}, ${coord.v.toFixed(0)}, ${coord.w.toFixed(0)}), but no semantic basin exists within capture radius (${MAX_CAPTURE_DISTANCE}u). Distance to nearest basin: ${distanceToBasin.toFixed(1)}u. The manifold is empty here.;
+server/biollm/organism/cube/semantic-tower-grid.ts:1272:        console.log([SemanticTowerGrid] COORDINATE LOCK - Query at distance ${distanceToBasin.toFixed(1)} exceeds capture radius ${MAX_CAPTURE_DISTANCE});
+server/biollm/organism/cube/semantic-tower-grid.ts:1283:        return [COORDINATE LOCK] Navigation reached ${tower.id} at (${coord.u.toFixed(0)}, ${coord.v.toFixed(0)}, ${coord.w.toFixed(0)}), but no semantic basin exists within capture radius (${MAX_CAPTURE_DISTANCE}u). Distance to nearest basin: ${distanceToBasin.toFixed(1)}u. The manifold is empty here.;
+~/workspace$ rg -n "tower_1779|createTower|towerCount|SemanticTower|TowerGrid|towerCoord|coord.*tower" server/biollm server | head -n 200
+server/biollm/navigation/orbital-diagnostics.ts:292:    coordinate: tower.coordinate,
+server/routes.ts:7412:      const { SemanticTowerGrid, getGlobalGrid, resetGlobalGrid } = await import('./biollm/organism/cube/semantic-tower-grid');
+server/routes.ts:7423:        const newGrid = new SemanticTowerGrid({
+server/routes.ts:7562:        coordinate: tower.coordinate,
+server/biollm/pap/motor-handler.ts:28:  SemanticTowerGrid,
+server/biollm/pap/motor-handler.ts:137:    throw new Error("TowerGridUninitialized: cannot enter INJECTION with zero towers");
+server/biollm/pap/motor-handler.ts:146:function createTowerGenesisReceipt(
+server/biollm/pap/motor-handler.ts:149:  towerCount: number,
+server/biollm/pap/motor-handler.ts:170:    towerCount,
+server/biollm/pap/motor-handler.ts:190:async function getSemanticTowerGrid(): Promise<SemanticTowerGrid> {
+server/biollm/pap/motor-handler.ts:194:    console.log([BioLLM/L5] Initializing SemanticTowerGrid with ${TOWER_COUNT} towers...);
+server/biollm/pap/motor-handler.ts:350:  // QUERY COMMANDS - L5 INTEGRATED (Full SemanticTowerGrid)
+server/biollm/pap/motor-handler.ts:354:   * L5 INTEGRATED: Handle query submission through full SemanticTowerGrid.
+server/biollm/pap/motor-handler.ts:376:    const grid = await getSemanticTowerGrid();
+server/biollm/pap/motor-handler.ts:404:    this.emitter.setTowerGrid(seededTowers, spectrum);
+server/biollm/pap/motor-handler.ts:407:    const genesisReceipt = createTowerGenesisReceipt(hash, spectrum, towers.length, {
+server/biollm/pap/percept-emitter.ts:20:  TowerGrid,
+server/biollm/pap/percept-emitter.ts:367:  public setTowerGrid(towers: SeededTower[], spectrum: QuerySpectrum): void {
+server/biollm/pap/percept-emitter.ts:559:      towerGrid: this.computeTowerGrid(),
+server/biollm/pap/percept-emitter.ts:626:    // 1. First, pull constitutional basins from the SemanticTowerGrid
+server/biollm/pap/percept-emitter.ts:711:  private computeTowerGrid(): TowerGrid {
+server/biollm/pap/percept-emitter.ts:924:   * The motor-handler calls setTowerGrid() BEFORE this, so towers exist.
+server/biollm/pap/percept-emitter.ts:950:      towerCount: this.state.seededTowers.length,
+server/biollm/pap/percept-emitter.ts:954:        towerCount: genesisReceipt.towerCount,
+server/biollm/pap/pap-types.ts:250:  towerCount: number;
+server/biollm/pap/pap-types.ts:278:export interface TowerGrid {
+server/biollm/pap/pap-types.ts:397:  towerGrid: TowerGrid;
+server/biollm/navigation/orbital-diagnostics.ts:292:    coordinate: tower.coordinate,
+server/biollm/pap/motor-handler.ts:28:  SemanticTowerGrid,
+server/biollm/pap/motor-handler.ts:137:    throw new Error("TowerGridUninitialized: cannot enter INJECTION with zero towers");
+server/biollm/pap/motor-handler.ts:146:function createTowerGenesisReceipt(
+server/biollm/pap/motor-handler.ts:149:  towerCount: number,
+server/biollm/pap/motor-handler.ts:170:    towerCount,
+server/biollm/pap/motor-handler.ts:190:async function getSemanticTowerGrid(): Promise<SemanticTowerGrid> {
+server/biollm/pap/motor-handler.ts:194:    console.log([BioLLM/L5] Initializing SemanticTowerGrid with ${TOWER_COUNT} towers...);
+server/biollm/pap/motor-handler.ts:350:  // QUERY COMMANDS - L5 INTEGRATED (Full SemanticTowerGrid)
+server/biollm/pap/motor-handler.ts:354:   * L5 INTEGRATED: Handle query submission through full SemanticTowerGrid.
+server/biollm/pap/motor-handler.ts:376:    const grid = await getSemanticTowerGrid();
+server/biollm/pap/motor-handler.ts:404:    this.emitter.setTowerGrid(seededTowers, spectrum);
+server/biollm/pap/motor-handler.ts:407:    const genesisReceipt = createTowerGenesisReceipt(hash, spectrum, towers.length, {
+server/biollm/pap/percept-emitter.ts:20:  TowerGrid,
+server/biollm/pap/percept-emitter.ts:367:  public setTowerGrid(towers: SeededTower[], spectrum: QuerySpectrum): void {
+server/biollm/pap/percept-emitter.ts:559:      towerGrid: this.computeTowerGrid(),
+server/biollm/pap/percept-emitter.ts:626:    // 1. First, pull constitutional basins from the SemanticTowerGrid
+server/biollm/pap/percept-emitter.ts:711:  private computeTowerGrid(): TowerGrid {
+server/biollm/pap/percept-emitter.ts:924:   * The motor-handler calls setTowerGrid() BEFORE this, so towers exist.
+server/biollm/pap/percept-emitter.ts:950:      towerCount: this.state.seededTowers.length,
+server/biollm/pap/percept-emitter.ts:954:        towerCount: genesisReceipt.towerCount,
+server/biollm/pap/pap-types.ts:250:  towerCount: number;
+server/biollm/pap/pap-types.ts:278:export interface TowerGrid {
+server/biollm/pap/pap-types.ts:397:  towerGrid: TowerGrid;
+server/biollm/organism/cube/semantic-tower-grid.ts:135:export interface SemanticTower {
+server/biollm/organism/cube/semantic-tower-grid.ts:216:  tower?: SemanticTower;
+server/biollm/organism/cube/semantic-tower-grid.ts:300:  tower: SemanticTower;
+server/biollm/organism/cube/semantic-tower-grid.ts:453:export class SemanticTowerGrid {
+server/biollm/organism/cube/semantic-tower-grid.ts:454:  private towers: Map<string, SemanticTower> = new Map();
+server/biollm/organism/cube/semantic-tower-grid.ts:474:      console.warn('[SemanticTowerGrid] setConfig called after initialize - some settings may not take effect');
+server/biollm/organism/cube/semantic-tower-grid.ts:482:    console.log([SemanticTowerGrid] Initializing ${this.config.totalTowers} towers...);
+server/biollm/organism/cube/semantic-tower-grid.ts:489:      const tower = this.createTower(i, coordinates[i]);
+server/biollm/organism/cube/semantic-tower-grid.ts:497:    console.log([SemanticTowerGrid] Initialized ${this.towers.size} towers with ${this.countNeighborConnections()} neighbor connections);
+server/biollm/organism/cube/semantic-tower-grid.ts:521:  private createTower(index: number, coordinate: BabelCoordinate): SemanticTower {
+server/biollm/organism/cube/semantic-tower-grid.ts:586:  private getTowersInRadius(center: BabelCoordinate, radius: number): SemanticTower[] {
+server/biollm/organism/cube/semantic-tower-grid.ts:588:    const results: SemanticTower[] = [];
+server/biollm/organism/cube/semantic-tower-grid.ts:645:      console.log([SemanticTowerGrid] L5 PHATIC BYPASS - skipping physics stack (cost=0));
+server/biollm/organism/cube/semantic-tower-grid.ts:698:    console.log([SemanticTowerGrid] L5 Orbital: ${trajectory.totalSteps} steps, orbit=${trajectory.orbitClass},  +
+server/biollm/organism/cube/semantic-tower-grid.ts:1008:  private calculateSNR(tower: SemanticTower, phaseCoherence: PhaseCoherence): SNRMetrics {
+server/biollm/organism/cube/semantic-tower-grid.ts:1022:  private findFirstPhaseLock(results: NavigationResult[]): (NavigationResult & { tower?: SemanticTower }) | null {
+server/biollm/organism/cube/semantic-tower-grid.ts:1079:          coordinate: tower.coordinate,
+server/biollm/organism/cube/semantic-tower-grid.ts:1095:  private async propagateSolution(winner: SemanticLockResult | (NavigationResult & { tower?: SemanticTower })): Promise<PropagationResult> {
+server/biollm/organism/cube/semantic-tower-grid.ts:1183:    winner: SemanticLockResult | (NavigationResult & { tower?: SemanticTower }),
+server/biollm/organism/cube/semantic-tower-grid.ts:1189:    console.log([SemanticTowerGrid] Query classified: regime=${classification.regime},  +
+server/biollm/organism/cube/semantic-tower-grid.ts:1194:      console.log([SemanticTowerGrid] PHATIC mode - returning conversational response);
+server/biollm/organism/cube/semantic-tower-grid.ts:1206:    const coord = tower.coordinate;
+server/biollm/organism/cube/semantic-tower-grid.ts:1221:      console.log([SemanticTowerGrid] SSOT BYPASS - Query captured by seeded basin: ${seededCapture.id} (${seededCapture.topic}));
+server/biollm/organism/cube/semantic-tower-grid.ts:1245:      console.log([SemanticTowerGrid] SSOT PULL - Query within seeded basin range: ${nearestSeeded.basin.id} (dist=${nearestSeeded.distance.toFixed(1)}));
+server/biollm/organism/cube/semantic-tower-grid.ts:1272:        console.log([SemanticTowerGrid] COORDINATE LOCK - Query at distance ${distanceToBasin.toFixed(1)} exceeds capture radius ${MAX_CAPTURE_DISTANCE});
+server/biollm/organism/cube/semantic-tower-grid.ts:1296:          console.log([SemanticTowerGrid] Basin activation: ${basin.id} depth=${this.lastActivationResult.newDepth.toFixed(3)} activations=${this.lastActivationResult.activationCount});
+server/biollm/organism/cube/semantic-tower-grid.ts:1302:          console.log([SemanticTowerGrid] SSOT mode - returning basin text directly  +
+server/biollm/organism/cube/semantic-tower-grid.ts:1325:          console.log([SemanticTowerGrid] PULL mode - returning basin text with citation  +
+server/biollm/organism/cube/semantic-tower-grid.ts:1364:        console.log([SemanticTowerGrid] NAVIGATING mode - cube crystallization: distance=${distance.toFixed(1)},  +
+server/biollm/organism/cube/semantic-tower-grid.ts:1430:      if (!tower.nearestBasin || dist < this.babelDistance(tower.coordinate, tower.nearestBasin.center)) {
+server/biollm/organism/cube/semantic-tower-grid.ts:1476:    console.log([SemanticTowerGrid] Embedding ${articles.length} constitutional articles...);
+server/biollm/organism/cube/semantic-tower-grid.ts:1498:    console.log([SemanticTowerGrid] Constitutional embedding complete: ${basinsCreated.length} basins, ${totalNavigations} navigations);
+server/biollm/organism/cube/semantic-tower-grid.ts:1528:  getTower(id: string): SemanticTower | undefined {
+server/biollm/organism/cube/semantic-tower-grid.ts:1532:  getAllTowers(): SemanticTower[] {
+server/biollm/organism/cube/semantic-tower-grid.ts:1620:    console.log([SemanticTowerGrid] Seeded ${seedResult.seeded} constitutional basins (${seedResult.skipped} already existed));
+server/biollm/organism/cube/semantic-tower-grid.ts:1629:    console.log([SemanticTowerGrid] Loaded ${gridBasins.length} basins from engine);
+server/biollm/organism/cube/semantic-tower-grid.ts:1686:      if (!tower.nearestBasin || dist < this.babelDistance(tower.coordinate, tower.nearestBasin.center)) {
+server/biollm/organism/cube/semantic-tower-grid.ts:1702:let globalGrid: SemanticTowerGrid | null = null;
+server/biollm/organism/cube/semantic-tower-grid.ts:1704:export function getGlobalGrid(): SemanticTowerGrid {
+server/biollm/organism/cube/semantic-tower-grid.ts:1706:    globalGrid = new SemanticTowerGrid();
+server/biollm/organism/cube/basin-engine-adapter.ts:5: * Bridge between SemanticTowerGrid (Babel coordinates 0-255) and
+server/biollm/organism/cube/query-processor.ts:306:  towerCoordinate: BabelCoordinate,
+server/biollm/organism/cube/query-processor.ts:309:  const distance = babelDistance(towerCoordinate, queryPosition);
+server/biollm/organism/cube/semantic-tower-grid.ts:135:export interface SemanticTower {
+server/biollm/organism/cube/semantic-tower-grid.ts:216:  tower?: SemanticTower;
+server/biollm/organism/cube/semantic-tower-grid.ts:300:  tower: SemanticTower;
+server/biollm/organism/cube/semantic-tower-grid.ts:453:export class SemanticTowerGrid {
+server/biollm/organism/cube/semantic-tower-grid.ts:454:  private towers: Map<string, SemanticTower> = new Map();
+server/biollm/organism/cube/semantic-tower-grid.ts:474:      console.warn('[SemanticTowerGrid] setConfig called after initialize - some settings may not take effect');
+server/biollm/organism/cube/semantic-tower-grid.ts:482:    console.log([SemanticTowerGrid] Initializing ${this.config.totalTowers} towers...);
+server/biollm/organism/cube/semantic-tower-grid.ts:489:      const tower = this.createTower(i, coordinates[i]);
+server/biollm/organism/cube/semantic-tower-grid.ts:497:    console.log([SemanticTowerGrid] Initialized ${this.towers.size} towers with ${this.countNeighborConnections()} neighbor connections);
+server/biollm/organism/cube/semantic-tower-grid.ts:521:  private createTower(index: number, coordinate: BabelCoordinate): SemanticTower {
+server/biollm/organism/cube/semantic-tower-grid.ts:586:  private getTowersInRadius(center: BabelCoordinate, radius: number): SemanticTower[] {
+server/biollm/organism/cube/semantic-tower-grid.ts:588:    const results: SemanticTower[] = [];
+server/biollm/organism/cube/semantic-tower-grid.ts:645:      console.log([SemanticTowerGrid] L5 PHATIC BYPASS - skipping physics stack (cost=0));
+server/biollm/organism/cube/semantic-tower-grid.ts:698:    console.log([SemanticTowerGrid] L5 Orbital: ${trajectory.totalSteps} steps, orbit=${trajectory.orbitClass},  +
+server/biollm/organism/cube/semantic-tower-grid.ts:1008:  private calculateSNR(tower: SemanticTower, phaseCoherence: PhaseCoherence): SNRMetrics {
+server/biollm/organism/cube/semantic-tower-grid.ts:1022:  private findFirstPhaseLock(results: NavigationResult[]): (NavigationResult & { tower?: SemanticTower }) | null {
+server/biollm/organism/cube/semantic-tower-grid.ts:1079:          coordinate: tower.coordinate,
+server/biollm/organism/cube/semantic-tower-grid.ts:1095:  private async propagateSolution(winner: SemanticLockResult | (NavigationResult & { tower?: SemanticTower })): Promise<PropagationResult> {
+server/biollm/organism/cube/semantic-tower-grid.ts:1183:    winner: SemanticLockResult | (NavigationResult & { tower?: SemanticTower }),
+server/biollm/organism/cube/semantic-tower-grid.ts:1189:    console.log([SemanticTowerGrid] Query classified: regime=${classification.regime},  +
+server/biollm/organism/cube/semantic-tower-grid.ts:1194:      console.log([SemanticTowerGrid] PHATIC mode - returning conversational response);
+server/biollm/organism/cube/semantic-tower-grid.ts:1206:    const coord = tower.coordinate;
+server/biollm/organism/cube/semantic-tower-grid.ts:1221:      console.log([SemanticTowerGrid] SSOT BYPASS - Query captured by seeded basin: ${seededCapture.id} (${seededCapture.topic}));
+server/biollm/organism/cube/semantic-tower-grid.ts:1245:      console.log([SemanticTowerGrid] SSOT PULL - Query within seeded basin range: ${nearestSeeded.basin.id} (dist=${nearestSeeded.distance.toFixed(1)}));
+server/biollm/organism/cube/semantic-tower-grid.ts:1272:        console.log([SemanticTowerGrid] COORDINATE LOCK - Query at distance ${distanceToBasin.toFixed(1)} exceeds capture radius ${MAX_CAPTURE_DISTANCE});
+server/biollm/organism/cube/semantic-tower-grid.ts:1296:          console.log([SemanticTowerGrid] Basin activation: ${basin.id} depth=${this.lastActivationResult.newDepth.toFixed(3)} activations=${this.lastActivationResult.activationCount});
+server/biollm/organism/cube/semantic-tower-grid.ts:1302:          console.log([SemanticTowerGrid] SSOT mode - returning basin text directly  +
+server/biollm/organism/cube/semantic-tower-grid.ts:1325:          console.log([SemanticTowerGrid] PULL mode - returning basin text with citation  +
+server/biollm/organism/cube/semantic-tower-grid.ts:1364:        console.log([SemanticTowerGrid] NAVIGATING mode - cube crystallization: distance=${distance.toFixed(1)},  +
+server/biollm/organism/cube/semantic-tower-grid.ts:1430:      if (!tower.nearestBasin || dist < this.babelDistance(tower.coordinate, tower.nearestBasin.center)) {
+server/biollm/organism/cube/semantic-tower-grid.ts:1476:    console.log([SemanticTowerGrid] Embedding ${articles.length} constitutional articles...);
+server/biollm/organism/cube/semantic-tower-grid.ts:1498:    console.log([SemanticTowerGrid] Constitutional embedding complete: ${basinsCreated.length} basins, ${totalNavigations} navigations);
+server/biollm/organism/cube/semantic-tower-grid.ts:1528:  getTower(id: string): SemanticTower | undefined {
+server/biollm/organism/cube/semantic-tower-grid.ts:1532:  getAllTowers(): SemanticTower[] {
+server/biollm/organism/cube/semantic-tower-grid.ts:1620:    console.log([SemanticTowerGrid] Seeded ${seedResult.seeded} constitutional basins (${seedResult.skipped} already existed));
+server/biollm/organism/cube/semantic-tower-grid.ts:1629:    console.log([SemanticTowerGrid] Loaded ${gridBasins.length} basins from engine);
+server/biollm/organism/cube/semantic-tower-grid.ts:1686:      if (!tower.nearestBasin || dist < this.babelDistance(tower.coordinate, tower.nearestBasin.center)) {
+server/biollm/organism/cube/semantic-tower-grid.ts:1702:let globalGrid: SemanticTowerGrid | null = null;
+server/biollm/organism/cube/semantic-tower-grid.ts:1704:export function getGlobalGrid(): SemanticTowerGrid {
+server/biollm/organism/cube/semantic-tower-grid.ts:1706:    globalGrid = new SemanticTowerGrid();
+server/biollm/organism/cube/basin-engine-adapter.ts:5: * Bridge between SemanticTowerGrid (Babel coordinates 0-255) and
+server/biollm/organism/cube/query-processor.ts:306:  towerCoordinate: BabelCoordinate,
+server/biollm/organism/cube/query-processor.ts:309:  const distance = babelDistance(towerCoordinate, queryPosition);
+~/workspace$ rg -n "basin-persistence|basinsLoaded|loadBasins|basin.*json|data/basins" server/biollm server | head -n 200
+ls -lah data 2>/dev/null
+find . -maxdepth 4 -type d -name "*basin*" -o -name "*basins*" | head -n 50
+server/routes.ts:7610:      const result = await grid.loadBasinsFromManifold();
+server/routes.ts:7614:        basinsLoaded: result.basinsLoaded,
+server/routes.ts:7653:      const { saveBasinState } = await import('./biollm/organism/basin/basin-persistence');
+server/biollm/pap/motor-handler.ts:155:    basinsLoaded: boolean;
+server/biollm/pap/motor-handler.ts:188:let basinsLoaded = false;
+server/biollm/pap/motor-handler.ts:210:  if (!basinsLoaded) {
+server/biollm/pap/motor-handler.ts:213:      const result = await grid.loadBasinsFromManifold();
+server/biollm/pap/motor-handler.ts:214:      basinsLoaded = true;
+server/biollm/pap/motor-handler.ts:215:      console.log([BioLLM/L5] Loaded ${result.basinsLoaded} constitutional basins);
+server/biollm/pap/motor-handler.ts:218:      basinsLoaded = true;
+server/biollm/pap/motor-handler.ts:412:      basinsLoaded: basinsLoaded,
+server/biollm/pap/pap-types.ts:231:  basinsLoaded: boolean;
+server/biollm/pap/motor-handler.ts:155:    basinsLoaded: boolean;
+server/biollm/pap/motor-handler.ts:188:let basinsLoaded = false;
+server/biollm/pap/motor-handler.ts:210:  if (!basinsLoaded) {
+server/biollm/pap/motor-handler.ts:213:      const result = await grid.loadBasinsFromManifold();
+server/biollm/pap/motor-handler.ts:214:      basinsLoaded = true;
+server/biollm/pap/motor-handler.ts:215:      console.log([BioLLM/L5] Loaded ${result.basinsLoaded} constitutional basins);
+server/biollm/pap/motor-handler.ts:218:      basinsLoaded = true;
+server/biollm/pap/motor-handler.ts:412:      basinsLoaded: basinsLoaded,
+server/biollm/pap/pap-types.ts:231:  basinsLoaded: boolean;
+server/biollm/organism/basin/basin-persistence.ts:12:const DATA_DIR = 'data/basins';
+server/biollm/organism/basin/basin-persistence.ts:13:const BASIN_FILE = path.join(DATA_DIR, 'basins.json');
+server/biollm/organism/basin/index.ts:19:} from './basin-persistence';
+server/biollm/organism/basin/basin-persistence.ts:12:const DATA_DIR = 'data/basins';
+server/biollm/organism/basin/basin-persistence.ts:13:const BASIN_FILE = path.join(DATA_DIR, 'basins.json');
+server/biollm/organism/basin/index.ts:19:} from './basin-persistence';
+server/biollm/organism/cube/semantic-tower-grid.ts:17: * - Basins now persist via BasinFormationEngine (data/basins/basins.json)
+server/biollm/organism/cube/semantic-tower-grid.ts:1610:   * - Basins persist to data/basins/basins.json
+server/biollm/organism/cube/semantic-tower-grid.ts:1613:  async loadBasinsFromManifold(): Promise<{ basinsLoaded: number; wells: string[] }> {
+server/biollm/organism/cube/semantic-tower-grid.ts:1622:    const gridBasins = this.basinAdapter.loadBasinsForGrid();
+server/biollm/organism/cube/semantic-tower-grid.ts:1632:      basinsLoaded: gridBasins.length, 
+server/biollm/organism/cube/semantic-tower-grid.ts:17: * - Basins now persist via BasinFormationEngine (data/basins/basins.json)
+server/biollm/organism/cube/semantic-tower-grid.ts:1610:   * - Basins persist to data/basins/basins.json
+server/biollm/organism/cube/semantic-tower-grid.ts:1613:  async loadBasinsFromManifold(): Promise<{ basinsLoaded: number; wells: string[] }> {
+server/biollm/organism/cube/semantic-tower-grid.ts:1622:    const gridBasins = this.basinAdapter.loadBasinsForGrid();
+server/biollm/organism/cube/semantic-tower-grid.ts:1632:      basinsLoaded: gridBasins.length, 
+server/biollm/organism/cube/basin-engine-adapter.ts:22:import { loadBasinState } from '../basin/basin-persistence';
+server/biollm/organism/cube/basin-engine-adapter.ts:33:  loadBasinsForGrid(): BasinInfo[];
+server/biollm/organism/cube/basin-engine-adapter.ts:104:  loadBasinsForGrid(): BasinInfo[] {
+server/biollm/organism/cube/basin-engine-adapter.ts:22:import { loadBasinState } from '../basin/basin-persistence';
+server/biollm/organism/cube/basin-engine-adapter.ts:33:  loadBasinsForGrid(): BasinInfo[];
+server/biollm/organism/cube/basin-engine-adapter.ts:104:  loadBasinsForGrid(): BasinInfo[] {
+total 0
+drwxr-xr-x 1 runner runner 114 Jan 26 00:49 .
+drwxr-xr-x 1 runner runner 566 Jan 26 00:57 ..
+drwxr-xr-x 1 runner runner  32 Jan 11 12:20 activation_logs
+drwxr-xr-x 1 runner runner  62 Jan 22 19:17 archive
+drwxr-xr-x 1 runner runner   0 Jan 25 22:55 basins
+drwxr-xr-x 1 runner runner  26 Jan 14 00:06 cognition
+drwxr-xr-x 1 runner runner 234 Jan 12 21:37 decoder
+drwxr-xr-x 1 runner runner  80 Jan 12 01:14 feedback
+drwxr-xr-x 1 runner runner  20 Jan 26 00:59 river
+./attached_assets/Pasted-There-it-is-The-basins-exist-The-curvature-exists-The-a_1769051006375.txt
+./server/biollm/organism/basin
+./data/basins
+~/workspace$ find . -type f -name "*.json" | rg "basin" | head -n 20
+# If you find a basins directory, do:
+ls -lah path/to/basins | head
+head -n 40 path/to/basins/*.json | head -n 120
+ls: cannot access 'path/to/basins': No such file or directory
+head: cannot open 'path/to/basins/*.json' for reading: No such file or directory
+~/workspace$ rg -n "capture radius|captureRadius|distanceToNearest|nearest basin|babelDistance|euclidean|manhattan|sqrt\(" server/biollm server | head -n 200
+server/biollm/knowledge/seed-knowledge.ts:63:    const distance = Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/knowledge/seed-knowledge.ts:78:  const distance = Math.sqrt(du * du + dv * dv + dw * dw);
+server/routes.ts:594:        const norm = Math.sqrt(avgX * avgX + avgY * avgY + avgZ * avgZ) || 1;
+server/routes.ts:623:          magnitude: Math.sqrt(u * u + v * v),
+server/routes.ts:1705:        const norm = Math.sqrt(sq);
+server/routes.ts:1968:          vectorMagnitude: Math.sqrt(field.vector[0] ** 2 + field.vector[1] ** 2).toFixed(6),
+server/routes.ts:2201:      const velocityMag = Math.sqrt(entry.velocity.vu ** 2 + entry.velocity.vv ** 2);
+server/routes.ts:2338:        const velocityMag = Math.sqrt(entry.velocity.vu**2 + entry.velocity.vv**2);
+server/routes.ts:6886:        distanceBreakdown: { manhattan: number; orientationPenalty: number; positionErrors: number; totalWeighted: number };
+server/biollm/navigation/orbital-navigator.ts:75:        const lorenzNorm = Math.sqrt(lorenzState.x**2 + lorenzState.y**2 + lorenzState.z**2) || 1;
+server/biollm/navigation/orbital-navigator.ts:103:    const mag = Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/navigation/orbital-navigator.ts:263:      const r = Math.sqrt(rx * rx + ry * ry + rz * rz);
+server/biollm/navigation/orbital-navigator.ts:286:    const r = Math.sqrt(rx * rx + ry * ry);
+server/biollm/navigation/orbital-navigator.ts:341:    return Math.sqrt(
+server/biollm/navigation/orbital-navigator.ts:347:    return Math.sqrt(v.du ** 2 + v.dv ** 2 + v.dw ** 2);
+server/biollm/navigation/orbital-diagnostics.ts:180:      const d = Math.sqrt(
+server/biollm/navigation/orbital-diagnostics.ts:189:    const maxDistance = Math.sqrt(3 * 255 * 255);
+server/biollm/navigation/orbital-diagnostics.ts:271:  const distance = Math.sqrt(
+server/biollm/navigation/orbital-diagnostics.ts:276:  const maxDistance = Math.sqrt(3 * 255 * 255);
+server/core/novaphysics/constants.ts:47:    euclidean: 0.05,
+server/biollm/pap/percept-emitter.ts:28:  babelDistance,
+server/biollm/pap/percept-emitter.ts:811:    const heartbeatBPM = 60 + Math.sqrt(x*x + y*y + z*z) * 2;
+server/biollm/pap/percept-emitter.ts:848:          const dist = babelDistance(coord, well.center);
+server/biollm/pap/percept-emitter.ts:857:        const intensity = Math.sqrt(du*du + dv*dv + dw*dw);
+server/biollm/pap/pap-types.ts:535:export function babelDistance(a: BabelCoordinate, b: BabelCoordinate): number {
+server/biollm/pap/pap-types.ts:536:  return Math.sqrt(
+server/biollm/pap/pap-types.ts:544:  const dist = babelDistance(coord, well.center);
+server/biollm/pap/pap-types.ts:551:    if (babelDistance(coord, region.center) <= region.radius) {
+server/biollm/knowledge/seed-knowledge.ts:63:    const distance = Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/knowledge/seed-knowledge.ts:78:  const distance = Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/physics/curvature/kernel.ts:95: * Get the nearest basin to a coordinate
+server/biollm/navigation/orbital-navigator.ts:75:        const lorenzNorm = Math.sqrt(lorenzState.x**2 + lorenzState.y**2 + lorenzState.z**2) || 1;
+server/biollm/navigation/orbital-navigator.ts:103:    const mag = Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/navigation/orbital-navigator.ts:263:      const r = Math.sqrt(rx * rx + ry * ry + rz * rz);
+server/biollm/navigation/orbital-navigator.ts:286:    const r = Math.sqrt(rx * rx + ry * ry);
+server/biollm/navigation/orbital-navigator.ts:341:    return Math.sqrt(
+server/biollm/navigation/orbital-navigator.ts:347:    return Math.sqrt(v.du ** 2 + v.dv ** 2 + v.dw ** 2);
+server/biollm/navigation/orbital-diagnostics.ts:180:      const d = Math.sqrt(
+server/biollm/navigation/orbital-diagnostics.ts:189:    const maxDistance = Math.sqrt(3 * 255 * 255);
+server/biollm/navigation/orbital-diagnostics.ts:271:  const distance = Math.sqrt(
+server/biollm/navigation/orbital-diagnostics.ts:276:  const maxDistance = Math.sqrt(3 * 255 * 255);
+server/biollm/pap/percept-emitter.ts:28:  babelDistance,
+server/biollm/pap/percept-emitter.ts:811:    const heartbeatBPM = 60 + Math.sqrt(x*x + y*y + z*z) * 2;
+server/biollm/pap/percept-emitter.ts:848:          const dist = babelDistance(coord, well.center);
+server/biollm/pap/percept-emitter.ts:857:        const intensity = Math.sqrt(du*du + dv*dv + dw*dw);
+server/biollm/tests/biollm-live-test.ts:196:  const tritone = computeDissonance(1.0, Math.sqrt(2));
+server/biollm/tests/biollm-live-test.ts:322:    const energy = Math.sqrt(lorenzState.x**2 + lorenzState.y**2 + lorenzState.z**2) / 50;
+server/biollm/tests/biollm-live-test.ts:338:  const distance = Math.sqrt(
+server/biollm/pap/pap-types.ts:535:export function babelDistance(a: BabelCoordinate, b: BabelCoordinate): number {
+server/biollm/pap/pap-types.ts:536:  return Math.sqrt(
+server/biollm/pap/pap-types.ts:544:  const dist = babelDistance(coord, well.center);
+server/biollm/pap/pap-types.ts:551:    if (babelDistance(coord, region.center) <= region.radius) {
+server/biollm/physics/curvature/kernel.ts:95: * Get the nearest basin to a coordinate
+server/biollm/learning/hebbian-convergence.ts:289:    const norm = Math.sqrt(normSq);
+server/biollm/learning/hebbian-convergence.ts:321:    drift = Math.sqrt(drift);
+server/biollm/learning/hebbian-convergence.ts:450:    const norm = Math.sqrt(normSq);
+server/biollm/unified-geometry/einstein/density-field.ts:52:export function euclideanDistance3D(a: ManifoldCoordinate, b: ManifoldCoordinate): number {
+server/biollm/unified-geometry/einstein/density-field.ts:56:  return Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/unified-geometry/einstein/density-field.ts:59:export function euclideanDistanceSquared3D(a: ManifoldCoordinate, b: ManifoldCoordinate): number {
+server/biollm/unified-geometry/einstein/density-field.ts:120:      const dist = euclideanDistance3D(position, point.position);
+server/biollm/unified-geometry/einstein/density-field.ts:139:      const dist = euclideanDistance3D(position, point.position);
+server/biollm/unified-geometry/einstein/density-field.ts:174:      const dist = euclideanDistance3D(position, point.position);
+server/biollm/unified-geometry/einstein/density-field.ts:211:        const gradMag = Math.sqrt(grad.x * grad.x + grad.y * grad.y + grad.z * grad.z);
+server/biollm/unified-geometry/einstein/density-field.ts:221:      const isNew = !maxima.some(m => euclideanDistance3D(m, current) < 0.1);
+server/biollm/unified-geometry/einstein/fourier-decoder.ts:159:    const speed = Math.sqrt(velocity.x ** 2 + velocity.y ** 2 + velocity.z ** 2);
+server/biollm/workspace/semantic_workspace.ts:191:    return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+server/biollm/unified-geometry/einstein/resonant-einstein-engine.ts:312:      const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+server/biollm/dialogue/recursive-dialogue.ts:101:  const norm = Math.sqrt(avgX * avgX + avgY * avgY + avgZ * avgZ) || 1;
+server/biollm/unified-geometry/einstein/einstein-geodesic-engine.ts:378:      const dist = Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/language/hybrid-decoder.ts:116:  norm = Math.sqrt(norm) || 1;
+server/biollm/language/hybrid-decoder.ts:139:  const denom = Math.sqrt(normA) * Math.sqrt(normB);
+server/biollm/language/hybrid-decoder.ts:273:      const dist = Math.sqrt(du * du + dv * dv);
+server/biollm/unified-geometry/einstein/frequency-stress-energy.ts:311:   * Lorenz "energy" = sqrt(x² + y² + z²).
+server/biollm/unified-geometry/einstein/frequency-stress-energy.ts:324:    const lorenzEnergy = Math.sqrt(
+server/biollm/topology/manifold-bridge.ts:126:    return Math.sqrt(
+server/biollm/language/stereographic-decoder.ts:122:    const norm = Math.sqrt(vec.x * vec.x + vec.y * vec.y + vec.z * vec.z);
+server/biollm/language/stereographic-decoder.ts:143:    const rawMag = Math.sqrt(u * u + v * v);
+server/biollm/unified-geometry/einstein/test-frequency.ts:83:    [1.0, Math.sqrt(2)],
+server/biollm/language/dialogue-evaluator.ts:100:    patternScore = dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+server/biollm/topology/address-cache.ts:98:    distance: Math.sqrt(
+server/biollm/topology/address-cache.ts:128:    const coordDist = Math.sqrt(
+server/biollm/topology/semantic-mass.ts:88:  return Math.sqrt(EPSILON_SEMANTIC / safeMass);
+server/biollm/topology/semantic-mass.ts:205:      const existingMag = Math.sqrt(
+server/biollm/topology/semantic-mass.ts:232:    const velocityMag = Math.sqrt(vu * vu + vv * vv);
+server/biollm/topology/semantic-mass.ts:249:    const finalVelocityMag = Math.sqrt(vu * vu + vv * vv);
+server/biollm/topology/semantic-mass.ts:298:      const velocityMag = Math.sqrt(
+server/biollm/topology/semantic-mass.ts:351:    const v_min_new = Math.sqrt(EPSILON_SEMANTIC / newMass);
+server/biollm/topology/semantic-mass.ts:352:    const currentSpeed = Math.sqrt(
+server/biollm/topology/semantic-mass.ts:378:    const newSpeed = Math.sqrt(newVu ** 2 + newVv ** 2);
+server/biollm/topology/semantic-mass.ts:379:    const newUncertainty = Math.sqrt(EPSILON_SEMANTIC / newMass);
+server/biollm/topology/semantic-mass.ts:446:      const distance = Math.sqrt(du * du + dv * dv);
+server/biollm/topology/semantic-mass.ts:540:      const distance = Math.sqrt(distanceSq);
+server/biollm/topology/geodesic-navigator.ts:102:    return Math.sqrt(du * du + dv * dv);
+server/biollm/topology/geodesic-navigator.ts:123:    const dist = Math.sqrt(du * du + dv * dv);
+server/biollm/topology/geodesic-navigator.ts:149:    const fieldMag = Math.sqrt(fu * fu + fv * fv);
+server/biollm/topology/geodesic-navigator.ts:161:    const driftMag = Math.sqrt(driftU * driftU + driftV * driftV);
+server/biollm/topology/geodesic-navigator.ts:176:    const velocity = Math.sqrt(
+server/biollm/topology/geodesic-navigator.ts:280:      const distToTarget = Math.sqrt(
+server/biollm/unified-geometry/einstein/resonance-field.ts:40:  TRITONE: Math.sqrt(2),
+server/biollm/unified-geometry/einstein/resonance-field.ts:247:      const R = Math.sqrt(sumCos ** 2 + sumSin ** 2) / phases.length;
+server/biollm/training/constitutional-training-sse.ts:231:          const dist = Math.sqrt(dx * dx + dy * dy);
+server/biollm/unified-geometry/einstein/letter-frequency.ts:324:    ? spectrum.meanFrequency / Math.max(Math.sqrt(spectrum.variance), 0.01)
+server/biollm/topology/neighborhood.ts:53:      const distance = Math.sqrt(
+server/biollm/topology/hierarchical-babel.ts:236:    const dist = Math.sqrt(du * du + dv * dv);
+server/biollm/topology/hierarchical-babel.ts:367:        overlap += Math.sqrt(d1.probability * d2.probability);
+server/biollm/topology/hierarchical-babel.ts:376:    hexOverlap += Math.sqrt(p1 * p2);
+server/biollm/training/network_training.ts:102:  return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+server/biollm/training/network_training.ts:598:  const robustness = 1 / (1 + Math.sqrt(variance));
+server/biollm/topology/babel-address.ts:159:  return Math.sqrt((d1.u - d2.u) ** 2 + (d1.v - d2.v) ** 2);
+server/biollm/topology/babel-address.ts:163:  const maxDist = Math.sqrt((U_MAX - U_MIN) ** 2 + (V_MAX - V_MIN) ** 2);
+server/biollm/unified-geometry/einstein/quantum/experience-registry.ts:252:      const dist = Math.sqrt(
+server/biollm/unified-geometry/einstein/quantum/experience-registry.ts:268:      const dist = Math.sqrt(
+server/biollm/chromosome/gene-embeddings.ts:62:    norm = Math.sqrt(norm) || 1;
+server/biollm/chromosome/gene-embeddings.ts:129:  norm = Math.sqrt(norm) || 1;
+server/biollm/chromosome/gene-embeddings.ts:202:    norm = Math.sqrt(norm) || 1;
+server/biollm/unified-geometry/einstein/quantum/quantum-geometry-field.ts:29:import { euclideanDistance3D } from '../density-field';
+server/biollm/unified-geometry/einstein/quantum/quantum-geometry-field.ts:243:    const dist = euclideanDistance3D(position, state.center);
+server/biollm/unified-geometry/einstein/quantum/quantum-geometry-field.ts:249:    const dist = euclideanDistance3D(stateA.center, stateB.center);
+server/biollm/training/self-play.ts:114:    const dist = Math.sqrt(
+server/biollm/training/self-play.ts:143:    const dist = Math.sqrt(
+server/biollm/training/self-play.ts:384:  const stdErr = Math.sqrt(variance / differences.length);
+server/biollm/unified-geometry/einstein/quantum/semantic-wavefunction.ts:12:import { euclideanDistance3D } from '../density-field';
+server/biollm/unified-geometry/einstein/quantum/semantic-wavefunction.ts:110:    const distance = euclideanDistance3D(origin, mp.position);
+server/biollm/unified-geometry/einstein/quantum/semantic-wavefunction.ts:162:      const distance = euclideanDistance3D(origin, center);
+server/biollm/unified-geometry/einstein/quantum/semantic-wavefunction.ts:193:      const distance = euclideanDistance3D(origin, center);
+server/biollm/unified-geometry/einstein/quantum/semantic-wavefunction.ts:275:    const polMag = Math.sqrt(polX * polX + polY * polY + polZ * polZ);
+server/biollm/unified-geometry/einstein/quantum/letter-quantum.ts:186:  const polMag = Math.sqrt(polX * polX + polY * polY + polZ * polZ);
+server/biollm/unified-geometry/einstein/quantum/quantum-types.ts:104:  const magnitude = Math.sqrt(omega.x * omega.x + omega.y * omega.y + omega.z * omega.z);
+server/biollm/unified-geometry/einstein/quantum/quantum-types.ts:123:  const magnitude = Math.sqrt(L.x * L.x + L.y * L.y + L.z * L.z);
+server/biollm/unified-geometry/einstein/quantum/quantum-types.ts:194:  const axisMag = Math.sqrt(ax * ax + ay * ay + az * az);
+server/biollm/unified-geometry/einstein/quantum/quantum-types.ts:234:  const polMag = Math.sqrt(totalPx * totalPx + totalPy * totalPy + totalPz * totalPz);
+server/biollm/tests/biollm-live-test.ts:196:  const tritone = computeDissonance(1.0, Math.sqrt(2));
+server/biollm/tests/biollm-live-test.ts:322:    const energy = Math.sqrt(lorenzState.x**2 + lorenzState.y**2 + lorenzState.z**2) / 50;
+server/biollm/tests/biollm-live-test.ts:338:  const distance = Math.sqrt(
+server/biollm/unified-geometry/einstein/index.ts:35:  euclideanDistance3D,
+server/biollm/unified-geometry/einstein/index.ts:36:  euclideanDistanceSquared3D,
+server/biollm/feedback/feedback_loop.ts:251:    norm = Math.sqrt(norm);
+server/biollm/training/corpus_train.ts:277:    return Math.sqrt(sum);
+server/biollm/decoder/linear_decoder.ts:41:    const scale = Math.sqrt(2.0 / this.config.inputDim);
+server/biollm/decoder/linear_decoder.ts:83:    norm = Math.sqrt(norm);
+server/biollm/unified-geometry/einstein/density-field.ts:52:export function euclideanDistance3D(a: ManifoldCoordinate, b: ManifoldCoordinate): number {
+server/biollm/unified-geometry/einstein/density-field.ts:56:  return Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/unified-geometry/einstein/density-field.ts:59:export function euclideanDistanceSquared3D(a: ManifoldCoordinate, b: ManifoldCoordinate): number {
+server/biollm/unified-geometry/einstein/density-field.ts:120:      const dist = euclideanDistance3D(position, point.position);
+server/biollm/unified-geometry/einstein/density-field.ts:139:      const dist = euclideanDistance3D(position, point.position);
+server/biollm/unified-geometry/einstein/density-field.ts:174:      const dist = euclideanDistance3D(position, point.position);
+server/biollm/unified-geometry/einstein/density-field.ts:211:        const gradMag = Math.sqrt(grad.x * grad.x + grad.y * grad.y + grad.z * grad.z);
+server/biollm/unified-geometry/einstein/density-field.ts:221:      const isNew = !maxima.some(m => euclideanDistance3D(m, current) < 0.1);
+server/biollm/decoder/decoder_trainer.ts:163:    norm = Math.sqrt(norm);
+server/biollm/unified-geometry/einstein/metric-tensor.ts:21:import { DensityField, euclideanDistance3D } from './density-field';
+server/biollm/unified-geometry/einstein/metric-tensor.ts:93:    const coordDistance = euclideanDistance3D(from, to);
+server/biollm/unified-geometry/einstein/metric-tensor.ts:94:    return Math.sqrt(lambda) * coordDistance;
+server/biollm/unified-geometry/einstein/metric-tensor.ts:201:    const speed = Math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
+server/biollm/unified-geometry/einstein/fourier-decoder.ts:159:    const speed = Math.sqrt(velocity.x ** 2 + velocity.y ** 2 + velocity.z ** 2);
+server/biollm/decoder/embedding_cache.ts:149:    return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+server/biollm/unified-geometry/einstein/resonant-einstein-engine.ts:312:      const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+server/biollm/unified-geometry/einstein/spatial-types.ts:115:  return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+server/biollm/unified-geometry/einstein/spatial-types.ts:168:  return Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/unified-geometry/einstein/einstein-geodesic-engine.ts:378:      const dist = Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/unified-geometry/manifold/vector-math.ts:42:  return Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/unified-geometry/manifold/vector-math.ts:80:  return Math.sqrt(v.du * v.du + v.dv * v.dv + v.dw * v.dw);
+server/biollm/unified-geometry/einstein/frequency-stress-energy.ts:311:   * Lorenz "energy" = sqrt(x² + y² + z²).
+server/biollm/unified-geometry/einstein/frequency-stress-energy.ts:324:    const lorenzEnergy = Math.sqrt(
+server/biollm/unified-geometry/einstein/test-frequency.ts:83:    [1.0, Math.sqrt(2)],
+server/biollm/unified-geometry/einstein/resonance-field.ts:40:  TRITONE: Math.sqrt(2),
+server/biollm/unified-geometry/einstein/resonance-field.ts:247:      const R = Math.sqrt(sumCos ** 2 + sumSin ** 2) / phases.length;
+server/biollm/unified-geometry/einstein/letter-frequency.ts:324:    ? spectrum.meanFrequency / Math.max(Math.sqrt(spectrum.variance), 0.01)
+server/biollm/unified-geometry/einstein/quantum/experience-registry.ts:252:      const dist = Math.sqrt(
+server/biollm/unified-geometry/einstein/quantum/experience-registry.ts:268:      const dist = Math.sqrt(
+server/biollm/unified-geometry/test-unified-geometry.ts:89:test('distance(origin, corner) ≈ 1.732', approx(d, Math.sqrt(3)), got ${d});
+server/biollm/telemetry/fluorescent-tracker.ts:174:    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+server/biollm/telemetry/fluorescent-tracker.ts:211:  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+server/biollm/telemetry/fluorescent-tracker.ts:307:  const volatility = Math.sqrt(variance);
+server/biollm/unified-geometry/einstein/quantum/quantum-geometry-field.ts:29:import { euclideanDistance3D } from '../density-field';
+server/biollm/unified-geometry/einstein/quantum/quantum-geometry-field.ts:243:    const dist = euclideanDistance3D(position, state.center);
+server/biollm/unified-geometry/einstein/quantum/quantum-geometry-field.ts:249:    const dist = euclideanDistance3D(stateA.center, stateB.center);
+server/biollm/telemetry/telemetry-spine.ts:449:  const distanceFromCenter = Math.sqrt(
+server/biollm/telemetry/telemetry-spine.ts:453:  const energy = Math.sqrt(state.x * state.x + state.y * state.y + state.z * state.z);
+server/biollm/unified-geometry/einstein/quantum/semantic-wavefunction.ts:12:import { euclideanDistance3D } from '../density-field';
+server/biollm/unified-geometry/einstein/quantum/semantic-wavefunction.ts:110:    const distance = euclideanDistance3D(origin, mp.position);
+server/biollm/unified-geometry/einstein/quantum/semantic-wavefunction.ts:162:      const distance = euclideanDistance3D(origin, center);
+server/biollm/unified-geometry/einstein/quantum/semantic-wavefunction.ts:193:      const distance = euclideanDistance3D(origin, center);
+server/biollm/unified-geometry/einstein/quantum/semantic-wavefunction.ts:275:    const polMag = Math.sqrt(polX * polX + polY * polY + polZ * polZ);
+server/biollm/unified-geometry/einstein/quantum/letter-quantum.ts:186:  const polMag = Math.sqrt(polX * polX + polY * polY + polZ * polZ);
+server/biollm/unified-geometry/einstein/quantum/quantum-types.ts:104:  const magnitude = Math.sqrt(omega.x * omega.x + omega.y * omega.y + omega.z * omega.z);
+server/biollm/unified-geometry/einstein/quantum/quantum-types.ts:123:  const magnitude = Math.sqrt(L.x * L.x + L.y * L.y + L.z * L.z);
+server/biollm/unified-geometry/einstein/quantum/quantum-types.ts:194:  const axisMag = Math.sqrt(ax * ax + ay * ay + az * az);
+server/biollm/unified-geometry/einstein/quantum/quantum-types.ts:234:  const polMag = Math.sqrt(totalPx * totalPx + totalPy * totalPy + totalPz * totalPz);
+server/biollm/unified-geometry/dynamics/metabolism.ts:139:      return Math.sqrt(state.atp / state.atpMax);
+server/biollm/unified-geometry/einstein/index.ts:35:  euclideanDistance3D,
+server/biollm/unified-geometry/einstein/index.ts:36:  euclideanDistanceSquared3D,
+server/biollm/unified-geometry/dynamics/orbital.ts:49:        Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+server/biollm/unified-geometry/dynamics/orbital.ts:78:  const norm = Math.sqrt(civicAmp**2 + scientificAmp**2 + creativeAmp**2);
+server/biollm/unified-geometry/einstein/metric-tensor.ts:21:import { DensityField, euclideanDistance3D } from './density-field';
+server/biollm/unified-geometry/einstein/metric-tensor.ts:93:    const coordDistance = euclideanDistance3D(from, to);
+server/biollm/unified-geometry/einstein/metric-tensor.ts:94:    return Math.sqrt(lambda) * coordDistance;
+server/biollm/unified-geometry/einstein/metric-tensor.ts:201:    const speed = Math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
+server/biollm/unified-geometry/einstein/spatial-types.ts:115:  return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+server/biollm/unified-geometry/einstein/spatial-types.ts:168:  return Math.sqrt(du * du + dv * dv + dw * dw);
+server/biollm/organism/pressure/pressure-field.ts:110:    return Math.sqrt(v.du * v.du + v.dv * v.dv + v.dw * v.dw);
+~/workspace$ 
+
+Thought for 1m 12s
+Good. This output is the smoking gun — and it explains almost everything you’ve been seeing.
+1) Why you keep “landing” at (140,140,140)
+Your grep shows this comment in your own code:
+server/biollm/knowledge/seed-knowledge.ts:29 // Central hub at (140, 140, 140) where queries currently land
+So (140,140,140) is not mystical. It’s a known hub in the system.
+But here’s the bigger, more important part:
+
+2) Your COORDINATE LOCK message is using the tower’s coordinate, not the query’s landing coordinate
+From the hits you posted:
+semantic-tower-grid.ts:1206: const coord = tower.coordinate;
+semantic-tower-grid.ts:1283: "... reached ${tower.id} at (${coord.u... (printing coord)`
+That means your message:
+“Navigation reached tower_1779 at (140,140,140)…”
+is literally:
+“Winning tower has coordinate (140,140,140)…”
+It is not proof that the query mapper produced (140,140,140).
+It’s proof that tower_1779’s intrinsic coordinate is (140,140,140) and you’re printing that as if it were the query landing.
+That’s an L5 evidence integrity violation.
+
+✅ Fix requirement: COORDINATE LOCK must print BOTH:
+
+towerCoord (tower’s fixed coordinate)
+landingCoord (trajectory final position / query position used for basin search)
+…and basin distance must be computed from the landingCoord, not from towerCoord.
+3) Your basins are basically not loaded (and your telemetry is lying about it)
+Look at your filesystem:
+data/basins/ exists but is empty (drwx... basins with size 0, and you couldn’t head data/basins/*.json)
+But your logs say basinsLoaded: true.
+Your grep reveals why:
+
+In server/biollm/pap/motor-handler.ts you have:
+
+let basinsLoaded = false;
+then you set basinsLoaded = true; even in the control flow where load may not have actually loaded anything
+And your own log line is suspicious too:
+console.log([BioLLM/L5] Loaded ${result.basinsLoaded} constitutional basins);
+result.basinsLoaded is a number
+but your evidence exports basinsLoaded: true (boolean)
+So your code is conflating:
+basinsLoadedCount (number of basins loaded)
+with
+basinsLoadedFlag (boolean “we attempted load at least once”)
+✅ Fix requirement: replace the boolean with a count + derived boolean:
+basinsLoadedCount: number
+basinsLoaded: basinsLoadedCount > 0
+Also: if count is 0, do not claim “nearest basin: 20.8u.” That should be:
+“No basins loaded (0). Capture impossible.”
+Right now you’re reporting a nearest basin distance even when the basin set may be empty, which is another evidence breach.
+Immediate Shell Steps (fast, surgical)
+A) Confirm tower_1779’s coordinate
+Run:
+node -e "const { getGlobalGrid } = require('./server/biollm/organism/cube/semantic-tower-grid'); const g=getGlobalGrid(); const t=g.getTower('tower_1779'); console.log(t?.coordinate);"
+If it prints {u:140,v:140,w:140}, you’ve proven the UI message is just towerCoord.
+B) Open the exact broken region in semantic-tower-grid.ts
+Show the relevant block around where it does:
+const coord = tower.coordinate;
+basin distance computation
+COORDINATE LOCK message
+nl -ba server/biollm/organism/cube/semantic-tower-grid.ts | sed -n '1180,1320p'
+You’re looking for the line where it chooses coord and then computes distanceToBasin.
+C) Confirm basin persistence expectations
+Show basin persistence module:
+nl -ba server/biollm/organism/basin/basin-persistence.ts | sed -n '1,200p'
+ls -lah data/basins
+We need to see:
+expected file name (basins.json?)
+whether it auto-creates
+whether load returns [] when missing
+whether something is writing and failing silently
+The two required code fixes (L5-correct)
+Fix 1: COORDINATE LOCK must use landingCoord (trajectory/query position), not towerCoord
+You already have orbital running (semantic-tower-grid.ts:698 logs orbit=${trajectory.orbitClass}), meaning you have a trajectory object.
+So COORDINATE LOCK should be based on:
+
+trajectory.finalCoord (or whatever the orbital navigator returns)
+fallback to queryPosition if trajectory absent
+only fallback to tower.coordinate for metadata display
+Distance to basin must be babelDistance(landingCoord, basin.center).
+Fix 2: basinsLoaded must be numeric and truthful
+In motor-handler + evidence:
+store basinsLoadedCount
+set basinsLoaded = basinsLoadedCount > 0
+if basinsLoadedCount === 0, the system must explicitly report “capture disabled” instead of “nearest basin 20.8u”.
+Why this matters
+Right now you’ve got a system that may actually be doing useful computation (orbital, tower selection), but your L5 evidence is mislabeling coordinates and your basin-loaded signal is not trustworthy.
+That’s why you feel gaslit by your own output.
+
+If you paste the sed -n '1180,1320p' excerpt from semantic-tower-grid.ts (the block that computes distanceToBasin and formats the COORDINATE LOCK string), I’ll tell you exactly what to change in that block so the evidence becomes physically truthful and the “empty manifold” diagnosis becomes accurate.

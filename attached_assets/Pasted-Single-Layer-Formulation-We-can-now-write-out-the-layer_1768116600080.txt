@@ -1,0 +1,89 @@
+Single-Layer Formulation
+We can now write out the layerwise function fi : Rni×
+	
+Rni+1×ni × Rni+1
+
+
+→ Rni+1
+as
+fi(xi; Wi, bi) = Ψi(Wi · xi + bi), 1 ≤ i ≤ L,
+fi(xi; Wξ(i), bi) = Ψi
+	
+τi
+	
+Wξ(i)
+
+· xi + bi
+
+
+, L + 1 ≤ i ≤ 2L, (4.35)
+where xi is the input to layer i ∈ [2L], bi is the bias vector at layer i ∈ [2L], Wi
+is the weight matrix at layer i ∈ [L], and τi(Wξ(i)) is the weight matrix at layer
+i ∈ {L + 1,..., 2L}. We can express this in a more compact form by defining a
+matrix Ki as follows:
+Ki =
+
+Wi, 1 ≤ i ≤ L,
+τi(Wξ(i)), L + 1 ≤ i ≤ 2L.
+Then, we can express the actions of layer i as
+fi(xi) = Ψi(Ki · xi + bi), (4.36)
+where we again suppress the explicit dependence of fi on the parameters Ki and bi.
+We can now represent the network prediction function as
+F = f2L ◦···◦ f1, (4.37)
+54 4 Specific Network Descriptions
+which is of the same form as (3.1), but with 2L layers instead of L. Notice that
+layers i and ξ(i) both depend on the parameter Wi, for any i ∈ [L]; we can explicitly
+demonstrate their impact on F by writing it as follows:
+F = f2L ◦···◦ fξ(i) ◦···◦ fi ◦···◦ f1. (4.38)
+In this section, we define αi and ωi as in (3.2) and (3.3) respectively.
+4.3.3 Single-Layer Derivatives
+We need to calculate the gradients of (4.36) with respect to the parameters for each
+layer i ∈ [2L]. We already know how to do this for i ∈ [L] from Lemmas 4.1
+and 4.2, as the form of fi is the same for the DAE and the MLP in this case. We
+only have to determine the gradients of fi for i ∈ {L + 1,..., 2L}, and we will
+present a very particular instance of the chain rule for parameter-dependent maps in
+Lemma 4.7 that will allow us to then take these derivatives in Lemma 4.8.
+Lemma 4.7 Let E, E,H  1, and H2 be generic inner product spaces. Consider a
+linear map τ ∈ L(H1; H2), and two parameter-dependent maps g : E × H1 → E
+
+and h : E × H2 → E
+, such that
+g(x; θ ) = h(x; τ (θ ))
+for all x ∈ E and θ ∈ H1. Then, the following two results hold for all U ∈ H1 and
+y ∈ E˜
+∇g(x; θ ) · U = ∇h(x; τ (θ )) · τ (U ),
+∇∗g(x; θ ) · y = τ ∗ 	
+∇∗h(x; τ (θ )) · y
+
+
+.
+Proof This is a consequence of the chain rule, the linearity of τ , and the reversing
+property of the adjoint.
+Lemma 4.8 Consider a function f of the form
+f (x; W, b) = Ψ (τ (W ) · x + b),
+where x ∈ Rn, b ∈ Rm, W ∈ Rn×m, τ ∈ L(Rn×m; Rm×n), and Ψ : Rm → Rm is
+an elementwise function. Then, the following hold for any U ∈ Rn×m:
+∇W f (x; W, b) · U = DΨ (z) · τ (U ) · x, (4.39)
+∇bf (x; W, b) = DΨ (z), (4.40)
+Df (x; W, b) = DΨ (z) · τ (W ), (4.41)
+4.3 Deep Auto-Encoder 55
+where z = τ (W ) · x + b. Furthermore, the following hold for any y ∈ Rm:
+∇∗
+W f (x; W, b) · y = τ ∗
+	
+Ψ
+(z)  y
+
+
+xT
+
+, (4.42)
+∇∗
+b f (x; W, b) = DΨ (z), (4.43)
+D∗f (x; W, b) = τ (W )∗ · DΨ (z). (4.44)
+Proof We computed the derivatives and corresponding adjoints of a map of the form
+f (x  ; W , b)  = Ψ (W · x + b)
+in Lemmas 4.1 and 4.2, where W ∈ Rm×n. Then, Eqs. (4.39) and (4.42) are
+consequences of Lemma 4.7. Equations (4.40) and (4.41) also follow from derivatives calculated in Lemma 4.1, along with the chain rule and the linearity of τ .
+Equations (4.43) and (4.44) follow from the reversing property of the adjoint and
+the self-adjointness of DΨ (z) from Proposition 2.1.

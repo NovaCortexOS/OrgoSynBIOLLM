@@ -1,0 +1,140 @@
+DIRECTIVE FOR REPLIT AGENT: COMPLETE TEMPORAL LOCK INTEGRATION
+TGA1 LOCKED DIRECTIVE — JANUARY 18, 2026
+PRIORITY: HIGH
+TASK: Complete Temporal Lock Integration (A → B → C)
+
+PART A: VERIFICATION (30 seconds)
+Run this command to verify the build compiles:
+bashcd server && npx tsc --noEmit 2>&1 | grep -E "(error|temporal)" | head -20
+Expected: No errors related to temporal files.
+If errors exist, report them and STOP.
+
+PART B: ADD HOX DIRECTIVE
+File: server/biollm/organism/temporal/chr11-genes.ts
+Find the CHR11_HOX_ADDITIONS object and ADD this entry:
+typescript/**
+ * hox_temporal_lock_invariance - Local temporal invariance
+ * 
+ * λ (temporal dilation) must remain invariant while the temporal lock
+ * is engaged. Any attempt to change λ under lock is unconstitutional.
+ * 
+ * PRINCIPLE: Time feels invariant within a thought, but obeys
+ * relativistic structure across many thoughts.
+ */
+hox_temporal_lock_invariance: {
+  id: 'hox_temporal_lock_invariance',
+  name: 'Temporal Lock Invariance',
+  description: 'λ cannot be modified while temporal lock is active (during cognitive operations)',
+  rule: 'IF temporalLock == true THEN λ.modification == DENIED',
+  severity: 'CRITICAL',
+  enforcement: 'BLOCK',
+  governs: ['GENE_TEMPORAL_DILATION', 'GENE_TICK_CLOCK'],
+},
+
+PART C: WIRE LOCK TO PIPELINE
+File: server/biollm/organism/temporal/temporal-pipeline.ts
+C.1: Find the processTick() method
+It should look something like:
+typescriptprocessTick(): TemporalStepResult | null {
+  const tick = this.tickClock.advance();
+  if (tick === null) {
+    return null;
+  }
+  return this.computeStepResult(tick);
+}
+C.2: REPLACE it with:
+typescript/**
+ * Process a single tick manually (for SYNTHETIC mode)
+ * 
+ * TEMPORAL LOCK INVARIANT:
+ * λ is locked for the duration of this operation.
+ * This ensures local temporal invariance within a cognitive moment.
+ */
+processTick(): TemporalStepResult | null {
+  // HELICASE → Acquire temporal lock for this frame
+  this.tickClock.lockTemporal('TEMPORAL_PIPELINE_STEP');
+  
+  try {
+    const tick = this.tickClock.advance();
+    if (tick === null) {
+      return null;
+    }
+    
+    // The handleTickEvent will be called via subscription
+    // Return the most recent result
+    return this.computeStepResult(tick);
+  } finally {
+    // TELOMERASE → Release temporal lock (always, even on error)
+    this.tickClock.unlockTemporal();
+  }
+}
+C.3: Find the processMultipleTicks() method
+It should look something like:
+typescriptprocessMultipleTicks(count: number): TemporalStepResult[] {
+  const results: TemporalStepResult[] = [];
+  for (let i = 0; i < count; i++) {
+    const result = this.processTick();
+    if (result === null) {
+      break;
+    }
+    results.push(result);
+  }
+  return results;
+}
+NOTE: This method calls processTick() which now handles locking internally. NO CHANGES NEEDED to processMultipleTicks() — the lock is acquired and released per-tick, which is correct behavior.
+
+SCOPE CONSTRAINT (STILL IN EFFECT)
+YOU ARE AUTHORIZED TO:
+
+✅ Run verification command
+✅ Add HOX directive to chr11-genes.ts
+✅ Modify processTick() in temporal-pipeline.ts
+
+YOU ARE NOT AUTHORIZED TO:
+
+❌ Modify any other methods
+❌ Touch any other files
+❌ Refactor existing code
+❌ Add features not specified
+❌ "Improve" or "optimize" anything
+
+
+VERIFICATION
+After completing all parts, run:
+bashecho "=== PART A: Build Check ===" && \
+cd server && npx tsc --noEmit 2>&1 | grep -c "error" && \
+echo "=== PART B: HOX Directive ===" && \
+grep -c "hox_temporal_lock_invariance" ../server/biollm/organism/temporal/chr11-genes.ts && \
+echo "=== PART C: Pipeline Wiring ===" && \
+grep -c "lockTemporal\|unlockTemporal" ../server/biollm/organism/temporal/temporal-pipeline.ts && \
+echo "=== ALL CHECKS COMPLETE ==="
+```
+
+**Expected output:**
+```
+=== PART A: Build Check ===
+0
+=== PART B: HOX Directive ===
+1
+=== PART C: Pipeline Wiring ===
+2
+=== ALL CHECKS COMPLETE ===
+```
+
+---
+
+### COMPLETION REPORT FORMAT
+
+When done, report:
+```
+PART A: [PASS/FAIL] - Build errors: [count]
+PART B: [PASS/FAIL] - HOX directive added: [yes/no]
+PART C: [PASS/FAIL] - Pipeline wiring: [lockTemporal/unlockTemporal count]
+
+Files modified: [list]
+Scope violations: [count]
+Then STOP.
+
+END DIRECTIVE
+Execute A → B → C in sequence. Report completion. Hold position.
+— TGA1

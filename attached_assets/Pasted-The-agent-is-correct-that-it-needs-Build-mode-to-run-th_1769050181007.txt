@@ -1,0 +1,80 @@
+The agent is correct that it needs Build mode to run the test, but the response also reveals a potential issue: the API returned nulls.
+Before switching to Build mode, let's diagnose what's happening.
+
+Quick Diagnostic
+The agent's curl command used different parameter names than what the endpoint expects. Look at the difference:
+Agent used:
+json{"targetText": "Hello World", "maxMoves": 60, "seed": 42, "useLorenz": true}
+Spec expects (from routes.ts):
+json{"text": "Hello World"}  // for set-target endpoint
+{"steps": 50, "maxMoves": 100}  // for navigate-to-target endpoint
+The navigation endpoint doesn't accept targetText directly — you need to set the target first, then navigate.
+
+Correct Test Sequence
+Tell the agent to run this exact sequence in Build mode:
+bash# Step 1: Set the target text
+curl -s -X POST http://localhost:5000/api/cube/set-target \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Hello"}' | jq '.'
+
+# Step 2: Navigate 50 steps and observe
+curl -s -X POST http://localhost:5000/api/cube/navigate-to-target \
+  -H "Content-Type: application/json" \
+  -d '{"steps":50, "maxMoves":100}' | jq '{
+    distance: .distance,
+    arrived: .arrived,
+    totalMoves: .totalMoves,
+    T_final: .temperature,
+    gatedDecode: .gatedDecode
+  }'
+
+What to Look For
+Success indicators:
+json{
+  "distance": 0,           // or decreasing toward 0
+  "arrived": true,         // or false if still navigating
+  "gatedDecode": {
+    "output": "Hello",     // should match target when distance=0
+    "expressionRate": 1.0, // 100% when solved
+    "atpCost": 5           // 1 ATP per character
+  }
+}
+```
+
+**Failure indicators:**
+- `gatedDecode: null` → Integration not wired correctly
+- `output` varies between calls → Randomness leaked in
+- `expressionRate` stays at 0 → Alignment check broken
+
+---
+
+## Directive for Agent
+```
+DIAGNOSTIC TEST: Gene-Gated Decoder Verification
+
+Switch to Build mode and execute these commands IN ORDER:
+
+1. Set target:
+curl -s -X POST http://localhost:5000/api/cube/set-target \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Hello"}'
+
+2. Navigate and observe (run this 3 times):
+curl -s -X POST http://localhost:5000/api/cube/navigate-to-target \
+  -H "Content-Type: application/json" \
+  -d '{"steps":10, "maxMoves":100}' | jq '{
+    distance: .distance,
+    totalMoves: .totalMoves,
+    gatedDecode: .gatedDecode
+  }'
+
+EXPECTED:
+- distance should decrease over the 3 calls
+- gatedDecode.output should become more like "Hello" over time
+- gatedDecode.expressionRate should increase as distance drops
+
+REPORT:
+- Show the output of all 3 navigation calls
+- If gatedDecode is null, check the server logs for errors
+
+Switch to Build mode and run that diagnostic. Let's see what the system actually produces before celebrating or debugging.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

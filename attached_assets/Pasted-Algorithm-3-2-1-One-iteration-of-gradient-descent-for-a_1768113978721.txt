@@ -1,0 +1,88 @@
+Algorithm 3.2.1 One iteration of gradient descent for a generic neural network
+1: function GRADSTEPNN(x, y, θ , η, type)
+2: x1 ← x
+3: for i ∈ {1,...,L} do
+4: xi+1 ← fi(xi)  xL+1 = F (x; θ ); forward propagation step
+5: for i ∈ {L, . . . , 1} do
+6: θ˜
+i ← θi  Store old θi for updating θi−1
+7: if i = L and type = regression then
+8: eL ← xL+1 − y
+9: else if i = L and type = classification then
+10: eL ← σ (xL+1) − y
+11: else
+12: ei ← D∗fi+1(xi+1) · ei+1  Update with θ˜
+i+1; backpropagation step
+13: ∇θi J (x, y; θ ) ← ∇∗
+θi
+fi(xi) · ei  J is either JR or JC
+14: θi ← θi − η∇θi J (x, y; θ )  Parameter update step
+15: return θ
+3.3 Higher-Order Loss Function
+We can also consider a higher-order loss function that penalizes the first derivative
+of the network output. This was used in [6] to promote invariance of the network to
+noisy transformations; it was also used in [8] to promote network invariance, but this
+time in the direction of a translation applied to the input data that should not affect its
+class (e.g. translating an image of a digit should not alter the digit). We can enforce
+this, in the case of regression,1 by adding the term R : E1×(H1 ×···× HL) → R,
+defined as
+R(x; θ ) = 1
+2 DF (x; θ ) · v − β2 , (3.12)
+to the loss function (3.6), where v ∈ E1 is a tangent vector at the input x, β ∈
+EL+1 is the desired tangent vector after transformation, and F (x; θ ) is the network
+prediction defined in (3.1). We can use (3.12) to impose invariance to infinitesimal
+deformation in the direction of v by setting β as the zero vector. In this way, F will
+be less likely to alter its prediction along the direction of v.
+Adding R to JR creates a new loss function
+JH (x, y; θ ) = JR(x, y; θ ) + μR(x; θ ), (3.13)
+where μ ∈ R+ determines the amount that the higher-order term R contributes to
+the loss function. We can additively extend R to contain multiple terms as
+R(x; θ ) = 1
+2K
+
+K
+k=1
+DF (x; θ ) · vk − βk2 , (3.14)
+1Classification will not be explicitly considered in this section but it is not a difficult extension.
+30 3 Generic Representation of Neural Networks
+where {(vk, βk)}K
+k=1 is a finite set of pairs for each data point x independent of the
+parameters θ. For any i ∈ [L], we must compute ∇θiR(x; θ ) to perform a gradient
+descent step, and we describe how to do this in Theorem 3.4.
+Theorem 3.4 For any x,v ∈ E1, β ∈ EL+1, and i ∈ [L],
+∇θiR(x; θ ) = 	
+∇θiDF (x; θ ) v
+
+∗ · (DF (x; θ ) · v − β), (3.15)
+with R defined as in (3.12).
+Proof For any Ui ∈ Hi,
+∇θiR(x; θ ) · Ui = DF (x; θ ) · v − β, ∇θiDF (x; θ ) · (Ui, v)
+= DF (x; θ ) · v − β, 	
+∇θiDF (x; θ ) v
+
+
+· Ui
+= 	
+∇θiDF (x; θ ) v
+
+∗ · (DF (x; θ ) · v − β), Ui.
+Thus, (3.15) follows from the canonical isomorphism as employed in Theorem 3.1.
+We need to present some preliminary results before actually computing (3.15).
+In particular, we will show how we can use our previous results to compute
+	
+∇θiDF (x; θ ) v
+
+∗
+.
+Lemma 3.2 For any x ∈ E1 and i ∈ [L],
+Dαi(x) = Dfi(xi) · Dαi−1(x),
+where αi is defined in (3.2) and xi = αi−1(x).
+Proof This is proven using the chain rule (2.3), since αi = fi ◦ αi−1 for all i ∈ [L].
+Note that DαL = DF since αL = F, which means that we require Lemma 3.2 to
+calculate DF (x; θ ) · v. Lemma 3.2 compactly defines forward propagation through
+the tangent network in the spirit of [8]. Unsurprisingly, forward propagation through
+the tangent network is simply the derivative of forward propagation through the base
+network. This will be a recurring theme throughout this section: new results for the
+higher-order loss will emerge as derivatives of results from the previous section.
+Tangent backpropagation shares this property and we will see why this is true in the
+next theorem.

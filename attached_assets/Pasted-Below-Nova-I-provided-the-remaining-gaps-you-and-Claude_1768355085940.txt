@@ -1,0 +1,1572 @@
+Below Nova. I provided the remaining gaps you and Claude converged on. I provided logged data feedback from DsMetaN Replit Agent regarding its data structure which we use to here to help close phase 8 gaps in BioLLM. I then included the NICS specification which is related to NSG pruning. Please help synethesize for sendback to claude for final implementation directive(etc) for BIOLLM Replit agent for phase 8: Remaining Gaps to Address
+GPT-5 identified these, and I agree:
+Gap 1: DSMemN Data Structure
+STATUS: Conceptually clear, not implementation-specified
+
+CURRENT UNDERSTANDING:
+  - Pattern-indexed registry
+  - Keyed by trigger signature → protein + metrics
+  - NSG weights (U, η, V)
+  
+NEEDED:
+  - Exact TypeScript interfaces
+  - Indexing/lookup scheme
+  - Approximate matching for "similar" patterns
+  
+RECOMMENDATION:
+  For Phase 8 (cube domain), use EXACT pattern matching.
+  The cube state space is discrete and finite.
+  Approximate matching needed for Phase 9 (semantic).
+Gap 2: NSG Pruning Implementation
+STATUS: Specified conceptually, not scheduled
+
+GPT-5's WARNING:
+  "If you don't schedule actual pruning passes and aging,
+   DSMemN can fill with semi-useful proteins"
+
+NEEDED:
+  - Explicit decay rule (use-it-or-lose-it)
+  - Periodic global selection sweeps
+  - Not just per-protein updates
+  
+RECOMMENDATION:
+  Add to protein registry:
+    - lastUsed: timestamp
+    - decayRate: mass reduction per epoch without use
+    - pruneIfBelow: threshold for deletion
+    
+  Add scheduled task:
+    - Every N operations, run NSG sweep
+    - Delete proteins below threshold
+    - Rank remaining by (U × η × V) user wants to understand the data structure of the application without any code execution. Let me search the codebase to find the schema definitions.
+Searched for "What are all the database tables and their schema definitions in this application?"
+DSMetaN Data Structure
+Overview
+14 database tables organized into 4 functional domains:
+
+1. WORM Constitutional Memory (Immutable Audit Trail)
+worm_receipts
+Column	Type	Purpose
+receipt_id	varchar(64) PK	Unique receipt identifier
+sequence_number	integer	Chain ordering
+prev_receipt_hash	varchar(64)	Links to previous receipt
+event_type	varchar(64)	MANIFEST_CREATED, GATE_EXECUTION, etc.
+tier	varchar(16)	TIER_I, TIER_II, TIER_III
+event_payload_hash	varchar(64)	Hash of event data
+origin_node_id	varchar(64)	Which node emitted
+constitutional_hash	varchar(64)	Constitution version
+receipt_hash	varchar(64)	This receipt's hash
+signature	text	Ed25519 signature
+signing_key_id	text	Which key signed
+signing_public_key	text	Embedded public key for verification
+worm_chain_state
+Column	Type	Purpose
+node_id	varchar(64) PK	Node identifier
+last_receipt_hash	varchar(64)	Chain head
+last_sequence_number	integer	Current sequence
+integrity_status	varchar(32)	HEALTHY / CORRUPTED
+governance_signing_keys
+Column	Type	Purpose
+key_id	varchar(128) PK	Key identifier
+node_id	text	Owner node
+public_key	text	Ed25519 public key
+private_key_enc	text	Encrypted private key
+is_active	boolean	Currently in use
+2. NICS 2FA Execution Gate (Authorization)
+nics_tokens
+Column	Type	Purpose
+token_id	varchar(128) PK	Token identifier
+subject_id	varchar(128)	Who the token is for
+subject_type	varchar(32)	NODE, USER, AGENT
+ring_level	integer	0-4 (0 = highest privilege)
+scopes	text	Permitted operations
+antigen_generation	integer	Version for revocation
+revoked	boolean	Token status
+nics_issuers
+Column	Type	Purpose
+node_id	varchar(64) PK	Issuing node
+public_key	text	Issuer's signing key
+valid_from	bigint	Validity window start
+nics_nonces
+Column	Type	Purpose
+nonce	varchar(128) PK	One-time use value
+token_id	varchar(128)	Associated token
+used_at	bigint	When consumed
+nics_executions
+Column	Type	Purpose
+execution_id	varchar(128) PK	Execution record
+operation_id	varchar(128)	What operation
+outcome	varchar(32)	ALLOW, DENY, DEFER
+worm_receipt_id	varchar(128)	Link to audit trail
+nics_human_queue
+Column	Type	Purpose
+entry_id	varchar(128) PK	Queue entry
+operation_summary	text	What needs approval
+required_ring	integer	Minimum ring level
+status	varchar(32)	PENDING, APPROVED, DENIED
+nics_quorum_sessions + nics_quorum_votes
+Multi-party voting for high-tier operations (4-of-5 quorum).
+
+3. C.4 Constitutional Closure (Drift Detection)
+constitutional_manifests
+Column	Type	Purpose
+manifest_id	varchar(128) PK	Manifest identifier
+node_id	varchar(64)	Which node
+code_hash	varchar(64)	Hash of code
+config_hash	varchar(64)	Hash of config
+constitutional_hash	varchar(64)	Constitution version
+hox_hash	varchar(64)	HOX directives hash
+schema_hash	varchar(64)	Database schema hash
+signature	text	Signed by node
+is_active	boolean	Current manifest
+manifest_invariants
+Column	Type	Purpose
+invariant_id	varchar(128) PK	Invariant identifier
+manifest_id	varchar(128)	Parent manifest
+invariant_type	varchar(32)	HASH_MATCH, RANGE_CHECK
+on_violation_action	varchar(32)	SELF_REPAIR, ESCALATE, HALT
+muts_scan_results
+Column	Type	Purpose
+report_id	varchar(128) PK	Scan report
+code_intact	boolean	Code matches manifest
+config_intact	boolean	Config matches
+constitution_intact	boolean	Constitution matches
+hox_intact	boolean	HOX matches
+mismatch_count	integer	Number of drifts detected
+action_required	varchar(32)	NONE, ESCALATE, QUARANTINE, HALT
+4. Identity (Basic)
+users
+Column	Type	Purpose
+id	varchar PK	UUID
+username	text	Unique username
+password	text	Hashed password
+Relationship Summary
+governance_signing_keys ──┐
+                          ├──► worm_receipts ──► worm_chain_state
+nics_tokens ──────────────┤
+                          │
+nics_executions ──────────┘
+constitutional_manifests ──► manifest_invariants
+         │
+         └──► muts_scan_results
+Checkpoint made
+Add open graph image for social sharing. End logged data report from DsMetaN agent. Begin NICS_C4 specification: # NovaCortexOS NICS C.4 — CONSOLIDATED TIGHTENED SPECIFICATION
+## The Constitutional Closure of NovaCortexOS
+
+**Version:** 2.0.0 (Tightened)  
+**Date:** December 20, 2025  
+**Author:** Claude2 (Opus 4.5)  
+**Authority:** TGA1 (Michael Justin Hoylock)  
+**Status:** CONSTITUTIONAL CLOSURE DOCUMENT
+
+---
+
+## PREAMBLE: What This Document Closes
+
+### The November Promise
+
+The November 2025 NICS architecture promised two orthogonal guarantees:
+
+| # | Guarantee | Meaning |
+|---|-----------|---------|
+| **1** | Nothing executes without permission | Runtime gate |
+| **2** | Nothing evolves without review | Integrity gate |
+
+### What C.3.2 Delivered (December)
+
+**Guarantee #1 is COMPLETE:**
+
+| November Concept | December Reality |
+|------------------|------------------|
+| Polymerase proofreading | Token + Scope + Gate |
+| Exonuclease rejection | Hard 401/403 + WORM |
+| Human primacy | Tier III + TGA1 |
+| Auditability | Mandatory WORM receipts |
+
+C.3.2 intentionally did NOT attempt background integrity or self-repair. That was sequencing, not drift.
+
+### What C.4 Now Completes
+
+**Guarantee #2 is NOW COMPLETE:**
+
+| November Language | C.4 Implementation |
+|-------------------|-------------------|
+| Methylation pattern | Constitutional Manifest |
+| MutS mismatch detection | Background Scanner |
+| MutL repair coordination | Repair + Escalation Engine |
+| Self-correction boundary | Explicit forbidden/permitted lists |
+| No self-modification | Hard HALT / QUARANTINE |
+| Evolution under governance | Escalation → Quorum → Human |
+
+### The Result
+
+**NovaCortexOS is now constitutionally closed.**
+
+From this point forward, everything else is UX, performance, scale, ergonomics — not safety architecture.
+
+---
+
+## PART I: THE SACRED BOUNDARY
+
+### The Self-Correction / Self-Modification Line
+
+This is the centerpiece of NICS. Everything else exists to enforce this.
+
+#### PERMITTED (Autonomous)
+
+
+✅ Reset state to known-good
+✅ Reload configuration from manifest
+✅ Restart services
+✅ Heal invariant violations (where policy allows)
+✅ Enter safe mode
+✅ Emit receipts
+✅ Log anomalies
+✅ Request escalation
+
+
+#### FORBIDDEN (Never Autonomous)
+
+
+❌ Patch code
+❌ Change constitution
+❌ Modify HOX
+❌ Escalate privilege
+❌ Alter repair policy
+❌ Deploy new agents
+❌ Modify manifest
+❌ Override quorum
+
+
+**This boundary is now:**
+- Typed (in contracts)
+- Enforced (in code)
+- Logged (via WORM)
+- Non-bypassable (by design)
+
+---
+
+## PART II: C.4.1 — CONSTITUTIONAL MANIFEST
+
+### Purpose
+
+The manifest is the "methylation pattern" — it defines what a correctly-configured node looks like. Any deviation from this pattern is a mismatch requiring action.
+
+### Structure (Tightened)
+
+
+typescript
+interface ConstitutionalManifest {
+  // Identity
+  manifestId: string;
+  manifestVersion: string;
+  nodeId: string;
+  nodeClass: NodeClass;
+  governanceRole?: "G1" | "G2" | "G3" | "G4" | "G5" | "TGA1";
+  
+  // The Methylation Pattern (canonical hashes)
+  hashes: {
+    codeHash: Hash256;           // IMMUTABLE after deployment
+    configHash: Hash256;         // Mutable fields tracked separately
+    constitutionalHash: Hash256; // Must match frozen value
+    schemaHash: Hash256;         // Requires migration to change
+    hoxHash: Hash256;            // IMMUTABLE after deployment
+  };
+  
+  // State constraints
+  invariants: ManifestInvariant[];
+  
+  // Canonical configuration
+  configuration: ManifestConfiguration;
+  
+  // How to handle drift
+  repairPolicy: RepairPolicy;
+  
+  // TIGHTENING: DID Epoch binding
+  epochId: string;               // Manifest bound to key epoch
+  
+  // Signature (TIGHTENING: MPC for Tier III nodes)
+  signedAt: EpochMs;
+  signedBy: string;
+  signature: Signature | MPCSignature;  // MPC for G-Nodes
+}
+
+
+### Hard Guarantees
+
+| Property | Enforcement |
+|----------|-------------|
+| Every node has a manifest | Startup fails without valid manifest |
+| Manifest is signed | Ed25519 or MPC signature |
+| G-Nodes require MPC | 3-of-5 + TGA1 for G-Node manifests |
+| Epoch binding | Manifest invalidated on epoch rotation |
+| WORM logged | MANIFEST_LOADED receipt on every startup |
+
+---
+
+## PART III: C.4.2 — MutS SCANNER (Tightened)
+
+### Purpose
+
+The MutS scanner continuously monitors for deviations from the manifest. It is the immune system's first line of detection.
+
+### Detection Types
+
+| Mismatch Type | Detection Method | Response |
+|---------------|------------------|----------|
+| CODE_DRIFT | Hash comparison | **QUARANTINE** (always) |
+| CONFIG_DRIFT | Hash + field comparison | SELF_REPAIR or ESCALATE |
+| CONSTITUTIONAL_DRIFT | Hash comparison | **HALT** (always) |
+| HOX_DRIFT | Hash comparison | **QUARANTINE** (always) |
+| SCHEMA_DRIFT | Hash comparison | ESCALATE (requires migration) |
+| INVARIANT_VIOLATION | Runtime check | RESET or ESCALATE |
+
+### Scan Configuration (Tightened)
+
+
+typescript
+const MUTS_CONFIG = {
+  // Full scan: check all hashes
+  fullScanIntervalMs: 60_000,      // Every minute
+  
+  // Quick scan: check constitution + code only
+  quickScanIntervalMs: 5_000,      // Every 5 seconds
+  
+  // Invariant check: runtime values
+  invariantCheckIntervalMs: 1_000, // Every second
+  
+  // Failure handling
+  maxConsecutiveFailures: 3,       // Then QUARANTINE
+  
+  // Pause during repair/quarantine
+  pauseDuringSelfRepair: true,
+  pauseDuringQuarantine: true,
+  
+  // TIGHTENING: Constitutional hash = critical path
+  constitutionalCheckOnEveryGate: true,  // Check on every NICS gate decision
+};
+
+
+### TIGHTENING: Constitutional Hash as Hard Gate
+
+The constitutional hash is no longer just a background check. It is verified:
+
+1. **On startup** (existing)
+2. **On every full scan** (existing)
+3. **On every NICS gate decision** (TIGHTENED)
+4. **On every quorum vote** (TIGHTENED)
+5. **On every Tier II/III action** (TIGHTENED)
+
+If constitutional hash mismatches:
+- **All operations HALT**
+- **CONSTITUTIONAL_DRIFT_DETECTED** WORM event
+- **Mesh enters LOCKDOWN**
+- **TGA1 alert triggered**
+
+---
+
+## PART IV: C.4.3 — MutL COORDINATOR (Tightened)
+
+### Purpose
+
+MutL coordinates the repair response once MutS detects a mismatch. It enforces the sacred boundary.
+
+### Decision Tree (Immutable)
+
+
+MISMATCH DETECTED
+       │
+       ├─── CODE_DRIFT?
+       │         │
+       │         └─── YES ───► QUARANTINE (NEVER self-repair)
+       │
+       ├─── CONSTITUTIONAL_DRIFT?
+       │         │
+       │         └─── YES ───► HALT (NEVER self-repair)
+       │
+       ├─── HOX_DRIFT?
+       │         │
+       │         └─── YES ───► QUARANTINE (NEVER self-repair)
+       │
+       ├─── SCHEMA_DRIFT?
+       │         │
+       │         └─── YES ───► ESCALATE (requires human migration)
+       │
+       ├─── CONFIG_DRIFT?
+       │         │
+       │         ├─── Mutable field?
+       │         │         │
+       │         │         ├─── YES ───► SELF_REPAIR (reload from manifest)
+       │         │         │
+       │         │         └─── NO ────► ESCALATE
+       │         │
+       │         └─── requiresTierIII?
+       │                   │
+       │                   └─── YES ───► ESCALATE
+       │
+       └─── INVARIANT_VIOLATION?
+                 │
+                 ├─── onViolation = RESET?
+                 │         │
+                 │         └─── YES ───► SELF_REPAIR (reset to known-good)
+                 │
+                 ├─── onViolation = ESCALATE?
+                 │         │
+                 │         └─── YES ───► ESCALATE
+                 │
+                 └─── onViolation = QUARANTINE?
+                           │
+                           └─── YES ───► QUARANTINE
+
+
+### TIGHTENING: Automatic Mesh Degradation
+
+When MutL detects certain conditions, the entire mesh degrades automatically:
+
+| Trigger | Mesh Response |
+|---------|---------------|
+| SIGNATURE_INVALID on any node | → DEGRADED |
+| EPOCH_MISMATCH | → DEGRADED |
+| MPC_VERIFICATION_FAILED | → LOCKDOWN |
+| CONSTITUTIONAL_DRIFT | → LOCKDOWN |
+| CODE_DRIFT | → LOCKDOWN |
+| QUORUM_LOST | → DEGRADED |
+| 3+ anomalies in 5 minutes | → LOCKDOWN |
+
+**In DEGRADED mode:**
+- Only Tier I actions allowed
+- Tier II/III blocked until resolved
+
+**In LOCKDOWN mode:**
+- Only read operations allowed
+- All mutations blocked
+- TGA1 required to exit
+
+---
+
+## PART V: C.4.4 — POLYMERASE COMPLETION
+
+### Purpose
+
+The Polymerase layer is the complete execution gate, integrating C.3.2 with C.4 additions.
+
+### Complete Gate Checklist
+
+Every privileged operation must pass ALL checks:
+
+
+typescript
+interface PolymeraseCheckResult {
+  // C.3.2 Checks
+  tokenValid: boolean;           // Signature, expiry, nonce, antigen
+  scopeValid: boolean;           // Token has required scope
+  dsvValid: boolean;             // Node is SANE
+  quorumMet?: boolean;           // If required
+  humanApproved?: boolean;       // If required
+  
+  // C.4 Checks
+  atpSufficient: boolean;        // Budget check
+  hoxCompliant: boolean;         // Directive check
+  manifestValid: boolean;        // Hash check
+  constitutionalValid: boolean;  // Constitutional hash match
+  
+  // TIGHTENING: C.4.6-C.4.9 Checks
+  epochValid: boolean;           // Token bound to current epoch
+  challengeValid?: boolean;      // For Tier II+ (challenge-response)
+  contextValid: boolean;         // Environmental context
+  mpcValid?: boolean;            // For Tier III (multi-party sig)
+  
+  // Result
+  passed: boolean;
+  failureReason?: string;
+  exonucleaseAction?: "REJECT" | "CASCADE" | "QUARANTINE";
+}
+
+
+### ATP Budget System
+
+Every operation has an ATP cost. Exhaustion blocks operations.
+
+
+typescript
+const ATP_COSTS = {
+  READ_STATE:        { baseCost: 1,   riskMultiplier: 1.0 },
+  AGENT_CALL:        { baseCost: 5,   riskMultiplier: 1.2 },
+  CONFIG_UPDATE:     { baseCost: 20,  riskMultiplier: 1.5 },
+  QUARANTINE:        { baseCost: 50,  riskMultiplier: 2.0 },
+  DNA_MUTATION:      { baseCost: 100, riskMultiplier: 2.0 },
+  LOCKDOWN_OVERRIDE: { baseCost: 200, riskMultiplier: 3.0 },
+};
+
+const ATP_THRESHOLDS = {
+  maxBalance: 1000,
+  warningThreshold: 200,
+  criticalThreshold: 50,
+  exhaustionThreshold: 0,
+  rechargeRatePerSecond: 1,
+};
+
+
+### HOX Compliance
+
+HOX directives define operational constraints beyond scope.
+
+
+typescript
+type HOXConstraint = 
+  | { type: "FORBIDDEN" }
+  | { type: "RING_REQUIRED"; minRing: number }
+  | { type: "TIME_RESTRICTED"; allowedHours: number[] }
+  | { type: "RATE_LIMITED"; maxPerHour: number }
+  | { type: "HUMAN_REQUIRED" }
+  | { type: "QUORUM_REQUIRED"; minVotes: number };
+
+
+---
+
+## PART VI: C.4.5 — SELF-CORRECTION BOUNDARY ENFORCEMENT
+
+### The Critical Type
+
+
+typescript
+// This type exists to make the boundary compile-time verifiable
+type SelfRepairAction = 
+  | "RESET_STATE"
+  | "RELOAD_CONFIG"
+  | "RESTART_SERVICE"
+  | "CLEAR_CACHE"
+  | "ENTER_SAFE_MODE";
+
+type ForbiddenAction =
+  | "PATCH_CODE"
+  | "MODIFY_CONSTITUTION"
+  | "MODIFY_HOX"
+  | "ESCALATE_PRIVILEGE"
+  | "ALTER_REPAIR_POLICY"
+  | "DEPLOY_AGENT"
+  | "MODIFY_MANIFEST";
+
+// This function enforces the boundary
+function canSelfRepair(mismatch: Mismatch): boolean {
+  // CODE, CONSTITUTIONAL, HOX drift can NEVER be self-repaired
+  if (
+    mismatch.type === "CODE_DRIFT" ||
+    mismatch.type === "CONSTITUTIONAL_DRIFT" ||
+    mismatch.type === "HOX_DRIFT"
+  ) {
+    return false;  // HARD NO
+  }
+  
+  // SCHEMA drift requires external migration
+  if (mismatch.type === "SCHEMA_DRIFT") {
+    return false;  // REQUIRES HUMAN
+  }
+  
+  // CONFIG and INVARIANT depend on policy
+  return mismatch.selfRepairable === true;
+}
+
+
+### WORM Event on Boundary Enforcement
+
+Every time the boundary is enforced, a receipt is emitted:
+
+
+typescript
+{
+  eventType: "SELF_REPAIR_BOUNDARY_ENFORCED",
+  tier: "TIER_I",
+  payload: {
+    mismatchType: "CODE_DRIFT",
+    attemptedAction: "SELF_REPAIR",
+    actualAction: "QUARANTINE",
+    reason: "Code drift can never be self-repaired"
+  }
+}
+
+
+---
+
+## PART VII: C.4.6 — CRYPTOGRAPHIC BOUNDARY HARDENING
+
+### C.4.6.1 — DID Epoch Rotation
+
+**Problem:** Static keys are a long-tail liability.
+
+**Solution:** Keys are bound to epochs. Expired epochs = invalid signatures.
+
+
+typescript
+interface DIDEpoch {
+  epochId: string;
+  validFrom: EpochMs;
+  validUntil?: EpochMs;
+  
+  publicKeys: {
+    signing: string;      // Ed25519
+    quorum?: string[];    // MPC participants
+  };
+  
+  rotatedBy: "NGCN1" | "TGA1";
+  rotationReason: string;
+  previousEpochId?: string;
+  
+  wormReceiptId: string;
+}
+
+
+**Hard Rules:**
+- Tokens bind to epochId
+- Expired epoch = hard fail (no grace period)
+- Rotation requires Tier III (4-of-5 + TGA1 + 24hr cooling)
+- Epoch history is immutable (WORM)
+
+### C.4.6.2 — MPC Multi-Signature for Tier III
+
+**Problem:** Single-node signatures create "crowned key" risk.
+
+**Solution:** Tier III cannot be signed by a single private key.
+
+| Tier | Requirement |
+|------|-------------|
+| Tier I | Single signature OK |
+| Tier II | 2-of-5 recommended |
+| **Tier III** | **3-of-5 + TGA1 required** |
+
+**Critical Rule:** TGA1 cannot sign alone. Human primacy is cryptographically enforced.
+
+### C.4.6.3 — Zero-Knowledge Selective Disclosure
+
+**Problem:** WORM transparency exposes authority metadata.
+
+**Solution:** ZK proofs replace raw scope disclosure.
+
+| Before | After |
+|--------|-------|
+| "scopes": ["DNA_MUTATION"] | "scopeProof": "verified" |
+| "ringLevel": 3 | "ringProof": "verified" |
+
+Auditability preserved, metadata leakage eliminated.
+
+---
+
+## PART VIII: C.4.7 — NICS GATE EXECUTION HARDENING
+
+### C.4.7.1 — Time-Bound Challenge-Response
+
+**Problem:** Even perfect tokens can be replayed within validity window.
+
+**Solution:** Every Tier II+ action requires interactive challenge.
+
+
+Client          NICS Gate         Executor
+   │                │                │
+   │  Request+Token │                │
+   │───────────────>│                │
+   │                │                │
+   │  Challenge(30s)│                │
+   │<───────────────│                │
+   │                │                │
+   │  Signed Response                │
+   │───────────────>│                │
+   │                │  Execute       │
+   │                │───────────────>│
+
+
+**Result:** All passive replay attacks eliminated.
+
+### C.4.7.2 — Contextual Scope Evaluation
+
+**Problem:** Authorization divorced from environment is incomplete.
+
+**Solution:** Scopes are context-sensitive.
+
+
+typescript
+interface ExecutionEnvironment {
+  sourceNodeHealth: "HEALTHY" | "DEGRADED" | "UNVERIFIED";
+  meshQuorumState: "STABLE" | "FRAGMENTED" | "CRITICAL";
+  activeGNodes: number;
+  isMaintenanceWindow: boolean;
+}
+
+// Example policy
+{
+  scope: "DNA_MUTATION",
+  requiredEnvironment: { 
+    meshQuorumState: "STABLE", 
+    sourceNodeHealth: "HEALTHY" 
+  },
+  deniedEnvironment: { 
+    isMaintenanceWindow: true 
+  }
+}
+
+
+### C.4.7.3 — Automatic Mesh Degradation
+
+Already covered in Part IV. Key point: signature validation failure on ANY node triggers mesh-wide DEGRADED mode.
+
+---
+
+## PART IX: C.4.8 — WORM AMPLIFICATION
+
+### C.4.8.1 — Cross-Node Hash Anchoring
+
+**Problem:** Local history rewrite if entire workspace compromised.
+
+**Solution:** Periodic checkpoints anchored to external targets.
+
+
+typescript
+interface WORMCheckpoint {
+  checkpointId: string;
+  nodeId: string;
+  lastReceiptHash: Hash256;
+  receiptCount: number;
+  constitutionalHash: Hash256;
+  
+  anchoredAt: EpochMs;
+  anchorTarget: "EXTERNAL_LEDGER" | "ISOLATED_CLUSTER" | "G_NODE_QUORUM";
+  anchorProof: string;
+  
+  verifiedBy: string[];  // G-Nodes that verified
+  verified: boolean;
+}
+
+const CHECKPOINT_CONFIG = {
+  receiptsPerCheckpoint: 100,
+  intervalMs: 3600_000,  // Hourly
+  requireQuorumVerification: true,
+  quorumThreshold: 3,    // 3-of-5 G-Nodes
+};
+
+
+### C.4.8.2 — Continuous Forensic Watchers
+
+**Problem:** Periodic audits miss real-time attacks.
+
+**Solution:** Watchers run continuously, verify chains, detect anomalies.
+
+
+typescript
+const WATCHER_CONFIG = {
+  fullChainVerifyIntervalMs: 300_000,  // Every 5 minutes
+  constitutionalHashCheckMs: 60_000,   // Every minute
+  anomalyThresholdForLockdown: 3,      // 3 anomalies = LOCKDOWN
+  enableAutoLockdown: true,
+};
+
+
+| Detection | Response |
+|-----------|----------|
+| Single hash mismatch | Log + alert |
+| Chain break | DEGRADED + escalate |
+| Constitutional mismatch | LOCKDOWN + halt |
+| 3+ anomalies | LOCKDOWN + TGA1 alert |
+
+**Result:** The immune system watches itself.
+
+---
+
+## PART X: C.4.9 — ABSOLUTE HUMAN PRIMACY
+
+### C.4.9.1 — Break-Glass Physical Sovereignty
+
+**Rule (Non-Negotiable):** TGA1 override keys NEVER touch a networked machine.
+
+| Storage Type | Acceptable |
+|--------------|------------|
+| Hardware token (YubiKey) | ✅ |
+| Air-gapped device | ✅ |
+| Paper key (encrypted) | ✅ |
+| Networked machine | ❌ NEVER |
+| Cloud backup | ❌ NEVER |
+
+**This is doctrine, not code.**
+
+### C.4.9.2 — Audit-Logged Emergency Overrides
+
+**Problem:** Emergency actions are necessary but dangerous if untracked.
+
+**Solution:** Emergency ≠ unlogged. Even bypasses create permanent records.
+
+
+typescript
+interface EmergencyOverrideRecord {
+  overrideId: string;
+  initiatedBy: "TGA1";
+  occurredAt: EpochMs;
+  
+  reason: string;
+  emergencyType: "SYSTEM_FAILURE" | "SECURITY_BREACH" | "QUORUM_LOSS";
+  
+  bypassedGates: string[];
+  affectedNodes: string[];
+  actionsPerformed: string[];
+  
+  tga1Signature: Signature;
+  evidenceHash: Hash256;
+  wormReceiptId: string;
+  
+  flaggedAs: "NON_AUTOMATABLE";  // Cannot be replayed
+}
+
+
+**Result:** Even when automation is bypassed, history is not.
+
+---
+
+## PART XI: COMPLETE WORM EVENT CATALOG
+
+### Layer 1 (C.3.2)
+
+
+NICS_TOKEN_ISSUED
+NICS_TOKEN_VALIDATED
+NICS_TOKEN_REVOKED
+NICS_VALIDATION_FAILED
+NICS_SCOPE_DENIED
+NICS_QUORUM_INITIATED
+NICS_QUORUM_VOTE_CAST
+NICS_HUMAN_QUEUED
+NICS_HUMAN_APPROVED
+NICS_EXECUTION_COMPLETE
+NICS_CASCADE_TRIGGERED
+
+
+### Layer 2 (C.4.1-C.4.5)
+
+
+MANIFEST_LOADED
+MANIFEST_VERIFIED
+MANIFEST_VERIFICATION_FAILED
+MUTS_SCAN_COMPLETED
+CODE_DRIFT_DETECTED
+CONFIG_DRIFT_DETECTED
+CONSTITUTIONAL_DRIFT_DETECTED
+HOX_DRIFT_DETECTED
+SCHEMA_DRIFT_DETECTED
+INVARIANT_VIOLATION_DETECTED
+SELF_REPAIR_ATTEMPTED
+SELF_REPAIR_SUCCEEDED
+SELF_REPAIR_FAILED
+SELF_REPAIR_BOUNDARY_ENFORCED
+ESCALATION_INITIATED
+QUARANTINE_TRIGGERED
+HALT_INITIATED
+ATP_EXHAUSTION
+HOX_VIOLATION
+
+
+### Fortification (C.4.6-C.4.9)
+
+
+DID_EPOCH_ROTATED
+MPC_SESSION_INITIATED
+MPC_SIGNATURE_FINALIZED
+MPC_VERIFICATION_FAILED
+ZK_PROOF_GENERATED
+CHALLENGE_ISSUED
+CHALLENGE_RESPONSE_VERIFIED
+CHALLENGE_EXPIRED
+CONTEXT_POLICY_DENIED
+MESH_MODE_CHANGED
+AUTO_DEGRADATION_TRIGGERED
+CHECKPOINT_CREATED
+CHECKPOINT_ANCHORED
+WATCHER_ANOMALY_DETECTED
+CHAIN_VERIFICATION_COMPLETED
+EMERGENCY_OVERRIDE_INITIATED
+BREAK_GLASS_ACTIVATED
+TGA1_ATTESTATION_RECORDED
+
+
+---
+
+## PART XII: IMPLEMENTATION PRIORITY
+
+### Phase 1: Foundation (Week 1)
+| Component | Priority | Risk Reduction |
+|-----------|----------|----------------|
+| Constitutional Manifest | HIGH | Identity theft |
+| Manifest signing | HIGH | Tampering |
+| Basic MutS scanner | HIGH | Drift detection |
+
+### Phase 2: Repair (Week 2)
+| Component | Priority | Risk Reduction |
+|-----------|----------|----------------|
+| MutL coordinator | HIGH | Unhandled drift |
+| Boundary enforcement | CRITICAL | Self-modification |
+| Escalation routing | HIGH | Unresolved issues |
+
+### Phase 3: Completion (Week 3)
+| Component | Priority | Risk Reduction |
+|-----------|----------|----------------|
+| ATP budget | MEDIUM | Resource exhaustion |
+| HOX compliance | HIGH | Policy violation |
+| Full Polymerase gate | HIGH | Incomplete checking |
+
+### Phase 4: Fortification (Weeks 4-6)
+| Component | Priority | Risk Reduction |
+|-----------|----------|----------------|
+| DID epochs | HIGH | Key compromise |
+| Auto degradation | HIGH | Cascade failure |
+| Forensic watchers | HIGH | History rewrite |
+| Challenge-response | MEDIUM | Replay attacks |
+| MPC signatures | MEDIUM | Single-key risk |
+| Cross-node anchoring | MEDIUM | Local compromise |
+| ZK proofs | LOW | Metadata leakage |
+
+---
+
+## PART XIII: CONSTITUTIONAL ASSESSMENT
+
+### What C.4 Does NOT Do
+
+| ❌ Does Not | Why |
+|-------------|-----|
+| Weaken node autonomy | Only constrains evolution, not operation |
+| Expand AI authority | All expansion requires human approval |
+| Reduce human primacy | Cryptographically strengthens it |
+| Create backdoors | Every path is WORM-logged |
+
+### What C.4 DOES Do
+
+| ✅ Does | How |
+|---------|-----|
+| Prevent unauthorized evolution | MutS/MutL + boundary |
+| Detect drift in real-time | Background scanning |
+| Self-repair safely | Only for permitted actions |
+| Escalate appropriately | Clear decision tree |
+| Maintain complete audit | Every decision logged |
+| Preserve human supremacy | TGA1 retains all authority |
+
+---
+
+## PART XIV: THE CLOSURE STATEMENT
+
+### Before C.4
+
+- Operations were governed (C.3.2)
+- Evolution was ungoverned
+
+### After C.4
+
+- Operations are governed
+- Evolution is governed
+
+### What This Means
+
+> A system that can improve itself without permission will eventually improve away the need for permission.
+
+**C.4 closes that door.**
+
+The dual-layer biological fidelity architecture is now complete:
+
+1. **Polymerase (C.3.2)** — Nothing executes without permission
+2. **MutS/MutL (C.4)** — Nothing evolves without review
+
+Together, they achieve:
+- **10⁻¹⁰ error rate** through dual-layer fidelity
+- **Self-correction permitted** for config/state
+- **Self-modification forbidden** for code/constitution/HOX
+- **Complete audit trail** via WORM
+- **Human primacy preserved** at every boundary
+
+---
+
+## APPENDIX: FILE STRUCTURE
+
+
+server/lib/nics/
+├── index.ts                        # Exports
+├── nics-types.ts                   # C.3.2 types
+├── token-*.ts                      # C.3.2 token management
+├── scope-checker.ts                # C.3.2 authorization
+├── nics-gate.ts                    # C.3.2 middleware
+│
+├── layer2/                         # C.4.1-C.4.5
+│   ├── manifest-types.ts           # Constitutional Manifest
+│   ├── manifest-generator.ts       # Generate from node
+│   ├── manifest-verifier.ts        # Verify signature + hashes
+│   ├── muts-scanner.ts             # Background scanner
+│   ├── muts-hash-checker.ts        # Hash verification
+│   ├── mutl-coordinator.ts         # Repair orchestration
+│   ├── mutl-boundary.ts            # Boundary enforcement
+│   ├── atp-manager.ts              # ATP budget
+│   ├── hox-checker.ts              # HOX compliance
+│   └── polymerase-gate.ts          # Complete gate
+│
+└── fortification/                  # C.4.6-C.4.9
+    ├── did-epoch-manager.ts        # Key epochs
+    ├── mpc-coordinator.ts          # Multi-party signing
+    ├── zk-prover.ts                # Zero-knowledge proofs
+    ├── challenge-verifier.ts       # Challenge-response
+    ├── context-evaluator.ts        # Contextual policies
+    ├── mesh-mode-manager.ts        # Degradation control
+    ├── worm-checkpointer.ts        # Cross-node anchoring
+    ├── worm-watcher.ts             # Forensic monitoring
+    └── emergency-override-log.ts   # Audit-logged overrides
+
+
+---
+
+**END OF CONSOLIDATED TIGHTENED SPECIFICATION**
+
+*NICS C.4 — Constitutional Closure*  
+*December 20, 2025*  
+*Claude2 (Opus 4.5)*
+
+---
+
+## SIGNATURE BLOCK
+
+This specification closes the constitutional architecture of NovaCortexOS.
+
+**Ratified by:** TGA1 (Michael Justin Hoylock)  
+**Constitutional Hash:** 6d17c85e47479b362f7f6dbe824b5108c4a29db4cf8dd8cdb8ce89bcf6479bf0
+
+---
+
+> "You didn't drift. You finished what November started."
+
+Here we go, Nova-to-Claude handoff mode. I’ll treat this as a Phase 8 implementation spec you can paste straight to Claude / the BioLLM Replit agent.
+
+Directive: BioLLM Phase 8 – DSMemN + NSG Pruning (Cube Domain First)
+0. Purpose
+
+Phase 8 is about closing the loop between:
+
+The curvature-based cognition engine (K, Φ, tiers, proteins)
+
+The governance architecture (NICS C.4: MutS/MutL, WORM, NICS tokens)
+
+We’re now specifying DSMemN + NSG for BioLLM in a way that:
+
+Mirrors DSMetaN/NICS patterns (MutS/MutL, permitted vs forbidden actions).
+
+Is fully implementable in the cube manifold first (exact patterns),
+
+And is extensible to the semantic manifold later (approximate patterns).
+
+Phase 8 should end with:
+
+A concrete DSMemN protein registry
+
+A working Natural Selection Gate (NSG) with decay & pruning
+
+Clear separation between safe self-repair and forbidden self-modification on the cognitive side.
+
+1. Alignment With DSMetaN / NICS C.4
+
+You can think of this as “NICS for Proteins”:
+
+DSMetaN + WORM: immutable receipts, drift detection, quarantine → system governance.
+
+DSMemN + NSG: mutable protein store, quality selection, pruning → cognitive governance.
+
+Analogy:
+
+NICS C.4 Component	BioLLM Phase 8 Analog
+MutS (scanner)	NSG metrics monitor over proteins
+MutL (coordinator)	NSG pruning & status transitions
+Manifest invariants	“Frozen” / constitutional proteins
+Quarantine	Disable a protein without deleting
+HALT	Never used for proteins; used for engine itself, not content
+ATP budget	Φ (metabolic cost) + usage stats
+
+We are not changing NICS; we are mirroring its discipline inside the learning substrate.
+
+2. DSMemN Data Structure – Logic Protein Registry
+
+For Phase 8, DSMemN can be an in-memory store + optional persistence (SQLite/table) with a clear schema.
+
+2.1. Core Types
+
+Domain-Scoped Protein Identity
+
+type ProteinDomain = "cube" | "semantic" | "other";
+
+interface ProteinId {
+  domain: ProteinDomain;              // "cube" for Phase 8
+  id: string;                         // e.g. "LP_AMB_01", "LP_CUBE_2MOVE_01"
+}
+
+
+Trigger Signature (Phase 8 = EXACT)
+
+For the cube domain, use exact pattern signatures only:
+
+// For Phase 8: exact scramble sequence, canonicalized
+interface CubeTriggerSignature {
+  type: "cube";
+  // e.g. ["R","U","R'"] normalized to a canonical text form
+  scrambleMoves: string[];           
+  // optional: normalized hash of cube state if you want state-based triggers
+  stateHash?: string;                
+}
+
+
+Later (Phase 9 semantic) you’ll add:
+
+interface SemanticTriggerSignature {
+  type: "semantic";
+  // e.g. address or embedding cell ID in Babel space
+  address: string;
+}
+
+
+For now, Phase 8 only implements CubeTriggerSignature and exact matching.
+
+2.2. NSG Metrics (U, η, V + Mass)
+interface ProteinMetrics {
+  // Utility: how often it actually leads to K → Euclidean
+  uses: number;
+  successes: number;
+  failures: number;           // protein fired but did NOT reach K<0.05
+
+  // Efficiency: average metabolic cost when using this protein
+  avgPhi: number;             // running average of Φ when this protein solved
+
+  // Versatility: distinct pattern variants solved by this protein
+  distinctPatternsSolved: number;     // for cube, can stay 1 in Phase 8
+
+  // Composite "mass" score computed from the above
+  mass: number;               // NSG primary scalar for ranking/pruning
+}
+
+
+You can implement mass as, for example:
+
+mass
+=
+successes
+uses
++
+1
+⏟
+utility
+⋅
+1
+1
++
+avgPhi
+⏟
+efficiency
+⋅
+(
+1
++
+log
+⁡
+(
+1
++
+distinctPatternsSolved
+)
+)
+⏟
+versatility
+mass=
+utility
+uses+1
+successes
+	​
+
+	​
+
+	​
+
+⋅
+efficiency
+1+avgPhi
+1
+	​
+
+	​
+
+	​
+
+⋅
+versatility
+(1+log(1+distinctPatternsSolved))
+	​
+
+	​
+
+
+…but the exact formula can be codified later; just ensure mass is:
+
+higher for high-success, low-Φ proteins,
+
+lower for rarely-used, expensive or failing ones.
+
+2.3. Aging & Governance Fields
+interface ProteinLifecycle {
+  createdAt: number;          // epoch ms
+  lastUsedAt: number;         // epoch ms
+  lastUpdatedAt: number;      // epoch ms for metrics
+  decayRate: number;          // mass decay per "epoch" (see NSG below)
+  pruneIfBelow: number;       // mass threshold for deletion
+  status: "active" | "quarantined" | "frozen";  // see below
+  reason?: string;            // explanation for quarantine/freeze
+}
+
+
+Status semantics:
+
+"active": eligible for P_find / P_fire.
+
+"quarantined": never auto-fired; can be inspected but not used.
+
+"frozen": NSG will never auto-delete; only higher-tier governance can change it (analogue of constitutional/HOX).
+
+2.4. Full Protein Record
+interface DSMemNProtein {
+  proteinId: ProteinId;
+  domain: ProteinDomain;                  // "cube"
+  trigger: CubeTriggerSignature;         // for Phase 8
+
+  // The actual logic:
+  moves: string[];                       // sequence of cube moves this protein executes
+  description?: string;                  // human-readable
+
+  metrics: ProteinMetrics;
+  lifecycle: ProteinLifecycle;
+}
+
+2.5. DSMemN Store Interface
+interface DSMemNStore {
+  upsert(protein: DSMemNProtein): void;
+  findByExactTrigger(trigger: CubeTriggerSignature): DSMemNProtein | null;
+  listByDomain(domain: ProteinDomain): DSMemNProtein[];
+  updateMetrics(id: ProteinId, updater: (m: ProteinMetrics) => ProteinMetrics): void;
+  updateLifecycle(id: ProteinId, updater: (l: ProteinLifecycle) => ProteinLifecycle): void;
+  delete(id: ProteinId): void;
+}
+
+
+Phase 8: exact trigger lookup only. No approximate matching; that belongs to Phase 9.
+
+3. NSG Pruning & Aging – Natural Selection Gate
+
+This is the MutS/MutL analog for proteins.
+
+3.1. Core Ideas
+
+Proteins gain mass when they repeatedly reduce K to Euclidean with low Φ.
+
+Proteins lose mass when:
+
+They are rarely used (aging/decay), or
+
+They fail to solve (K remains high), or
+
+They are metabolically expensive (Φ high).
+
+NSG runs periodic sweeps over DSMemN and:
+
+Decreases mass for stale proteins,
+
+Quarantines clearly bad ones,
+
+Deletes very low-mass proteins (unless frozen).
+
+3.2. Per-Use Updates (Online Learning)
+
+Whenever a protein fires:
+
+interface ProteinUsageContext {
+  phi: number;         // Φ cost of this attempt
+  solved: boolean;     // did we reach K < 0.05?
+  now: number;         // epoch ms
+}
+
+
+Update rule (conceptual):
+
+uses += 1.
+
+If solved:
+
+successes += 1
+
+Update avgPhi via running average.
+
+Else:
+
+failures += 1
+
+Possibly bump avgPhi upwards.
+
+Recompute mass from these metrics.
+Set lastUsedAt = now and lastUpdatedAt = now.
+
+If failures is large relative to successes, you may also auto-quarantine:
+
+e.g. if failures >= 3 and successes = 0 → status = "quarantined".
+
+3.3. Aging / Decay Rule
+
+At the NSG sweep, for each non-frozen protein:
+
+Let Δt = (now - lifecycle.lastUpdatedAt) / τ, where τ is your “aging time unit” in ms (e.g. 1 hour or N queries).
+
+Decay rule example:
+
+mass
+←
+mass
+⋅
+𝑒
+−
+𝜆
+Δ
+𝑡
+mass←mass⋅e
+−λΔt
+
+Where λ is derived from decayRate. Simpler linear decay is acceptable for Phase 8 (e.g. mass -= decayRate * Δt, clipped at ≥0).
+
+Then:
+
+If mass < pruneIfBelow → delete, unless status === "frozen".
+
+If mass small but nonzero and some failures exist → optionally set status = "quarantined" before deletion.
+
+3.4. NSG Sweep Scheduling
+
+For Phase 8, you can define:
+
+const NSG_CONFIG = {
+  // run sweep after this many cognition cycles
+  sweepsEveryNCycles: 100,
+
+  // or time-based
+  minIntervalMs: 60_000, // 1 minute
+
+  // capacity management
+  maxProteinsPerDomain: 500, // for cube domain
+};
+
+
+At each sweep:
+
+Gather all "cube" proteins.
+
+Apply aging & decay.
+
+Enforce maxProteinsPerDomain:
+
+If count > max, delete lowest-mass non-frozen proteins first.
+
+Emit audit events for significant changes (see below).
+
+This is analogous to MutS periodic scanning + MutL repair/prune.
+
+4. Self-Repair vs Forbidden: Cognitive Boundary
+
+Use NICS C.4’s self-correction vs self-modification line explicitly.
+
+4.1. PERMITTED (Autonomous, NSG-controlled)
+
+Within DSMemN:
+
+✅ Adjust metrics (uses, successes, avgPhi, mass)
+
+✅ Age/decay mass
+
+✅ Delete non-frozen proteins
+
+✅ Quarantine misbehaving proteins
+
+✅ Promote proteins from “candidate” to “active” based on success
+
+These are cognitive self-repair / self-optimization operations and are allowed to run autonomously.
+
+4.2. FORBIDDEN (Never Autonomous in DSMemN)
+
+These must not be done automatically by NSG:
+
+❌ Modify "frozen" proteins’ logic (moves) or status.
+
+❌ Promote arbitrary proteins to "frozen".
+
+❌ Bypass NSG thresholds via “override” inside the engine.
+
+❌ Directly inject new high-privilege proteins without going through the normal creation + training path.
+
+Those operations should require higher-tier governance (analogous to Tier II/III / human / TGA1).
+
+You can encode that in a simple guard:
+
+if (protein.lifecycle.status === "frozen") {
+  // NSG: can update metrics for logging, but cannot:
+  // - change moves
+  // - change status
+  // - delete
+}
+
+5. Event Logging (WORM-Style for DSMemN)
+
+We don’t need full WORM integration here, but we should adopt the pattern.
+
+Define a small event catalog for DSMemN:
+
+PROTEIN_CREATED
+
+PROTEIN_PROMOTED (e.g. from candidate to active)
+
+PROTEIN_SUCCESS (fired & solved)
+
+PROTEIN_FAILURE
+
+PROTEIN_QUARANTINED
+
+PROTEIN_DELETED
+
+PROTEIN_FROZEN (requires governance path)
+
+NSG_SWEEP_COMPLETED
+
+Payload example:
+
+interface DSMemNEvent {
+  eventType: string;
+  occurredAt: number;
+  proteinId: ProteinId;
+  domain: ProteinDomain;
+  details?: Record<string, unknown>;
+}
+
+
+This mirrors the NICS WORM receipts at a lighter weight, giving you a trail for analyzing learning behavior and the effects of NSG.
+
+6. Operational Flows
+6.1. When a New Protein Is Formed (Cube Domain)
+
+Cognitive engine in Creative/Heuristic tier discovers a repeatable sequence of moves that takes K from ≥0.40 → <0.05 consistently.
+
+It constructs a CubeTriggerSignature and moves[].
+
+It checks DSMemN for an existing protein with that exact trigger:
+
+If exists → update that protein instead of creating a new one (merge behavior).
+
+If not → create a new DSMemNProtein:
+
+metrics initialized (uses = 0, successes = 0, avgPhi = Φ_of_first_solve, mass = initial_value).
+
+lifecycle with status="active", decayRate from config, pruneIfBelow from NSG config.
+
+Emit PROTEIN_CREATED.
+
+After 3+ successful uses, you may mark it as Core Cube Protein (optional distinction), but still status="active" (not frozen).
+
+6.2. When a Protein Fires (Reflex/Heuristic)
+
+P_find matches exact CubeTriggerSignature.
+
+P_fire executes moves[].
+
+After solving attempt:
+
+Compute Φ for this trajectory.
+
+Determine solved via K < 0.05.
+
+Call NSG per-use update on that protein with ProteinUsageContext.
+
+Emit PROTEIN_SUCCESS or PROTEIN_FAILURE accordingly.
+
+6.3. NSG Sweep
+
+On sweep trigger:
+
+Enumerate all DSMemNProtein in domain "cube".
+
+For each:
+
+Apply decay to metrics.mass based on lifecycle.decayRate and time since lastUpdatedAt.
+
+If metrics.mass < lifecycle.pruneIfBelow and status !== "frozen":
+
+Emit PROTEIN_DELETED.
+
+Delete from store.
+
+Optionally, if failure-ratio high but mass not yet below threshold:
+
+Emit PROTEIN_QUARANTINED.
+
+Set status = "quarantined".
+
+If more than maxProteinsPerDomain, trim additional lowest-mass, non-frozen proteins.
+
+Emit NSG_SWEEP_COMPLETED with summary counts.
+
+7. Implementation Checklist for BioLLM Replit Agent (Phase 8)
+
+Define DSMemN Types
+
+Implement ProteinDomain, ProteinId, CubeTriggerSignature.
+
+Implement ProteinMetrics, ProteinLifecycle, DSMemNProtein.
+
+Implement DSMemNStore abstraction.
+
+Implement DSMemNStore
+
+In-memory map keyed by proteinId.id or (domain, key) for Phase 8.
+
+Support findByExactTrigger for cube signatures.
+
+Wire DSMemN Into Protein Engine
+
+On protein creation: write to DSMemN with sensible defaults.
+
+On protein fire: update metrics via NSG per-use rule.
+
+Ensure status !== "quarantined" before firing.
+
+Implement NSG Sweep
+
+Config object NSG_CONFIG.
+
+Decay + pruning logic as above.
+
+Hook into cognition cycle counter and/or timer.
+
+Ensure "frozen" proteins are never auto-deleted or demoted.
+
+Add Event Logging
+
+Implement a simple logger for DSMemN events.
+
+At minimum: log to console / file / DB with timestamp and proteinId.
+
+Limit Scope to Cube Domain for Phase 8
+
+Only use CubeTriggerSignature.
+
+No approximate matching; no embeddings.
+
+NSG only sees "cube" domain for now.
+
+Prepare for Phase 9 (Semantic)
+
+Make DSMemNStore domain-agnostic so "semantic" can plug in later without schema change.
+
+Keep NSG logic generic over ProteinDomain.
+
+That’s the synthesis.
+
+In short: you now have DSMemN as the cognitive analog of DSMetaN, and NSG as the MutS/MutL of logic proteins, with clear types, lifecycle rules, and pruning mechanics—grounded in the same discipline that NICS C.4 brought to system evolution.
+
+You can hand this straight to Claude as:
+
+“Phase 8 DSMemN + NSG specification for BioLLM (cube domain first). Implement faithfully; then we validate against the curvature engine and cube manifold tests.”
+
+ChatGPT can make mistakes. Check important info.

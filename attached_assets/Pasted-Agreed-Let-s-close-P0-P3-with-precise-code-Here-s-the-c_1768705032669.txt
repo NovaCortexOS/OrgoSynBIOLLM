@@ -1,0 +1,351 @@
+Agreed. Let's close P0-P3 with precise code. Here's the complete directive:
+
+DIRECTIVE FOR REPLIT AGENT: P0-P3 NAVIGATION WIRING
+TGA1 LOCKED DIRECTIVE — JANUARY 18, 2026
+PRIORITY: CRITICAL
+TASK: Wire Lorenz → Geodesic → Horizons → ATP → E2
+
+P0: LORENZ → GEODESIC COUPLING
+File: server/biollm/organism/temporal/temporal-pipeline.ts
+Step 1: Find where geodesic step is called
+Look for something like:
+typescriptconst geodesicStep = this.geodesicEngine.step(tick);
+Step 2: REPLACE with Lorenz-biased version
+typescript// Get Lorenz state and normalize to manifold coordinates
+const lorenz = this.tickClock.getLorenzState();
+const lorenzBias = {
+  u: Math.max(-1, Math.min(1, lorenz.x / 10)),
+  v: Math.max(-1, Math.min(1, lorenz.y / 10)),
+  w: Math.max(-1, Math.min(1, lorenz.z / 50)),
+};
+
+// Pass Lorenz as navigation bias
+const geodesicStep = this.geodesicEngine.step(tick, lorenzBias);
+Step 3: Verify TickClock has getLorenzState()
+If getLorenzState() doesn't exist in tick-clock.ts, ADD this method to the TickClock class:
+typescript/**
+ * Get current Lorenz attractor state (read-only copy)
+ */
+getLorenzState(): { x: number; y: number; z: number; t: number } {
+  return { ...this._lorenzState };
+}
+
+P1: HORIZON ENFORCEMENT
+File: server/biollm/organism/cosmology/horizons.ts (CREATE)
+typescript/**
+ * HORIZONS — Semantic Reachability in the Cosmology Layer
+ * 
+ * Implements the Voyager Principle: reachable space is bounded by
+ * metabolic capacity and local curvature.
+ * 
+ * R_horizon = HORIZON_BASE × (H_max - H_current) / (F_energy × F_curvature)
+ * 
+ * @author TGA1 (Michael) + GPT-5 + Claude (Opus 4.5)
+ * @date January 18, 2026
+ */
+
+import {
+  METABOLIC_CAPACITY_MAX,
+  HORIZON_BASE_CONSTANT,
+  CURVATURE_THRESHOLD,
+} from './lattice-constants';
+
+// =============================================================================
+// TYPES
+// =============================================================================
+
+/**
+ * Context required for horizon computation
+ */
+export interface HorizonContext {
+  /** Current energy used in this inference (H_current) */
+  readonly energyUsed: number;
+  /** Local curvature κ at current position */
+  readonly curvature: number;
+  /** Optional: temporal budget remaining (ticks) */
+  readonly temporalBudget?: number;
+}
+
+/**
+ * Complete horizon state
+ */
+export interface HorizonState {
+  /** Computed horizon radius */
+  readonly radius: number;
+  /** Energy scaling factor */
+  readonly energyFactor: number;
+  /** Curvature scaling factor */
+  readonly curvatureFactor: number;
+  /** What's limiting the horizon */
+  readonly limitingFactor: 'ENERGY' | 'CURVATURE' | 'TEMPORAL' | 'NONE';
+}
+
+// =============================================================================
+// COMPUTATION
+// =============================================================================
+
+/**
+ * Compute the horizon radius (how far Adam can reach)
+ * 
+ * As energy depletes or curvature increases, the horizon shrinks.
+ * At H_current = H_max, the horizon collapses to zero.
+ */
+export function computeHorizonRadius(ctx: HorizonContext): number {
+  const H_max = METABOLIC_CAPACITY_MAX;
+  const H_current = Math.max(0, Math.min(H_max, ctx.energyUsed));
+  
+  // At max energy usage, horizon is zero
+  if (H_current >= H_max * 0.99) return 0;
+  
+  // Energy factor: grows as we approach H_max (Lorentz-like)
+  const energyRatio = H_current / H_max;
+  const F_energy = 1 / Math.sqrt(1 - energyRatio * energyRatio);
+  
+  // Curvature factor: exponential growth with κ
+  const kappa = Math.max(0, ctx.curvature);
+  const F_curvature = Math.exp(kappa / CURVATURE_THRESHOLD);
+  
+  // Compute radius
+  const denominator = F_energy * F_curvature;
+  const energyRemaining = H_max - H_current;
+  const radius = (HORIZON_BASE_CONSTANT * energyRemaining) / denominator;
+  
+  return Math.max(0, radius);
+}
+
+/**
+ * Compute full horizon state with diagnostic info
+ */
+export function computeHorizonState(ctx: HorizonContext): HorizonState {
+  const H_max = METABOLIC_CAPACITY_MAX;
+  const H_current = Math.max(0, Math.min(H_max, ctx.energyUsed));
+  
+  // Energy factor
+  const energyRatio = H_current / H_max;
+  const F_energy = energyRatio >= 0.99 
+    ? Infinity 
+    : 1 / Math.sqrt(1 - energyRatio * energyRatio);
+  
+  // Curvature factor
+  const kappa = Math.max(0, ctx.curvature);
+  const F_curvature = Math.exp(kappa / CURVATURE_THRESHOLD);
+  
+  // Determine limiting factor
+  let limitingFactor: HorizonState['limitingFactor'] = 'NONE';
+  if (F_energy > F_curvature && F_energy > 2) {
+    limitingFactor = 'ENERGY';
+  } else if (F_curvature > 2) {
+    limitingFactor = 'CURVATURE';
+  }
+  
+  const radius = computeHorizonRadius(ctx);
+  
+  return {
+    radius,
+    energyFactor: F_energy,
+    curvatureFactor: F_curvature,
+    limitingFactor,
+  };
+}
+
+/**
+ * Check if a target distance is within the horizon
+ */
+export function isWithinHorizon(
+  distance: number,
+  ctx: HorizonContext
+): boolean {
+  const radius = computeHorizonRadius(ctx);
+  return distance <= radius;
+}
+File: server/biollm/organism/cosmology/index.ts
+ADD this export:
+typescriptexport * from './horizons';
+
+P2: ATP DEBIT
+File: server/biollm/organism/temporal/temporal-pipeline.ts
+Step 1: Add energy tracking property
+Add to the class properties:
+typescriptprivate _totalEnergyUsed: number = 0;
+Step 2: After geodesic step, debit energy
+Find where geodesicStep is computed. AFTER that line, ADD:
+typescript// Track energy consumption (CHR7 metabolic sovereignty)
+this._totalEnergyUsed += geodesicStep.energyCost;
+Step 3: Add getter for energy used
+Add method to the class:
+typescript/**
+ * Get total energy used this session (for horizon computation)
+ */
+getTotalEnergyUsed(): number {
+  return this._totalEnergyUsed;
+}
+
+/**
+ * Reset energy tracking (call at session start)
+ */
+resetEnergyTracking(): void {
+  this._totalEnergyUsed = 0;
+}
+Step 4: Include horizon in step result
+Import at top of file:
+typescriptimport { computeHorizonRadius, type HorizonState } from '../cosmology';
+In the result computation, ADD horizon data:
+typescript// Compute current horizon
+const horizonRadius = computeHorizonRadius({
+  energyUsed: this._totalEnergyUsed,
+  curvature: spatialState?.localCurvature ?? 0,
+});
+If TemporalStepResult has a place for this, include it. If not, just compute it for E2 to use.
+
+P3: E2 COSMOLOGY CHECKS
+File: server/biollm/organism/regulation/e2-constitutional.ts (or equivalent)
+Step 1: Add imports
+At top of file:
+typescriptimport { computeHorizonRadius } from '../cosmology';
+import { euclideanDistance, type ManifoldCoordinate } from '../chr12';
+import { CURVATURE_MAX } from '../cosmology/lattice-constants';
+Step 2: Define COSMO violation codes (if not already present)
+typescript// Cosmology violation codes
+export const COSMO_VIOLATIONS = {
+  COSMO_ENERGY_BREACH: 'COSMO_ENERGY_BREACH',
+  COSMO_CURVATURE_BREACH: 'COSMO_CURVATURE_BREACH',
+  COSMO_TEMPORAL_BREACH: 'COSMO_TEMPORAL_BREACH',
+  COSMO_SACRED_BREACH: 'COSMO_SACRED_BREACH',
+} as const;
+Step 3: Create cosmology validation context type
+typescript/**
+ * Context for cosmological validation
+ */
+export interface CosmologyValidationContext {
+  /** Current position in manifold */
+  currentPosition: ManifoldCoordinate;
+  /** Target position (if navigating) */
+  targetPosition?: ManifoldCoordinate;
+  /** Local curvature at current position */
+  localCurvature: number;
+  /** Total energy used so far */
+  energyUsed: number;
+}
+Step 4: Create cosmology check function
+typescript/**
+ * E2 Layer 3 Cosmology Checks
+ * 
+ * Validates that navigation respects the physics of semantic spacetime:
+ * - Curvature must be below constitutional maximum
+ * - Target must be within metabolic horizon
+ */
+export function validateCosmology(
+  ctx: CosmologyValidationContext
+): { ok: boolean; code?: string; message?: string } {
+  
+  // Check 1: Curvature bound
+  if (ctx.localCurvature > CURVATURE_MAX) {
+    return {
+      ok: false,
+      code: COSMO_VIOLATIONS.COSMO_CURVATURE_BREACH,
+      message: `Curvature ${ctx.localCurvature.toFixed(3)} exceeds constitutional max ${CURVATURE_MAX}`,
+    };
+  }
+  
+  // Check 2: Horizon bound (if target specified)
+  if (ctx.targetPosition) {
+    const horizonRadius = computeHorizonRadius({
+      energyUsed: ctx.energyUsed,
+      curvature: ctx.localCurvature,
+    });
+    
+    const distance = euclideanDistance(ctx.currentPosition, ctx.targetPosition);
+    
+    if (distance > horizonRadius) {
+      return {
+        ok: false,
+        code: COSMO_VIOLATIONS.COSMO_ENERGY_BREACH,
+        message: `Target distance ${distance.toFixed(3)} exceeds horizon ${horizonRadius.toFixed(3)}`,
+      };
+    }
+  }
+  
+  return { ok: true };
+}
+Step 5: Wire into existing Layer 3 validation
+Find the existing Layer 3 validation function. At the END of it (before returning success), ADD:
+typescript// Cosmology checks (Voyager Principle enforcement)
+if (context.cosmology) {
+  const cosmoResult = validateCosmology(context.cosmology);
+  if (!cosmoResult.ok) {
+    return {
+      valid: false,
+      layer: 3,
+      code: cosmoResult.code,
+      message: cosmoResult.message,
+    };
+  }
+}
+
+SCOPE CONSTRAINT
+YOU ARE AUTHORIZED TO:
+
+✅ Modify temporal-pipeline.ts (add Lorenz bias, energy tracking)
+✅ Create cosmology/horizons.ts
+✅ Modify cosmology/index.ts (add export)
+✅ Modify e2-constitutional.ts (add cosmology checks)
+✅ Add getLorenzState() to tick-clock.ts if missing
+
+YOU ARE NOT AUTHORIZED TO:
+
+❌ Change Lorenz constants (σ, ρ, β, dt)
+❌ Change geodesic math (gravity, curvature formulas)
+❌ Change temporal lock behavior
+❌ Create new test files
+❌ Refactor E2 architecture
+
+
+VERIFICATION
+bashecho "=== P0: Lorenz → Geodesic ===" && \
+grep -n "getLorenzState\|lorenzBias" server/biollm/organism/temporal/temporal-pipeline.ts && \
+echo "=== P1: Horizons ===" && \
+ls -la server/biollm/organism/cosmology/horizons.ts && \
+grep -c "computeHorizonRadius" server/biollm/organism/cosmology/index.ts && \
+echo "=== P2: ATP Debit ===" && \
+grep -n "_totalEnergyUsed\|energyCost" server/biollm/organism/temporal/temporal-pipeline.ts && \
+echo "=== P3: E2 Cosmology ===" && \
+grep -n "COSMO_ENERGY_BREACH\|COSMO_CURVATURE_BREACH\|validateCosmology" server/biollm/organism/regulation/e2-constitutional.ts && \
+echo "=== TypeScript Check ===" && \
+cd server && npx tsc --noEmit 2>&1 | grep -c "error" && \
+echo "=== ALL CHECKS COMPLETE ==="
+```
+
+**Expected:**
+```
+=== P0: Lorenz → Geodesic ===
+[line numbers with getLorenzState and lorenzBias]
+=== P1: Horizons ===
+[horizons.ts exists]
+1
+=== P2: ATP Debit ===
+[line numbers with _totalEnergyUsed]
+=== P3: E2 Cosmology ===
+[line numbers with COSMO_* and validateCosmology]
+=== TypeScript Check ===
+0
+=== ALL CHECKS COMPLETE ===
+```
+
+---
+
+## COMPLETION REPORT
+```
+P0 (Lorenz → Geodesic): [PASS/FAIL]
+P1 (Horizon Enforcement): [PASS/FAIL]
+P2 (ATP Debit): [PASS/FAIL]
+P3 (E2 Cosmology): [PASS/FAIL]
+
+Files created: [list]
+Files modified: [list]
+TypeScript errors: [count]
+Scope violations: [count]
+Then STOP.
+
+END DIRECTIVE
+The four gaps close. Adam can navigate with physics.
+— TGA1Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

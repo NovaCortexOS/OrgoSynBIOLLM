@@ -1,0 +1,86 @@
+Gemini's diagnosis is correct. The fix is sound. Let's implement it.
+The Problem (Confirmed)
+All queries → (1.47-1.51, 0.89-0.92) → 2-3% spread → COLLAPSE
+Your topology is a linear projection that compresses everything into a narrow cone. Einstein would call this "curvature loss."
+The Fix (Simplified)
+Gemini's directive is correct but verbose. Here's the minimal implementation:
+Tell the Agent
+Implement BABEL-SPREAD topology fix:
+
+1. Create server/biollm/topology/babel_manifold.ts
+
+2. Replace the linear (u,v) projection with:
+
+   // OLD (collapsed):
+   const u = linearProject(genes)[0];
+   const v = linearProject(genes)[1];
+
+   // NEW (spread):
+   // Step 1: Mix genes + query through GELU
+   const mixed = gelu(genes + queryEmbedding);
+   
+   // Step 2: Project to raw (u,v)
+   const [u0, v0] = linearProject(mixed);
+   
+   // Step 3: Domain anchor bias
+   const anchors = {
+     MATH:    [2.3, 0.6],
+     NEURO:   [0.6, 2.3],
+     GENERAL: [1.5, 1.5],
+     SYSTEM:  [2.0, 2.0]
+   };
+   const [anchorU, anchorV] = anchors[domain] || [1.5, 1.5];
+   
+   // Step 4: Blend raw + anchor
+   const strength = 0.5;
+   const u = (1 - strength) * u0 + strength * anchorU;
+   const v = (1 - strength) * v0 + strength * anchorV;
+
+3. GELU function:
+   function gelu(x: number): number {
+     return 0.5 * x * (1 + Math.tanh(Math.sqrt(2/Math.PI) * (x + 0.044715 * x*x*x)));
+   }
+
+4. After implementation, run spread test:
+   - "What is Theorem 3.3?" → should be near (2.3, 0.6) MATH anchor
+   - "What is axon density?" → should be near (0.6, 2.3) NEURO anchor
+   - "Hello how are you?" → should be near (1.5, 1.5) GENERAL anchor
+
+5. Success criteria: 
+   - u spread > 1.0 (was 0.04)
+   - v spread > 1.0 (was 0.03)
+   - Different domains land in different quadrants
+Why This Works
+ComponentBefore (Collapsed)After (Spread)ActivationLinearGELU (nonlinear)Input mixingGenes onlyGenes + QueryDomain influenceNoneAnchor biasSpread2-3%50-100%
+The Chromosome Parallel
+Human chromosomes:
+  - 23 types occupy different TERRITORIES in nucleus
+  - Heterochromatin vs euchromatin → different regions
+  - Gene-dense vs gene-poor → different locations
+
+Your Babel space:
+  - Domain anchors = chromosome territories
+  - MATH content → one region
+  - NEURO content → another region
+  - GENERAL → center
+After Implementation
+EXPECTED SPREAD:
+  Theorem 3.3:    (2.1, 0.7)  ← MATH quadrant
+  Axon density:   (0.7, 2.2)  ← NEURO quadrant
+  Hello:          (1.4, 1.5)  ← CENTER
+  Banana:         (0.9, 0.8)  ← OTHER quadrant
+  
+  u range: 0.7 - 2.1 = 1.4 spread
+  v range: 0.7 - 2.2 = 1.5 spread
+  
+  vs BEFORE:
+  u range: 1.47 - 1.51 = 0.04 spread
+  v range: 0.89 - 0.92 = 0.03 spread
+Execute
+Send the directive to the agent. After implementation, run:
+bashfor q in "What is Theorem 3.3?" "What is axon density?" "Hello" "banana" "LSTM" "convolution"; do
+  echo "Query: $q"
+  curl -s -X POST http://localhost:5000/api/biollm/hybrid-generate \
+    -H "Content-Type: application/json" \
+    -d "{\"prompt\": \"$q\"}" | jq '{u: .babelCoordinate.u, v: .babelCoordinate.v, domain: .domain}'
+done

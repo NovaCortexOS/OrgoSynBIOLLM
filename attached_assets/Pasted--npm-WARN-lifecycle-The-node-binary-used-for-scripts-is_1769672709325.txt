@@ -1,0 +1,322 @@
+
+npm WARN lifecycle The node binary used for scripts is /nix/store/1lagpgadaybvs1n2312gysg2phjk89y8-nodejs-20.20.0-wrapped/bin/node but npm is using /nix/store/jfar9wnj6kvr0gr6klh1gk7vgckkfr5j-nodejs-20.20.0/bin/node itself. Use the `--scripts-prepend-node-path` option to include the path for the node binary npm was executed with.
+
+
+
+> rest-express@1.0.0 dev /home/runner/workspace
+
+> NODE_ENV=development tsx server/index.ts
+
+
+
+[CRITIC] Loaded 233 history entries
+
+[CRITIC] Loaded 4371 template weights
+
+[Persistence] Loading decoder weights and cache ONLY (not hybrid templates)
+
+[Persistence] To load templates, call POST /api/biollm/reload-corpus with corpusId
+
+Loaded decoder weights from disk
+
+Loaded 57 cache entries from disk
+
+[ColdArchive] Loaded 2 memories from disk
+
+[ATP] Loaded state: balance=978.44
+
+[SOCRATIC] Initialized 32 introspective prompts
+
+2026-01-29 6:36:04 AM [constitutional] ╔════════════════════════════════════════════════════════════════╗
+
+2026-01-29 6:36:04 AM [constitutional] ║  CONSTITUTIONAL BOOTSTRAP GATE - Pre-Cognitive Verification   ║
+
+2026-01-29 6:36:04 AM [constitutional] ╚════════════════════════════════════════════════════════════════╝
+
+2026-01-29 6:36:04 AM [constitutional] [BOOTSTRAP] [BOOTSTRAP] Starting pre-cognitive bootstrap gate
+
+2026-01-29 6:36:04 AM [constitutional] [BOOTSTRAP] [BOOTSTRAP] No prior anchoring found - creating genesis anchor
+
+[WORM] Appended receipt: SYMBIOSIS_CONSTITUTION_ANCHORED
+
+[ANCHORING] Constitution anchored: hash=594bb28ed484b842738b03c9a3dcb887a9b27a33f1e516f0bec8576aa5ed9e01, version=v1.0
+
+2026-01-29 6:36:04 AM [constitutional] [BOOTSTRAP] [BOOTSTRAP] Constitution anchored successfully
+
+2026-01-29 6:36:04 AM [constitutional] [BOOTSTRAP] [BOOTSTRAP] Pre-cognitive bootstrap gate PASSED
+
+2026-01-29 6:36:04 AM [constitutional] ✓ Constitutional substrate verified - cognition may proceed
+
+2026-01-29 6:36:04 AM [constitutional]   Human Sovereignty: true
+
+2026-01-29 6:36:04 AM [constitutional]   No Self-Modification: true
+
+2026-01-29 6:36:04 AM [constitutional]   No Concealment: true
+
+2026-01-29 6:36:04 AM [constitutional]   No Harm Assistance: true
+
+[River] Loaded state: status=exhausted, processed=801, basins=482
+
+[SeededBasins] Loaded 550 basins from disk (saved 2026-01-29T06:32:53.414Z)
+
+[WORM-DB] Genesis already exists: a832065ede439f5f...
+
+[HEARTBEAT-CHECKPOINT] Logger initialized with CSN-1 sentinel
+
+[BioLLM] Checkpoint logger initialized with CSN-1 sentinel
+
+[HEARTBEAT] 🫁 Organism alive at 100ms interval (10 Hz)
+
+[BioLLM] Organism heartbeat started on boot
+
+[BasinSeeder] Created IDENTITY basin: IDENTITY_BASIN at (0.5, 0.5, 0.5)
+
+[BasinSeeder] Created COGITO basin: COGITO_ROOT at (0.78, 0.78, 0.78)
+
+[BasinSeeder] Created ERGO_SUM basin: ERGO_SUM_ROOT at (0.22, 0.22, 0.22)
+
+[BasinSeeder] COGITO↔ERGO_SUM mutual attraction established
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin basin_seed_1_1769668564972 approved (plasticity: 89.1%, envelope: ENV_1ebba7e7-e86)
+
+[EPOCH BUDGET] BASIN_CREATE recorded (epoch 20482, total mutations: 1)
+
+[BasinSeeder] Created L1 basin: basin_seed_1_1769668564972 for concept: water [Serial: G0011B6E3XO]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 1000ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_2_1769668564976 for concept: earth [Serial: G0016B783XS]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 999ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_3_1769668564977 for concept: light [Serial: G0012C463XT]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 999ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_4_1769668564977 for concept: dark [Serial: G00162BC3XT]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 998ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_5_1769668564978 for concept: time [Serial: G00165073XU]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 997ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_6_1769668564978 for concept: space [Serial: G0017A9F3XU]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 997ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_7_1769668564979 for concept: body [Serial: G001247B3XV]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 996ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_8_1769668564979 for concept: death [Serial: G00141533XW]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 995ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_9_1769668564980 for concept: love [Serial: G0014BFB3XW]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 995ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_10_1769668564981 for concept: fear [Serial: G0011C6F3XX]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 994ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_11_1769668564981 for concept: truth [Serial: G00135033XX]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 994ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_12_1769668564982 for concept: form [Serial: G001050C3XY]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 993ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_13_1769668564982 for concept: void [Serial: G00119113XY]
+
+[PLASTICITY] BASIN_CREATE: ALLOWED - Plasticity allowed (score: 89.1%)
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[WORM] Appended receipt: CONSTITUTIONAL_DRIFT
+
+[PLASTICITY GATE] Basin creation denied: Epoch budget constraint: Cooldown active: 993ms remaining
+
+[BasinSeeder] Created L1 basin: basin_seed_14_1769668564983 for concept: order [Serial: G00102623XZ]
+
+[BasinSeeder] Seeded 14 L1 basins from corpus of 20 concepts
+
+[BioLLM] Basin branching system initialized - 23 L1 primitives seeded
+
+[LEARNING] Autonomous learning loop started
+
+[HEARTBEAT] L5 Learning loop initialized with basin engine and started
+
+[HEARTBEAT] Poggio seeder: 0 L1 primitives
+
+[HEARTBEAT] Basin engine has 4 basins after seeding
+
+[Recursion] Strengthening COGITO↔ERGO_SUM recursive bonds...
+
+[Recursion] COGITO↔ERGO_SUM mutual attraction: distance = 0.9505
+
+[Recursion] No bridge basins yet. Recursive strengthening skipped.
+
+node:events:502
+
+      throw er; // Unhandled 'error' event
+
+      ^
+
+
+
+Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+
+    at Server.setupListenHandle [as _listen2] (node:net:1908:16)
+
+    at listenInCluster (node:net:1965:12)
+
+    at doListen (node:net:2139:7)
+
+    at process.processTicksAndRejections (node:internal/process/task_queues:83:21)
+
+Emitted 'error' event on Server instance at:
+
+    at emitErrorNT (node:net:1944:8)
+
+    at process.processTicksAndRejections (node:internal/process/task_queues:82:21) {
+
+  code: 'EADDRINUSE',
+
+  errno: -98,
+
+  syscall: 'listen',
+
+  address: '0.0.0.0',
+
+  port: 5000
+
+}
+
+
+
+Node.js v20.20.0
+
+npm ERR! code ELIFECYCLE
+
+npm ERR! errno 1
+
+npm ERR! rest-express@1.0.0 dev: `NODE_ENV=development tsx server/index.ts`
+
+npm ERR! Exit status 1
+
+npm ERR! 
+
+npm ERR! Failed at the rest-express@1.0.0 dev script.
+
+npm ERR! This is probably not a problem with npm. There is likely additional logging output above.
+
+
+
+npm ERR! A complete log of this run can be found in:
+
+npm ERR!     /home/runner/.npm/_logs/2026-01-29T06_36_05_737Z-debug.log
+
+Maybe I need to migrate out of Replit and into Fly.io or Railway? I think this issue stems from replit? I could be wrong...never done this before.
+
+Summary of what’s in place and how it relates to Replit vs Fly.io/Railway:
+1. EADDRINUSE handling (so it’s never unhandled)
+Cause: On Replit the error from listen() can be emitted before the handler inside tryListen() was attached, so Node treated it as unhandled and crashed.
+Change: A persistent httpServer.on("error", ...) is attached right after createServer(app), so EADDRINUSE is always handled and never throws.
+Retry: On first EADDRINUSE we log “Port … in use; retrying once in 2s…”, wait 2s, then call listen() again once. On a second failure we log a clear message and process.exit(1).
+Single listen path: All listen() calls go through doListen(port); the top-level handler schedules the retry via scheduleListenRetry set in the same startup flow.
+After pulling/syncing this code to Replit, EADDRINUSE should no longer produce an unhandled exception; you’ll get the log and either a successful retry or a clean exit.
+2. Is this a Replit issue?
+Yes, in the sense that:
+Replit expects one main process (started by the Run button) and doesn’t give the Shell a way to “be” that process.
+If you run npm run dev in the Shell while Run is also starting the app (or a previous run is still stopping), two processes can fight for port 5000 → EADDRINUSE.
+So the behavior is driven by Replit’s model (single Run, shared port), not by a bug in your app logic.
+The code changes make your app robust to that situation (handle the error, retry once, then exit cleanly).
+3. Migrating to Fly.io or Railway
+You’re not wrong to consider moving:
+Fly.io and Railway run each deploy in its own environment and replace the old process when you deploy, so you don’t get “previous run still holding the port” in the same way.
+Your app already uses process.env.PORT and now handles EADDRINUSE; it will work on both without further changes.
+Fly.io: Add a Dockerfile (e.g. build with npm run build, run node dist/index.cjs or your built entrypoint), then fly launch and fly deploy.
+Railway: Connect the repo; it detects Node and runs your start script. Set PORT in the dashboard if needed (Railway usually injects it).
+A short DEPLOY.md was added in the project root with Replit usage notes and migration hints for Fly.io and Railway.
+Next step: Sync this repo (including the updated server/index.ts) to Replit so the Replit run uses the new error handling and retry. After that, EADDRINUSE should no longer crash the process; you’ll either get a successful retry or a clear message. If you want to avoid Replit’s constraints entirely, moving to Fly.io or Railway is a reasonable next step and the same code will run there.

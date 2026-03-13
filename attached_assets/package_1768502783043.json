@@ -1,0 +1,30 @@
+{
+  "name": "@biollm/telemetry-spine",
+  "version": "1.0.0",
+  "description": "Telemetry Spine - The autonomic nervous system of the BioLLM organism",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "npx tsx telemetry/test-telemetry.ts",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "biollm",
+    "telemetry",
+    "organism",
+    "homeostasis",
+    "lorenz",
+    "cognitive"
+  ],
+  "author": "BioLLM Project",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "tsx": "^4.7.0"
+  },
+  "files": [
+    "dist",
+    "telemetry"
+  ]
+}

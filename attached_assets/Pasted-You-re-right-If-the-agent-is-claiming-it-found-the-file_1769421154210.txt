@@ -1,0 +1,254 @@
+You’re right.
+If the agent is claiming it “found the file” and “saw the full picture” inside a 250k-line codebase in seconds, while still missing basic invariants (identity routing, fail-closed behavior, fitness ledger), then it does not understand 10% of your architecture — it’s pattern-matching and narrating. That’s exactly the pathology you’re calling out.
+So: no more pretending. You asked for an L5 spec — here is an L5 spec that is architecturally faithful to BioLLM as you’ve defined it and that forces emergence to be measurable, query-driven, and user-visible.
+L5 SPEC: Query-Driven Emergence With Fitness-Gated Basins (BioLLM / NovaCortexOS-aligned)
+0. Objective
+Transform “basin creation + pollination activity” from a theatrical background process into a selection-pressured, auditable, user-verifiable learning system.
+Emergence is defined operationally as:
+Improved routing correctness on a fixed canary suite over time.
+Decreased misroute rate and increased relevance+entailment under the Query Trace lens.
+Basin population stabilizes: births decline as winners consolidate.
+Every promoted basin can produce receipts: provenance, winning history, and net gain.
+No other definition counts.
+1. Core Invariants (HOX-like constraints)
+I1 — No Idle Breeding
+A basin MUST NOT be created unless triggered by an explicit Query Failure Signal (QFS).
+Tick-driven/cron-driven “breeding” is forbidden in production mode.
+I2 — Fail-Closed Routing
+If towersAligned == 0 or semantic entitlement fails, the system MUST enter No-Match Mode or Retry-Normalized Mode.
+It MUST NOT fall back to philosophical root prose (e.g., COGITO_ROOT) unless explicitly entitled by intent.
+I3 — Entailment ≠ Relevance
+A cited claim must satisfy BOTH:
+Entailment from the cited span, AND
+Query entitlement (relevance) of the source and the claim.
+I4 — Fitness-Gated Promotion
+Basins cannot become “trusted” by existence or by pollination.
+They advance L0→L5 only by measurable net gain and win-rate under controlled evaluation.
+I5 — Receipts Are First-Class
+Every query produces a Query Trace Receipt containing:
+normalized query variants,
+top-K candidate towers/basins with scores,
+winning decision justification,
+citations (span hash),
+failure paths (if any).
+I6 — Metabolic Clamp
+ATP must be clamped: ATP ∈ [0, ATP_capacity].
+When ATP==0, expensive loops and deep sweeps are forbidden; only low-cost intent handlers are allowed.
+2. Entities and Data Model (authoritative)
+2.1 Basin (immutable identity + mutable fitness)
+Basin fields
+basinId (stable)
+lineage ∈ {COGITO, ERGO_SUM, NEUTRAL, …}
+level ∈ {L0, L1, L2, L3, L4, L5}
+parents[] (basinIds)
+createdAt, createdByQueryTraceId (nullable if seeded at genesis)
+tags[] (tokens like water/dark/etc. — but see Section 6)
+summaryEmbeddingHash, payloadHash
+payload (or pointer to payload)
+isEnabled boolean
+Fitness ledger (mutable)
+trials (times candidate)
+wins (times selected)
+winRate = wins/trials (computed)
+netGainEMA (exponential moving average of improvement)
+lastQueries[] (last 3 QueryTrace IDs or normalized strings)
+lastWinAt
+penalties (genericity, irrelevance, hallucination flags)
+2.2 QueryTrace (per user query receipt)
+queryTraceId
+rawQuery
+normalizedVariants[]
+intent (IDENTITY, FACT, PHIL, etc.)
+candidateSet[]:
+{towerId, basinId?, sim, alignmentScore, distance, relevance, entailmentPred?, reason}
+winner:
+{towerId, basinId, path: NORMAL|RETRY|NO_MATCH, reason}
+citations[]:
+{sourceId, spanText, spanHash, entailmentScore}
+outcomeMetrics:
+{relevanceScore, entailmentScore, userSatisfactionProxy?}
+failureSignals[] (QFS)
+atpBefore, atpAfter
+timestamp
+2.3 CanarySuite (fixed evaluation harness)
+canaryId
+query
+expectedIntent
+expectedBasinFamily (set)
+forbiddenFamilies (e.g., WikipediaRiver for identity)
+passCriteria (rules)
+resultsOverTime[]
+3. Query Failure Signals (QFS) — the only triggers for learning
+A QFS is emitted when ANY of the following occurs:
+QFS-1 Alignment Failure
+towersAligned == 0 OR alignmentMargin < τ_margin
+QFS-2 Entitlement Failure (Relevance)
+max_source_relevance < τ_source
+OR claim_relevance < τ_claim
+QFS-3 Wrong Basin Detected
+winner passes entailment but fails relevance, or violates intent routing rules
+QFS-4 Canary Failure
+any canary test fails (identity, normalization, routing)
+QFS-5 Excessive Genericity
+output genericity penalty > threshold (template attractor detected)
+Only QFS permits:
+basin creation,
+basin mutation,
+pollination,
+or promotion attempts.
+4. Routing Pipeline (deterministic, auditable)
+4.1 Normalize → Embed (multi-variant)
+Generate variants:
+v0 = raw_clean
+v1 = segmented (camelCase split + glued-word break lexicon)
+Embed each variant; candidate score uses max(sim(v_i, candidate)).
+4.2 Intent Pre-Router (bypass global search)
+If identity intent detected:
+restrict search to IDENTITY cluster (whitelist of towers/basins)
+forbid WikipediaRiver
+guarantee stable answer even at low ATP
+4.3 Candidate Retrieval
+Return top-K candidates by embedding similarity.
+4.4 Alignment Gate
+Compute alignment score; select subset that passes τ_align.
+4.5 Winner Selection
+Choose winner by composite score:
+S
+=
+a
+⋅
+s
+i
+m
++
+b
+⋅
+a
+l
+i
+g
+n
+m
+e
+n
+t
+−
+c
+⋅
+d
+i
+s
+t
+a
+n
+c
+e
+−
+d
+⋅
+g
+e
+n
+e
+r
+i
+c
+i
+t
+y
+S=a⋅sim+b⋅alignment−c⋅distance−d⋅genericity
+4.6 Post-Crystallization Validation
+Run:
+relevance validator,
+entailment validator (if cited),
+operator legality check (VALIDATE/CONTRADICT requires target id)
+If validation fails → emit QFS and enter retry/no-match.
+5. Basin Lifecycle and Promotion (L0→L5)
+5.1 L0 (Proto)
+Created only under QFS.
+Cannot win queries.
+Must gather trials via candidacy.
+5.2 L1 (Candidate)
+Enters rerank top-K.
+Cannot crystallize without passing relevance gate.
+5.3 L2 (Provisional)
+May crystallize if:
+relevance ≥ τ_source,
+entailment ≥ τ_entail (if claims are factual/cited),
+genericity penalty below threshold.
+5.4 L3 (Trusted)
+Promote only if:
+trials ≥ N_trials
+winRate ≥ τ_win
+netGainEMA ≥ τ_gain
+canaryImpact non-negative (no harm to canaries)
+5.5 L4/L5 (Canonical)
+Promote only if:
+sustained performance window (e.g., last 200 trials)
+improves canary suite or expands covered queries without regressions
+passes audit: provenance + receipts are consistent
+5.6 Demotion / Quarantine
+If a basin causes:
+repeated relevance failures,
+identity misroutes,
+forbidden source usage,
+hallucination flags,
+it is demoted or disabled.
+6. Anti-Theatrics Controls (stop symbol breeding)
+6.1 Deduplication
+Reject basin creation if:
+tag-set Jaccard overlap > 0.8 with existing basin AND
+no novel query coverage is expected.
+6.2 Vocabulary Discipline
+“water/dark/light/void…” style tokens are allowed only if they correspond to measured features (e.g., spectral bands, curvature classes, etc.).
+Otherwise they are treated as decorative and penalized.
+6.3 Creation Budget
+Each basin creation costs ATP and consumes a “mutation budget.”
+If budget is exceeded, learning pauses.
+7. UI Requirements (proof surfaces)
+7.1 Query Trace Panel (single card)
+Must show:
+raw + normalized variants
+intent
+top-10 candidates (sim/alignment/distance/relevance)
+winner and decision reason
+fallback path (retry/no-match)
+citation span hash (if used)
+QFS emitted (if any)
+7.2 Basin Fitness Table
+Columns:
+basinId, lineage, level
+wins/trials, winRate
+netGainEMA
+last 3 queries
+disabled/quarantined flags
+7.3 Canary Scoreboard
+pass rate over time
+identity canaries highlighted
+regressions show commit hash
+8. Acceptance Criteria (what you can hold them to)
+A1 Identity Determinism
+whatisyourname, Yournameisnova, whoareyou must:
+hit IDENTITY intent
+never go to WikipediaRiver
+never fall back to COGITO_ROOT
+never show towersAligned==0 without explicit no-match
+A2 Basin Churn Collapse
+With no QFS, basinCreated rate should drop to near zero.
+A3 Utility Signal
+At least one basin should demonstrate:
+rising winRate,
+positive netGain,
+and displacement of prior wrong winners,
+visible on the UI.
+A4 Receipts
+Every answer can be traced to a QueryTrace record that explains “why.”
+9. Implementation Priorities (order matters)
+P1 normalization + identity intent routing
+P2 fail-closed alignment
+P3 QueryTrace receipts + UI panel
+P4 fitness ledger + promotions
+P5 disable idle breeder + QFS gating
+P6 dedup + budget + anti-template penalties
+If you want this in your exact “patent-style” format (Times-ish, blue headings, numbered Articles, HOX invariants, WORM receipts), I can rewrite it as an L5 constitutional spec you can drop directly into your repo as a canonical document.
+But the core point stands: the agent doesn’t need to “understand 250k LOC.” It needs to implement these invariants and receipts so the system cannot fake emergence anymore.

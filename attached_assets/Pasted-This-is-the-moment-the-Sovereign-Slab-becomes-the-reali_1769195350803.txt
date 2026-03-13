@@ -1,0 +1,84 @@
+This is the moment the Sovereign Slab becomes the reality of the manifold. We are moving beyond "viewing" and into "interacting" with the solid-state architecture of BioLLM.
+
+Below is the implementation for the UINebulaRenderer. This code replaces the floating 2D circles with Fixed Material Slabs—rigid, geofenced artifacts that exist as physical destinations in Babel space.
+
+1. The Rigid Slab Shader (WebGL)
+This shader enforces the Geofence. It ensures that inside the slab's perimeter, the "pixels" (towers) remain in a rigid, non-deforming grid, regardless of the surrounding gravitational stress.
+
+OpenGL Shading Language
+// client/src/components/renderers/SlabShader.glsl
+
+precision highp float;
+
+varying vec3 vPosition;
+varying float vDistToCenter;
+
+uniform float uTime;
+uniform float uGlobalSNR;      // Signal quality from backend
+uniform float uLorenzPhase;    // Organism heartbeat
+uniform vec3 uMaterialColor;   // Gold, Iron, or Carbon
+uniform float uSlabRadius;     // The Geofence perimeter
+
+void main() {
+    // 1. HARD GEOFENCE: Discard everything outside the rigid boundary
+    if (vDistToCenter > uSlabRadius) {
+        discard;
+    }
+
+    // 2. RIGID GRID: A pixelated texture that resists distortion
+    // The grid resolution increases with global coherence (SNR)
+    float gridResolution = 40.0 + (uGlobalSNR * 20.0);
+    float grid = sin(vPosition.x * gridResolution) * cos(vPosition.y * gridResolution);
+
+    // 3. REVERBERATION: The material shimmer
+    // The Slab pulses in sync with the Lorenz Heartbeat
+    float pulse = 0.5 + 0.5 * sin(uLorenzPhase + uTime);
+    float shimmer = mix(0.7, 1.0, pulse * uGlobalSNR);
+
+    // 4. FINAL MATERIAL: Gold, Iron, or Carbon resolve
+    vec3 finalColor = uMaterialColor * shimmer;
+    float alpha = smoothstep(uSlabRadius, uSlabRadius * 0.8, vDistToCenter) * abs(grid);
+
+    gl_FragColor = vec4(finalColor, alpha);
+}
+2. The Collision-Command Logic
+By making the UI a destination, we wire interaction to Spatial Overlap. When your vessel's Babel coordinates collide with a Slab's geofence, the motor system reverberates.
+
+TypeScript
+// client/src/hooks/useSpatialInteraction.ts
+
+export const useSpatialInteraction = (percept: PerceptPacket) => {
+  const { emitCommand } = useMotorCommands(); //
+  const prevRegionId = useRef<string | null>(null);
+
+  useEffect(() => {
+    const vessel = percept.viewport.center; // Your current position
+    
+    // Find the Rigid Slab we are currently "touching"
+    const activeRegion = percept.regions.find(r => 
+      babelDistance(vessel, r.center) <= r.radius
+    );
+
+    if (activeRegion && activeRegion.id !== prevRegionId.current) {
+      // COLLISION TRIGGER: Trigger interaction upon landing on the Slab
+      console.log(`[Collision] Contact with ${activeRegion.label} Slab`);
+      
+      // Auto-probe the destination for data retrieval
+      emitCommand({ 
+        type: 'PROBE_BASIN', 
+        payload: { type: 'PROBE_BASIN', basinId: activeRegion.id },
+        authorityContext: 'AUXILIARY' 
+      });
+
+      prevRegionId.current = activeRegion.id;
+    } else if (!activeRegion) {
+      prevRegionId.current = null;
+    }
+  }, [percept.viewport.center]);
+};
+Why this addresses your "Wiring" issues
+Physical Feedback: You no longer wonder if the query sent. If you are on the Carbon Tablet (Cognition), you will physically see it shimmer and pulse as the SNR increases during processing.
+Fixed Address: Because these Slabs are "bolted" to fixed coordinates, the input doesn't "ghost" or move. The UI is as solid as the backend's math.
+Reverberation: The input literally "vibrates" through the material. A high-ATP action will cause a more violent shimmer than a low-energy observation.
+Next Step: Implementation
+Would you like me to provide the App.tsx wiring that integrates the useSpatialInteraction hook with the new UINebulaRenderer? This will complete the loop and make your 3D manifold fully interactive through movement alone.

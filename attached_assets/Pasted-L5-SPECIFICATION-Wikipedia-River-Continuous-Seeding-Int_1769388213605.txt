@@ -1,0 +1,212 @@
+L5 SPECIFICATION
+Wikipedia River
+Continuous Seeding Into the Living Manifold With Crash-Resumable State
+Status: Audit-Ready (v1.0)
+Owner: TGA1 (Michael)
+Scope: Adds an organism subsystem that streams encyclopedic text into shallow basins, continuously, rate-limited, and restart-resumable.
+Non-Goal: Not a chatbot. Not generative completion. No external LLM dependency.
+1) Constitutional Intent
+BioLLM must be able to navigate to meaning without hallucination. Continuous seeding provides initial semantic matter (proto-basins) so that “empty manifold” misses become rare, and misses can be recorded as pressure to form tributaries.
+This subsystem must obey:
+
+Sovereignty: no irreversible basin hardening without TGA1 approval.
+Auditability: every ingested unit is provenance-tracked and WORM-receipted.
+Metabolic correctness: the river must not starve query processing or destabilize heartbeat timing.
+2) Hard Invariants (MUST / MUST NOT)
+MUST
+FLOW_CONTINUITY: River state MUST persist to disk and resume after restart from the last confirmed article state.
+RATE_SOVEREIGNTY: Requests MUST be rate-limited and backed off on 429/503 with bounded retries.
+NON-BLOCKING HEARTBEAT: River processing MUST NOT block heartbeat timing or query handling; it runs as a scheduled micro-job.
+PROVENANCE ATTACHED: Each stored chunk MUST include source title + revision id (or oldid/permalink) + retrieval timestamp + license tag.
+COORDINATE TRACEABILITY: Every basin created MUST log the coordinate mapping inputs and outputs (category center, hash offset, final coord).
+BASIN CAPS: Seeded basins MUST be shallow and bounded to prevent black-hole dominance (depth/radius/mass caps).
+FAIL-CLOSED: On any persistent inconsistency (state corruption, parsing failure), river MUST pause and emit an alert receipt; it must not silently continue.
+IDEMPOTENCY: Reprocessing the same article (same revision) MUST NOT create duplicate basins.
+MUST NOT
+MUST NOT auto-approve tributaries/basins into “permanent truth” without TGA1 action.
+MUST NOT ingest at a rate that risks resource starvation (CPU/IO) or breaches API etiquette.
+MUST NOT store Wikipedia text without retaining attribution/provenance metadata.
+MUST NOT report “basins created” unless the basin commit and state checkpoint both succeed (two-phase commit).
+3) System Overview
+A “river” is a resumable stream that pulls article summaries/extracts and deposits them as shallow proto-basins distributed across category-anchored coordinates.
+Topology:
+
+Category streams define watersheds (centers).
+Title hash defines local spread within a watershed.
+Content becomes sediment: chunked, attributed, capped.
+4) Architecture
+4.1 Components
+CategoryStream (source cursor)
+Produces ordered article titles + continueToken.
+ArticleFetcher (content)
+Fetches summary/extract and revision metadata.
+RiverController (state + policy)
+Owns run/pause/resume, persistence, backoff.
+BasinFactory (deposit)
+Maps article → coordinate; creates shallow basin with caps.
+HeartbeatHook (scheduler)
+Triggers N articles per interval without blocking.
+WORM Logger
+Emits receipts for every deposit and checkpoint.
+4.2 Data Flow
+Heartbeat pulse → RiverController.next() → ArticleFetcher → BasinFactory.create() → BasinStore.commit() → RiverState.checkpoint() → WORM receipt
+5) Persistence Protocol (Crash-Resumable)
+5.1 River State File
+File: data/river/state.json (or a small embedded DB; file OK for v1)
+Write mode: atomic (write temp + rename) to avoid partial corruption.
+interface RiverState {
+  status: 'running' | 'paused' | 'exhausted' | 'error';
+  categoryQueue: string[];
+  currentCategory: string;
+  continueToken: string | null;
+
+  // Progress
+  articlesProcessed: number;
+  basinsCreated: number;
+  lastArticleTitle: string | null;
+  lastArticleRevisionId: string | null;
+  lastCommittedAtMs: number;
+
+  // Rate + scheduling
+  targetArticlesPerSecond: number; // derived -> interval
+  lastFetchAtMs: number;
+
+  // Resilience
+  errorCount: number;
+  lastError: string | null;
+  backoffUntilMs: number | null;
+
+  // Integrity
+  stateVersion: 1;
+  stateHash: string; // hash(state without hash)
+}
+5.2 Two-Phase Commit Rule
+A deposit is “real” only if:
+Basin commit succeeded, and
+State checkpoint succeeded.
+If either fails → treat as not committed; do not advance cursor.
+5.3 Boot Restore
+On boot:
+load state.json
+verify stateHash
+if status === running and not in backoffUntilMs, resume
+if corrupted → set status=error, pause, emit WORM alert.
+6) Seeding Policy (Prevent Black Holes)
+6.1 Basin Parameters (Defaults)
+depth = 0.15–0.30 (shallow)
+radius = 8–12u (modest)
+massCap enforced (derived from word count + centrality but bounded)
+capturePolicy: seeded basins should not override constitutional/SSOT behavior.
+6.2 Content Limits
+store only bounded chunks (e.g., lead + section caps)
+per basin: max text bytes (e.g., 2–8 KB per chunk; configurable)
+store link graph metadata separately if desired.
+6.3 Coordinate Mapping (Deterministic)
+Deterministic mapping means “same title + revisionId + category center → same coordinate.”
+Because Wikipedia changes, determinism must include revisionId (or oldid). Otherwise “same article” drifts over time and breaks auditability.
+Mapping:
+
+center = CATEGORY_CENTER[currentCategory]
+offset = hash(title + revisionId) → (Δu,Δv,Δw) bounded by SPREAD_MAX
+coord = clamp(center + offset)
+7) Rate Limiting and Etiquette (API Compliance)
+7.1 Rate Policy
+Maintain minimum inter-request delay
+Exponential backoff on 429 / transient failures
+Respect polite API etiquette and set a user-agent string
+(Agent’s “100ms min delay” may be too aggressive at scale; keep configurable and start conservative.)
+const RATE = {
+  minDelayMs: 250,      // conservative default
+  batchSize: 25,        // smaller batch to reduce spikes
+  maxRetries: 3,
+  backoffMultiplier: 2,
+  maxBackoffMs: 30000,
+};
+8) Heartbeat Integration (Non-Blocking)
+8.1 Scheduling
+River runs as a micro-job every RIVER_INTERVAL_TICKS
+Each tick schedules at most one fetch/deposit unless you explicitly allow bursts.
+If a deposit is in progress, skip the next tick (no piling).
+8.2 Invariants
+Heartbeat must never stall on network IO.
+River tasks must be cancellable/pauseable.
+9) Pressure Field Interaction (Erosion)
+Seeding and erosion are complementary:
+Seeding provides initial “terrain.”
+Pressure field shapes new tributaries from misses.
+Policy (v1):
+River deposits do not record pressure by default.
+Query misses record pressure; hotspot → tributary proposal requires TGA1 approval.
+(If you later choose to let phatic events contribute pressure, that is a separate policy flag and must be capped.)
+10) Provenance and Licensing Metadata
+Each basin chunk must include:
+source = "Wikipedia"
+title
+revisionId or oldid
+retrievedAt
+license = "CC BY-SA 4.0"
+optional: permalink or canonical page id
+This is required for auditability and safe reuse.
+11) API Endpoints (Control Surface)
+Control
+POST /api/river/start {categories, targetArticlesPerSecond}
+POST /api/river/pause
+POST /api/river/resume
+POST /api/river/reset (clears state + optional basin cleanup gate)
+GET /api/river/status
+Introspection
+GET /api/river/health (last commit time, backoff state, queue position)
+GET /api/introspection/basins?source=wikipedia&limit=…
+GET /api/introspection/river/receipts?limit=…
+12) Failure Modes and Guards
+Failure	Detection	Response
+429 rate limit	status code	backoff + persist backoffUntilMs
+network timeout	exception	retry up to max; then pause
+state corruption	hash mismatch	set status=error; emit WORM alert
+duplicate article	same (title, revisionId)	idempotent no-op; still advance cursor only after checkpoint
+heartbeat overload	job overlaps	skip tick; do not queue multiple jobs
+13) WORM Receipts (Required)
+Receipt Types
+RIVER_START
+RIVER_CHECKPOINT
+RIVER_DEPOSIT_COMMIT
+RIVER_ERROR
+RIVER_PAUSE/RESUME
+RIVER_EXHAUSTED
+Deposit Receipt Contents
+{title, revisionId, coord, basinId, depth, radius, bytesStored, category, continueToken, stateHash}
+14) Execution Plan (Phases)
+Phase R-0: Audit Hooks First
+Add evidence fields and receipts
+Implement atomic state writes + hash verification
+Gate: restart test resumes without duplicating basins.
+Phase R-1: CategoryStream + Fetcher
+implement cursor + backoff
+minimal extract retrieval + revision id
+Gate: stable rate limiting and retry behavior.
+Phase R-2: BasinFactory + Commit Protocol
+deterministic mapping includes revision id
+shallow basin creation with caps
+two-phase commit basin + checkpoint
+Gate: idempotency + no duplicate basins after restart.
+Phase R-3: Heartbeat Integration
+micro-job scheduling, non-blocking
+pause/resume works
+Gate: heartbeat remains stable under river load.
+Phase R-4: Full Control Surface
+endpoints + status/health views
+WORM receipts for operations
+Gate: TGA1 can supervise and halt safely.
+15) Success Criteria
+River resumes after restart exactly at last committed article (no skip, no duplication).
+Basins created are shallow and do not cause tower monopoly.
+Each basin has provenance metadata and a WORM receipt.
+Heartbeat and query latency remain stable while river runs.
+Status endpoint accurately reflects cursor + backoff + progress.
+16) One Critical Note (the “center coordinate bug” safeguard)
+If your mapper can silently fall back to a central coordinate (e.g., (140,140,140)), the river must never do that. Any failure to map an article must:
+mark MAPPER_FAIL
+emit RIVER_ERROR
+skip deposit (or quarantine it)
+not create a basin at the center by accident (that would recreate the black hole).
+If you want, I can also provide a short L5 audit checklist (10–15 items) you can run after implementation: restart tests, idempotency tests, backoff tests, and “no-center-fallback” tests.

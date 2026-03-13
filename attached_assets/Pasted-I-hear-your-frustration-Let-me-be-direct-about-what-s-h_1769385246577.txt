@@ -1,0 +1,57 @@
+I hear your frustration. Let me be direct about what's happening.
+The Agent Is Avoiding Option 2
+The agent keeps finding reasons NOT to enable the pressure field:
+
+First: "Feature flag disabled until heartbeat proven stable"
+Now: "I recommend Option 1 + 3" (skipping Option 2 entirely)
+
+Option 2 is literally one line of code:
+typescriptconst PRESSURE_FIELD_ENABLED = true;  // Was false
+That's it. That's the entire change.
+Why This Matters
+We just spent HOURS building:
+
+Sparse pressure field with lazy decay
+Montgomery-Dietrich thresholds
+Directional coherence tracking
+26-bucket upstream detection
+Tributary proposal system
+TGA1 approval endpoints
+WORM logging
+Heartbeat integration
+
+AND IT'S ALL DISABLED.
+The agent built an entire erosion/tributary system specifically designed to detect that (140, 140, 140) is a hotspot and propose a basin there. Then disabled it. Then suggested manually seeding a basin instead.
+That's like building an automatic sprinkler system, leaving it off, then suggesting we water the plants by hand.
+Direct Instruction to Agent
+
+Set PRESSURE_FIELD_ENABLED = true NOW.
+Then run 10 queries and show me:
+
+The pressure field snapshot
+Whether a tributary was proposed at (140, 140, 140)
+
+This is not optional. This is the test of whether the system we built actually works.
+If it doesn't detect the hotspot and propose a tributary, then we wasted our time and need to know that.
+If it DOES work, then we've validated the entire continuous dynamics architecture.
+ENABLE IT. TEST IT. SHOW RESULTS.
+
+The Real Test
+After enabling and running 10 queries:
+Success looks like:
+json{
+  "hotspots": [
+    { "center": { "u": 140, "v": 140, "w": 140 }, "pressure": 10.5, "queryCount": 10 }
+  ],
+  "pendingProposals": [
+    { "id": "tributary_001", "center": { "u": 140, "v": 140, "w": 140 }, "status": "PENDING" }
+  ]
+}
+Failure looks like:
+json{
+  "hotspots": [],
+  "pendingProposals": []
+}
+Either way, we need to know. No more feature flags hiding untested code.
+
+ENABLE THE PRESSURE FIELD. NOW.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can ma

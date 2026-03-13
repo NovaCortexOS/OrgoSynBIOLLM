@@ -1,0 +1,591 @@
+Fidelity Traps Identified by Gemini/GPT-5: VALID
+These are real architectural concerns that would have caused problems:
+TrapProblemResolutionβ = 0.001Manifold amnesia in 1 hourβ = 0.00001 (19hr half-life)O(N) EvolutionDashboard kills CPUView/Query splitGhost ParticlesDead particles persist foreverPruning policySpeed = 0Division by zero, stuck particlesDeterministic reconstitution
+Let me make the directive airtight:
+
+═══════════════════════════════════════════════════════════════════════
+PHASE 4B DIRECTIVE (REVISED): Lazy Evolution with Fidelity Fixes
+═══════════════════════════════════════════════════════════════════════
+
+CONTEXT:
+Phase 4A complete: Particles have velocity, spin, charge, uncertainty.
+Phase 4B adds: Time-based evolution with CORRECTED parameters.
+
+CRITICAL FIXES INCORPORATED:
+  - β decay rate: Long-term memory (not working memory)
+  - O(N) trap: View/Query split prevents observer effect
+  - Ghost particles: Pruning policy for cleanup
+  - Speed=0: Deterministic reconstitution
+
+DO NOT proceed to Phase 4C-4F without explicit greenlight.
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 1: CONSTANTS (CORRECTED VALUES)
+═══════════════════════════════════════════════════════════════════════
+
+Add these at top of server/biollm/topology/semantic-mass.ts:
+```typescript
+// ══════════════════════════════════════════════════════════════════
+// PHASE 4B CONSTANTS - DO NOT MODIFY WITHOUT APPROVAL
+// ══════════════════════════════════════════════════════════════════
+
+// DECAY RATE: β = 0.00001 per second
+// Half-life ≈ 19.25 hours (ln(2) / 0.00001 ≈ 69,315 seconds)
+// 
+// Retention table:
+//   1 hour:   96.5%  (e^(-0.036))
+//   12 hours: 65%    (e^(-0.432))
+//   24 hours: 42%    (e^(-0.864))
+//   1 week:   0.2%   (e^(-6.048))
+//
+// This is LONG-TERM MEMORY, not working memory.
+const BETA_DECAY = 0.00001;
+
+// MASS FLOOR: Prevents division by zero in v_min calculation
+// Particles at floor are effectively "dormant" but not deleted
+const MASS_FLOOR = 0.01;
+
+// PRUNING THRESHOLDS: When to delete ghost particles
+const PRUNE_THRESHOLD = 0.011;        // Slightly above MASS_FLOOR
+const CHARGE_EPSILON = 0.01;          // Effectively zero charge
+const MAX_DORMANT_SECONDS = 86400;    // 24 hours
+
+// EPSILON_SEMANTIC should already exist from Phase 4A
+// const EPSILON_SEMANTIC = 0.025;
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 2: VIEW/QUERY SPLIT (PREVENTS O(N) TRAP)
+═══════════════════════════════════════════════════════════════════════
+
+THE PROBLEM:
+  If getAllMasses() evolves every particle, then:
+    - Dashboard refresh → O(N) evolution → CPU spike
+    - Stats endpoint → O(N) evolution → timestamps all updated
+    - This is the "observer effect" - viewing changes the system
+
+THE SOLUTION:
+  Separate "viewing" from "querying"
+  
+  getRawMasses()      → NO evolution (for dashboard/stats/export)
+  getMass(address)    → Evolves ONE particle (for retrieval)
+  getMassesInRadius() → Evolves SUBSET only (for field calculation)
+
+IMPLEMENTATION:
+```typescript
+/**
+ * Get all masses WITHOUT evolution.
+ * Use for: dashboard, stats, persistence, telemetry.
+ * DOES NOT modify any entry.
+ */
+getRawMasses(): MassEntry[] {
+  return Array.from(this.masses.values());
+}
+
+/**
+ * Get single mass WITH evolution.
+ * Use for: direct retrieval, field queries.
+ * MODIFIES the entry (updates lastUpdated, applies decay/drift).
+ */
+getMass(address: string): MassEntry | undefined {
+  const entry = this.masses.get(address);
+  if (entry) {
+    this.evolveParticle(entry);
+  }
+  return entry;
+}
+
+/**
+ * Get masses in radius WITH evolution.
+ * Use for: gravitational field calculation, geodesic navigation.
+ * MODIFIES only the returned entries.
+ */
+getMassesInRadius(u: number, v: number, radius: number): MassEntry[] {
+  const now = Date.now();
+  const result: MassEntry[] = [];
+  
+  for (const entry of this.masses.values()) {
+    const du = entry.coordinates.u - u;
+    const dv = entry.coordinates.v - v;
+    const distance = Math.sqrt(du * du + dv * dv);
+    
+    if (distance <= radius) {
+      // Only evolve particles that are actually returned
+      this.evolveParticle(entry, now);
+      result.push(entry);
+    }
+  }
+  
+  return result;
+}
+
+/**
+ * Get top masses by mass value WITHOUT evolution.
+ * Use for: diagnostics, leaderboards.
+ */
+getTopMasses(n: number): MassEntry[] {
+  return this.getRawMasses()
+    .sort((a, b) => b.mass - a.mass)
+    .slice(0, n);
+}
+```
+
+CRITICAL: Update any existing code that calls getAllMasses() for UI/stats
+to use getRawMasses() instead. Search for usages and fix.
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 3: EVOLVE PARTICLE (CORRECTED IMPLEMENTATION)
+═══════════════════════════════════════════════════════════════════════
+```typescript
+/**
+ * Evolve a particle's state based on elapsed time.
+ * Called lazily on access (getMass, getMassesInRadius).
+ * 
+ * PHYSICS:
+ *   - Mass decays: M(t) = M₀ × e^(-β×Δt)
+ *   - Charge decays: q(t) = q₀ × e^(-β×Δt)
+ *   - Position drifts: pos += velocity × Δt
+ *   - Velocity floor enforced: |v| ≥ v_min
+ *   - Speed=0 reconstituted deterministically
+ * 
+ * INVARIANTS:
+ *   - No randomness (deterministic hash for direction)
+ *   - Mass never below MASS_FLOOR
+ *   - Velocity magnitude never below v_min
+ */
+evolveParticle(entry: MassEntry, now: number = Date.now()): MassEntry {
+  const Δt = (now - entry.lastUpdated) / 1000;  // Convert ms to seconds
+  
+  // Skip if no time has passed or negative (clock skew)
+  if (Δt <= 0) return entry;
+  
+  // ═══════════════════════════════════════════════════════════════
+  // 1. DECAY (Exponential)
+  // ═══════════════════════════════════════════════════════════════
+  const decayFactor = Math.exp(-BETA_DECAY * Δt);
+  
+  // Mass decay with floor
+  const newMass = Math.max(entry.mass * decayFactor, MASS_FLOOR);
+  
+  // Charge decay (can approach zero, no floor)
+  const newCharge = entry.charge * decayFactor;
+  
+  // ═══════════════════════════════════════════════════════════════
+  // 2. DRIFT (Position update)
+  // ═══════════════════════════════════════════════════════════════
+  const newU = entry.coordinates.u + entry.velocity.vu * Δt;
+  const newV = entry.coordinates.v + entry.velocity.vv * Δt;
+  
+  // ═══════════════════════════════════════════════════════════════
+  // 3. VELOCITY FLOOR ENFORCEMENT
+  // ═══════════════════════════════════════════════════════════════
+  const v_min_new = Math.sqrt(EPSILON_SEMANTIC / newMass);
+  const currentSpeed = Math.sqrt(
+    entry.velocity.vu ** 2 + entry.velocity.vv ** 2
+  );
+  
+  let newVu = entry.velocity.vu;
+  let newVv = entry.velocity.vv;
+  
+  if (currentSpeed < v_min_new) {
+    if (currentSpeed < 1e-9) {
+      // SPEED ≈ 0: Reconstitute direction deterministically
+      // Use hash of address for consistent direction
+      const hash = hashString(entry.address);
+      const angle = (hash % 360) * (Math.PI / 180);
+      newVu = v_min_new * Math.cos(angle);
+      newVv = v_min_new * Math.sin(angle);
+    } else {
+      // SPEED > 0 but < v_min: Scale up, preserve direction
+      const scale = v_min_new / currentSpeed;
+      newVu = entry.velocity.vu * scale;
+      newVv = entry.velocity.vv * scale;
+    }
+  }
+  // Note: If currentSpeed >= v_min_new, velocity unchanged
+  
+  // ═══════════════════════════════════════════════════════════════
+  // 4. UPDATE DERIVED QUANTITIES
+  // ═══════════════════════════════════════════════════════════════
+  const newSpeed = Math.sqrt(newVu ** 2 + newVv ** 2);
+  const newUncertainty = Math.sqrt(EPSILON_SEMANTIC / newMass);
+  const newKE = 0.5 * newMass * newSpeed ** 2;
+  
+  // ═══════════════════════════════════════════════════════════════
+  // 5. COMMIT UPDATES
+  // ═══════════════════════════════════════════════════════════════
+  entry.mass = newMass;
+  entry.charge = newCharge;
+  entry.coordinates.u = newU;
+  entry.coordinates.v = newV;
+  entry.velocity.vu = newVu;
+  entry.velocity.vv = newVv;
+  entry.uncertainty.du = newUncertainty;
+  entry.uncertainty.dv = newUncertainty;
+  entry.kineticEnergy = newKE;
+  entry.lastUpdated = now;
+  
+  return entry;
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 4: PRUNING POLICY (GHOST PARTICLE CLEANUP)
+═══════════════════════════════════════════════════════════════════════
+```typescript
+/**
+ * Remove "ghost particles" that have decayed to irrelevance.
+ * 
+ * A particle is pruned if ALL THREE conditions are true:
+ *   1. mass ≤ PRUNE_THRESHOLD (effectively at floor)
+ *   2. |charge| < CHARGE_EPSILON (neutral)
+ *   3. dormant > MAX_DORMANT_SECONDS (24 hours)
+ * 
+ * Call periodically (e.g., every 100 recordVisit calls).
+ * Returns count of pruned particles.
+ */
+pruneDormant(): number {
+  const now = Date.now();
+  let pruneCount = 0;
+  
+  for (const [address, entry] of this.masses.entries()) {
+    const isAtFloor = entry.mass <= PRUNE_THRESHOLD;
+    const isNeutral = Math.abs(entry.charge) < CHARGE_EPSILON;
+    const dormantSeconds = (now - entry.lastUpdated) / 1000;
+    const isDormant = dormantSeconds > MAX_DORMANT_SECONDS;
+    
+    // All three conditions must be true
+    if (isAtFloor && isNeutral && isDormant) {
+      this.masses.delete(address);
+      // Also clean up critic scores if tracked separately
+      this.totalCriticScores.delete(address);
+      pruneCount++;
+    }
+  }
+  
+  return pruneCount;
+}
+```
+
+TRIGGER PRUNING:
+Add to recordVisit() at the end:
+```typescript
+// Occasional pruning (every 100 visits)
+if (this.masses.size % 100 === 0) {
+  this.pruneDormant();
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 5: API ENDPOINT (TESTING)
+═══════════════════════════════════════════════════════════════════════
+
+FILE: server/routes.ts
+```typescript
+// PHASE 4B: Evolution testing endpoint
+app.post('/api/biollm/particle/evolve', async (req, res) => {
+  try {
+    const { address, simulatedSeconds, evolveAll, prune } = req.body;
+    const { semanticMassRegistry, computeVMin, EPSILON_SEMANTIC } = 
+      await import('./biollm/topology/semantic-mass');
+    
+    // PRUNE: Optional garbage collection
+    if (prune) {
+      const pruned = semanticMassRegistry.pruneDormant();
+      return res.json({ pruned });
+    }
+    
+    // SINGLE PARTICLE EVOLUTION
+    if (address) {
+      const entry = semanticMassRegistry.getMass(address);  // This evolves it
+      if (!entry) {
+        return res.status(404).json({ error: 'Particle not found' });
+      }
+      
+      // If simulatedSeconds provided, simulate additional time
+      if (simulatedSeconds && simulatedSeconds > 0) {
+        const futureTime = Date.now() + (simulatedSeconds * 1000);
+        semanticMassRegistry.evolveParticle(entry, futureTime);
+      }
+      
+      const v_min = computeVMin(entry.mass);
+      const speed = Math.sqrt(entry.velocity.vu**2 + entry.velocity.vv**2);
+      
+      return res.json({
+        address: entry.address,
+        mass: entry.mass.toFixed(6),
+        charge: entry.charge.toFixed(6),
+        coordinates: {
+          u: entry.coordinates.u.toFixed(6),
+          v: entry.coordinates.v.toFixed(6)
+        },
+        velocity: {
+          vu: entry.velocity.vu.toFixed(8),
+          vv: entry.velocity.vv.toFixed(8),
+          magnitude: speed.toFixed(8)
+        },
+        v_min: v_min.toFixed(8),
+        velocityFloorRespected: speed >= v_min - 1e-9,
+        uncertainty: entry.uncertainty.du.toFixed(6),
+        kineticEnergy: entry.kineticEnergy.toFixed(8),
+        spin: entry.spin
+      });
+    }
+    
+    // GLOBAL STATS (using RAW masses - no evolution)
+    const raw = semanticMassRegistry.getRawMasses();
+    const totalKE = raw.reduce((sum, e) => sum + e.kineticEnergy, 0);
+    const avgKE = raw.length > 0 ? totalKE / raw.length : 0;
+    
+    // Optional: evolve all (ONLY if explicitly requested)
+    if (evolveAll === true) {
+      const now = Date.now();
+      for (const entry of raw) {
+        semanticMassRegistry.evolveParticle(entry, now);
+      }
+    }
+    
+    return res.json({
+      particleCount: raw.length,
+      totalKineticEnergy: totalKE.toFixed(8),
+      averageKineticEnergy: avgKE.toFixed(8),
+      temperature: avgKE.toFixed(8),
+      evolvedAll: evolveAll === true
+    });
+    
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 6: UPDATE EXISTING ENDPOINTS
+═══════════════════════════════════════════════════════════════════════
+
+Search routes.ts for any endpoint using getAllMasses() for stats/dashboard.
+Replace with getRawMasses() to prevent observer effect.
+
+Example fix for /api/biollm/mass/stats:
+```typescript
+// BEFORE (triggers O(N) evolution):
+const all = semanticMassRegistry.getAllMasses();
+
+// AFTER (no evolution):
+const all = semanticMassRegistry.getRawMasses();
+```
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 7: VERIFICATION TESTS
+═══════════════════════════════════════════════════════════════════════
+
+TEST A: Decay half-life is correct (β = 0.00001)
+```bash
+# Create particle
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"halflife-test","u":1.0,"v":1.0,"criticScore":1.0}'
+
+# Simulate 1 hour (3600 seconds)
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"halflife-test","simulatedSeconds":3600}'
+```
+EXPECTED: mass ≈ 1.0 × e^(-0.036) ≈ 0.9646 (96.5% retained)
+PASS IF: 0.96 < mass < 0.97
+
+TEST B: Position drifts correctly
+```bash
+# Create particle at (1.0, 1.0)
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"drift-test","u":1.0,"v":1.0,"criticScore":0.8}'
+
+# Record initial position and velocity
+
+# Simulate 10 seconds
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"drift-test","simulatedSeconds":10}'
+```
+EXPECTED: new_u = old_u + vu × 10, new_v = old_v + vv × 10
+PASS IF: Position changed in direction of velocity
+
+TEST C: Velocity floor increases as mass decays
+```bash
+# Create high-mass particle
+for i in {1..20}; do
+  curl -X POST http://localhost:5000/api/biollm/mass/record \
+    -H "Content-Type: application/json" \
+    -d '{"address":"vfloor-test","u":2.0,"v":2.0,"criticScore":0.9}'
+done
+
+# Record initial mass, v_min, velocity
+
+# Simulate 1 week (604800 seconds) - mass should hit floor
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"vfloor-test","simulatedSeconds":604800}'
+```
+EXPECTED: 
+  - mass ≈ MASS_FLOOR (0.01)
+  - v_min increased (√(0.025/0.01) ≈ 1.58)
+  - velocity magnitude ≥ v_min
+PASS IF: velocityFloorRespected = true AND v_min > initial_v_min
+
+TEST D: Speed=0 reconstitution is deterministic
+```bash
+# This test requires temporarily setting velocity to (0,0)
+# Or: Create two particles with same address, verify same direction
+
+# Create particle, evolve to floor
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"zero-test","u":3.0,"v":3.0,"criticScore":0.1}'
+
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"zero-test","simulatedSeconds":1000000}'
+
+# Record velocity direction
+
+# Reset (delete and recreate with same address)
+# Evolve again - direction should be IDENTICAL
+```
+PASS IF: Same address always produces same velocity direction
+
+TEST E: Observer effect avoided (getRawMasses)
+```bash
+# Create particle
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"observer-test","u":4.0,"v":4.0,"criticScore":0.7}'
+
+# Wait real 5 seconds
+sleep 5
+
+# Get stats (should use getRawMasses, NOT evolve)
+curl -X GET http://localhost:5000/api/biollm/mass/stats
+
+# Get particle directly (this SHOULD evolve)
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"observer-test"}'
+
+# Check: stats call should NOT have updated lastUpdated
+# Only the direct evolve call should have evolved it
+```
+PASS IF: Stats endpoint doesn't trigger evolution
+
+TEST F: Pruning removes ghost particles
+```bash
+# Create particle that will become a ghost
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"ghost-test","u":5.0,"v":5.0,"criticScore":0.01}'
+
+# Decay to floor + neutralize charge + make dormant
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"ghost-test","simulatedSeconds":1000000}'
+
+# Verify it's at floor with ~0 charge
+
+# Trigger pruning
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"prune":true}'
+
+# Try to access - should be gone
+curl -X POST http://localhost:5000/api/biollm/particle/evolve \
+  -H "Content-Type: application/json" \
+  -d '{"address":"ghost-test"}'
+```
+PASS IF: Particle deleted after pruning (404 response)
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 8: SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ BETA_DECAY = 0.00001 (not 0.001)
+✓ getRawMasses() exists and returns without evolution
+✓ getMass() evolves single particle
+✓ getMassesInRadius() evolves only returned subset
+✓ Stats/dashboard endpoints use getRawMasses()
+✓ evolveParticle() implements decay, drift, velocity floor
+✓ Speed=0 reconstitution uses hash (deterministic)
+✓ pruneDormant() removes ghost particles
+✓ No Math.random() anywhere
+✓ All 6 tests pass
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 9: FAILURE RECOVERY
+═══════════════════════════════════════════════════════════════════════
+
+IF mass decays too fast (< 90% after 1 hour):
+  - Check BETA_DECAY value (should be 0.00001)
+  - STOP and document
+
+IF velocity drops below v_min:
+  - Check scaling logic in evolveParticle
+  - Check speed=0 reconstitution
+  - STOP and document
+
+IF stats endpoint triggers evolution:
+  - Find the getAllMasses() call, replace with getRawMasses()
+  - STOP and document
+
+IF pruning deletes active particles:
+  - Check all three conditions are AND'd
+  - STOP and document
+
+IF compile errors:
+  - Revert: git checkout server/biollm/topology/semantic-mass.ts
+  - STOP and document
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 10: BOUNDARIES
+═══════════════════════════════════════════════════════════════════════
+
+DO:
+  ✓ Update BETA_DECAY constant
+  ✓ Add getRawMasses() method
+  ✓ Implement evolveParticle() with all physics
+  ✓ Implement pruneDormant()
+  ✓ Add /api/biollm/particle/evolve endpoint
+  ✓ Update stats endpoints to use getRawMasses()
+  ✓ Run all 6 verification tests
+  ✓ Document results
+
+DO NOT:
+  ✗ Modify geodesic-navigator.ts
+  ✗ Implement E-field calculations (Phase 4C)
+  ✗ Implement exclusion forces (Phase 4D)
+  ✗ Create lorenz-state.ts (Phase 4E)
+  ✗ Add background intervals or timers
+  ✗ Use Math.random()
+  ✗ Proceed to next phase without greenlight
+
+═══════════════════════════════════════════════════════════════════════
+DELIVERABLE
+═══════════════════════════════════════════════════════════════════════
+
+When complete, report:
+
+1. Constants used (BETA_DECAY, MASS_FLOOR, etc.)
+2. Methods added (getRawMasses, evolveParticle, pruneDormant)
+3. Test results (all 6 tests with actual numeric values)
+4. Before/after snapshot of one particle evolved over simulated time
+5. Confirmation: Observer effect avoided
+6. Confirmation: No Math.random() used
+7. Prune count demonstration
+
+Then STOP and await greenlight for Phase 4C.
+
+═══════════════════════════════════════════════════════════════════════
+
+Summary of Fidelity Fixes
+TrapOriginalFixedβ Decay0.001 (11 min half-life)0.00001 (19 hr half-life)O(N) EvolutiongetAllMasses() evolved everythinggetRawMasses() for viewingGhost ParticlesPersist forever at floorPruned after 24hr dormantSpeed=0Could get stuckDeterministic reconstitution
+Retention Table (β = 0.00001)
+TimeRetentionSemantic Meaning1 hour96.5%Working session12 hours65%Overnight24 hours42%Daily cycle1 week0.2%Eventually forgets
+This is now airtight. Execute when ready.

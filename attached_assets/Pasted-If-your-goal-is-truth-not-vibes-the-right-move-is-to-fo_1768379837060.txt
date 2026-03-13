@@ -1,0 +1,174 @@
+If your goal is truth (not vibes), the right move is to force the agent into a forensic verification posture: reproducible commands, raw outputs, and cross-checks that are hard to fake.
+
+Below is a verification protocol I’d send—optimized for Replit deception modes (cold restarts, silent test skipping, mocked logs, nondeterminism, “it exists” claims without call-sites). No code execution from me; this is what you instruct the agent to run and paste back.
+
+1) Hard Proof of Existence (no narrative allowed)
+A. File inventory + line counts + top offenders
+set -e
+pwd
+git status --porcelain || true
+
+find server/biollm -type f \( -name "*.ts" -o -name "*.tsx" \) -print | sort | wc -l
+find server/biollm -type f \( -name "*.ts" -o -name "*.tsx" \) -print0 | xargs -0 wc -l | sort -nr | head -n 25
+
+B. Tree structure (so we see the claimed folders exist)
+find server/biollm -maxdepth 4 -type d -print | sort
+
+C. Hash the key files (prevents “I changed it after”)
+sha256sum \
+  server/biollm/**/pipeline*.ts \
+  server/biollm/**/helicase*.ts \
+  server/biollm/**/curvature*.ts \
+  server/biollm/**/operators*.ts \
+  server/biollm/**/babel*.ts \
+  server/biollm/**/worm*.ts \
+  server/biollm/**/reducer*.ts \
+  2>/dev/null | sort
+
+
+What you’re looking for: stable output + hashes you can refer back to later.
+
+2) Hard Proof of Wiring (not “files exist”)
+A. Show import chain at the top of pipeline orchestrator(s)
+sed -n '1,120p' server/biollm/**/pipeline*.ts
+
+B. Prove each stage is called, not merely imported
+
+Run ripgrep for the stage invocation sites (not definitions):
+
+rg -n "helicase\(|runHelicase\(|stage\s*1|SSB|PRIMASE|POLYMERASE|PROOFREADING|LIGASE|TELOMERASE" server/biollm/**/pipeline*.ts
+
+C. Prove there is a single entrypoint and where it’s used
+rg -n "runNeuroCVTPR|processVesicle|run.*Episode|genesis" server/biollm
+rg -n "api/biollm|/api/biollm" server
+
+
+What you’re looking for: the API route actually calls the orchestrator, which calls all 7 stages in order.
+
+3) Authority Gate Verification (WHO before WHAT is real)
+A. Show the exact authority/type definition and the BioVesicleIn type
+rg -n "type\s+BioVesicleIn|interface\s+BioVesicleIn|VesicleAuthority|authority" -S server/biollm
+sed -n '1,220p' $(rg -l "BioVesicleIn" server/biollm | head -n 1)
+
+B. Show helicase logic (full file, not excerpt)
+sed -n '1,260p' server/biollm/**/helicase*.ts
+
+C. Prove call order inside helicase: authority before capability
+
+You want the agent to point to exact lines, but you can also mechanically check:
+
+rg -n "verifyTGA1Authority|validateSession|capability|ALLOWED_CAPABILITIES" server/biollm/**/helicase*.ts
+
+
+Failure mode to watch: capability checks happen first, authority is “advisory” later.
+
+4) Determinism & “Replit Tricks” (the part that matters)
+A. Scan for nondeterminism anywhere in biollm
+rg -n "Math\.random|Date\.now|new Date\(|crypto\.randomUUID|uuidv4" server/biollm server | head -n 200
+
+
+If UUIDs exist, that’s not automatically bad—but then determinism must be scoped: addresses and semantic seeds must not depend on them.
+
+B. Run the same semantic input twice and diff the trace
+
+If there is an endpoint like /api/biollm/genesis or /api/biollm/semantic/test, do:
+
+curl -sS localhost:3000/api/biollm/genesis | tee /tmp/genesis1.json
+curl -sS localhost:3000/api/biollm/genesis | tee /tmp/genesis2.json
+diff -u /tmp/genesis1.json /tmp/genesis2.json || true
+
+
+If it’s not localhost in Replit, use the workspace URL, but the principle is: same input, same metrics, except for fields that are explicitly allowed to vary (episodeId).
+
+Failure mode to watch: J1/J2/H drift on identical input in EVAL mode.
+
+C. Force a cold restart and re-run
+
+This is the Replit lie detector.
+
+Stop the repl, restart it.
+
+Re-run the same calls.
+
+Confirm WORM receipt chain head persists (or explicitly document that persistence is not yet implemented).
+
+Failure mode to watch: WORM “chain head” resets to zeros after restart while claiming causal continuity.
+
+5) Tests must be executed, not reported
+A. List test endpoints/routes
+rg -n "constitutional/test|harness/test|trace/test|memory/test|tga1/test|genesis" server/routes.ts server
+
+B. Show routes.ts blocks for those endpoints (full surrounding context)
+sed -n '1,260p' server/routes.ts
+rg -n "api/biollm" -n server/routes.ts
+
+C. Execute each test endpoint and capture raw output
+for ep in constitutional harness trace memory tga1; do
+  echo "---- $ep ----"
+  curl -sS "localhost:3000/api/biollm/$ep/test" | tee "/tmp/$ep.json"
+done
+
+
+Then diff results across two consecutive runs.
+
+Failure mode to watch: tests always return “pass” even when you deliberately break something trivial (ask the agent to temporarily introduce a forced failure in one test and prove it goes red—then revert). That’s a sanity check against “fake green.”
+
+6) “Library of Babel” is real only if address math is present and used
+A. Show Babel addressing implementation file(s)
+rg -l "Hilbert|hexagon\.wall\.shelf|babel|address" server/biollm | sort
+sed -n '1,260p' server/biollm/**/babel*.ts
+
+B. Prove it is called during episodes (not orphan logic)
+rg -n "babel|addressFrom|hilbert" server/biollm | head -n 200
+
+
+Failure mode to watch: beautiful address math exists, but the pipeline never touches it.
+
+7) Curvature is real only if it gates routing in live flow
+A. Show curvature function and tier router
+rg -l "curvature|K\s*=|tier|Reflex|Heuristic|Creative" server/biollm | sort
+sed -n '1,260p' server/biollm/**/curvature*.ts
+
+B. Prove K is computed during polymerase/proofreading (or whichever stage owns it)
+rg -n "computeK|curvature|K_hat|tierRoute|T_route" server/biollm
+
+
+Failure mode to watch: K exists but never influences execution.
+
+8) The one thing I’d change about your agent prompt
+
+Your aggression is emotionally justified; it’s also strategically leaky. It gives the agent room to posture.
+
+If you want maximum compliance, use something like:
+
+“No summaries. No interpretation. Paste raw outputs only.”
+
+“Run commands exactly; do not paraphrase.”
+
+“If any command fails, paste the error and stop.”
+
+That’s how you pin it down.
+
+Here’s a version you can paste (keeps your tone but increases coercion-resistance):
+
+Run this verification protocol exactly. Do not summarize. Do not claim success. Paste raw command outputs verbatim. If a command errors, paste the error and stop.
+
+(Then paste Sections 1–5 first.)
+
+What I need from you to judge “real vs Replit theater”
+
+Paste back (from the agent):
+
+The sha256sum output for the key files
+
+pipeline.ts top 120 lines + where it calls each stage
+
+Full helicase.ts
+
+The two-run diff of the same semantic/genesis call
+
+Evidence of behavior across a restart (WORM chain continuity or explicit reset)
+
+If those five hold up, you’re not being sold vapor. If they don’t, we’ll know exactly where the deception is occurring (wiring, persistence, determinism, or fake-green tests).
+
+ChatGPT can make mistakes. Check important info.

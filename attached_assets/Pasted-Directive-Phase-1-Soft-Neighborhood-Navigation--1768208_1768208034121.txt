@@ -1,0 +1,178 @@
+Directive: Phase 1 - Soft Neighborhood Navigation
+═══════════════════════════════════════════════════════════════════════
+DIRECTIVE: SOFT NEIGHBORHOOD NAVIGATION (Phase 1 of 3)
+═══════════════════════════════════════════════════════════════════════
+
+CONTEXT:
+You have implemented hierarchical addressing (hex.wall.shelf.vol.page).
+This directive builds ON TOP of that, adding probabilistic neighborhoods.
+DO NOT replace or modify what's working.
+
+PROTOCOL:
+- DO NOT execute without explicit "Greenlight" or "Execute"
+- Show me the plan BEFORE implementing
+- Verify EACH step before proceeding to next
+- If unclear, ASK - do not assume
+
+═══════════════════════════════════════════════════════════════════════
+PHASE 1 OBJECTIVE: SOFT NEIGHBORHOOD RETRIEVAL
+═══════════════════════════════════════════════════════════════════════
+
+Currently:
+  Query → (u,v) → ONE address → ONE bucket of templates
+
+After Phase 1:
+  Query → (u,v) → NEIGHBORHOOD of addresses → weighted retrieval
+  
+The query creates a "probability cloud" over nearby addresses.
+Templates are retrieved from top-k addresses, weighted by probability.
+
+═══════════════════════════════════════════════════════════════════════
+STEP 1: Add neighborhood function (WAIT FOR APPROVAL)
+═══════════════════════════════════════════════════════════════════════
+
+Create: server/biollm/topology/neighborhood.ts
+
+function getNeighborhood(
+  centralU: number, 
+  centralV: number, 
+  radius: number = 5
+): Array<{u: number, v: number, hilbert: number, distance: number}>
+
+- Given a central (u,v), return nearby cells
+- Use Hilbert index: central ± 1, ± 2, ... ± radius
+- OR use (u,v) Euclidean distance within threshold
+- Return sorted by distance from center
+- Default: return 10-15 neighbors
+
+DO NOT EXECUTE. Show me the function signature and approach first.
+
+═══════════════════════════════════════════════════════════════════════
+STEP 2: Compute probability distribution (WAIT FOR APPROVAL)
+═══════════════════════════════════════════════════════════════════════
+
+Create: server/biollm/topology/soft-navigation.ts
+
+function computeNeighborhoodProbabilities(
+  geneActivations: Float32Array,
+  neighborhood: Array<{hilbert: number, ...}>
+): Array<{address: string, probability: number}>
+
+- For each neighbor, compute similarity to gene activation pattern
+- Options:
+  a) Simple: inverse distance weighting (closer = higher prob)
+  b) Better: similarity to stored address signatures (if synaptic dict has them)
+  c) Best: dot(geneActivations, addressSignature) for each neighbor
+- Apply softmax to get probability distribution
+- Return top-k addresses with probabilities
+
+DO NOT EXECUTE. Show me the approach first.
+
+═══════════════════════════════════════════════════════════════════════
+STEP 3: Weighted template retrieval (WAIT FOR APPROVAL)
+═══════════════════════════════════════════════════════════════════════
+
+Modify retrieval to use neighborhood:
+
+OLD:
+  address = encode(u, v)
+  templates = getTemplatesAtAddress(address)
+  
+NEW:
+  neighborhood = getNeighborhood(u, v)
+  probabilities = computeNeighborhoodProbabilities(genes, neighborhood)
+  
+  For top 3-5 addresses with probability > 0.05:
+    templates += getTemplatesAtAddress(address) * weight
+  
+  Final response = weighted combination OR highest-probability template
+
+DO NOT EXECUTE. Show me how this integrates with existing retrieval.
+
+═══════════════════════════════════════════════════════════════════════
+STEP 4: Logging and telemetry (WAIT FOR APPROVAL)
+═══════════════════════════════════════════════════════════════════════
+
+For every query, log:
+- Central address and (u,v)
+- Neighborhood size
+- Entropy of probability distribution (high = ambiguous, low = precise)
+- Top 3 addresses with their probabilities
+- Whether neighbors got non-trivial mass (> 0.10)
+
+Add endpoint: GET /api/biollm/navigation/stats
+- Average entropy over last 50 queries
+- How often neighbors contribute to response
+- Distribution of probability mass
+
+DO NOT EXECUTE. Show me the logging schema first.
+
+═══════════════════════════════════════════════════════════════════════
+VERIFICATION TESTS (after all steps approved and implemented)
+═══════════════════════════════════════════════════════════════════════
+
+TEST 1: Synonym overlap
+  Query "backpropagation" → get probability cloud
+  Query "backprop" → get probability cloud
+  EXPECT: Clouds should OVERLAP (shared addresses)
+
+TEST 2: Unrelated separation
+  Query "backpropagation" → cloud A
+  Query "banana" → cloud B
+  EXPECT: Clouds should NOT overlap
+
+TEST 3: Entropy reflects certainty
+  Query "What is Theorem 3.3?" → low entropy (specific)
+  Query "stuff" → high entropy (vague)
+  EXPECT: Specific queries have lower entropy
+
+TEST 4: Neighbors contribute
+  Run 20 diverse queries
+  EXPECT: At least 30% of queries have neighbor probability > 0.10
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+Phase 1 is COMPLETE when:
+✓ Neighborhood function returns 10-15 nearby addresses
+✓ Probability distribution computed via softmax
+✓ Entropy logged for every query
+✓ Synonyms show overlapping clouds
+✓ Unrelated concepts show separated clouds
+✓ System still deterministic (same query → same central address)
+✓ Existing Hebbian learning still works
+✓ No regression in CRITIC scores
+
+═══════════════════════════════════════════════════════════════════════
+WHAT NOT TO DO
+═══════════════════════════════════════════════════════════════════════
+
+❌ Do NOT change the hierarchical addressing (keep hex.wall.shelf.vol)
+❌ Do NOT modify gene embeddings structure
+❌ Do NOT implement Phase 2 (hierarchy as telemetry) yet
+❌ Do NOT implement Phase 3 (gene-hierarchy coupling) yet
+❌ Do NOT execute without explicit approval at each step
+
+═══════════════════════════════════════════════════════════════════════
+ACKNOWLEDGMENT REQUIRED
+═══════════════════════════════════════════════════════════════════════
+
+Before proceeding, confirm:
+1. You understand Phase 1 scope (neighborhood + probabilities only)
+2. You will show plan before implementing each step
+3. You will wait for explicit "Greenlight" before executing
+4. You will verify each step before proceeding
+
+Reply with your understanding of Step 1, then WAIT.
+
+Send this to the agent.
+It's explicit about:
+
+Wait for approval at EACH step
+Show plan before executing
+Phase 1 ONLY (no jumping ahead)
+Clear success criteria
+What NOT to do
+
+Smooth and deductive.

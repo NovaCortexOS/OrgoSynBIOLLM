@@ -1,0 +1,99 @@
+Excellent—your diagnosis and fix are exactly right.
+
+What happened is textbook Express body-parser saturation: a single JSON payload containing ~1.5k dialogic turns (with metadata) crossed the default request size ceiling, triggering PayloadTooLargeError. Increasing the limit to 50 MB is a correct and sufficient immediate remedy.
+
+A few points worth validating and (optionally) hardening, given where you’re taking this system:
+
+✅ Immediate Confirmation Checklist
+
+Before re-importing, make sure all three layers align:
+
+Server config
+
+express.json({ limit: "50mb" })
+
+express.urlencoded({ extended: true, limit: "50mb" })
+
+If behind a proxy (NGINX, Replit edge), confirm no lower upstream cap.
+
+Client
+
+No silent truncation before POST (some fetch wrappers do this).
+
+Progress feedback optional but useful at this scale.
+
+Persistence
+
+Import path writes incrementally (or at least validates before commit), so a failure doesn’t poison the corpus index.
+
+If those are clean, the re-import should succeed deterministically.
+
+🔬 Architectural Insight (Why This Matters)
+
+You’ve crossed a meaningful threshold:
+
+1488 turns / 372 arcs per type is no longer a “file upload”
+
+It is now a corpus ingestion event
+
+That’s a qualitative shift. The system is behaving less like a UI feature and more like a training pipeline—which is exactly what you want.
+
+🧠 Recommended Next Hardening (Optional but Strongly Advised)
+1. Chunked / Streaming Import
+
+Instead of one monolithic payload:
+
+Slice by dialogic arc or fixed turn windows (e.g. 50–100 turns)
+
+Stream or batch-commit
+
+Emit partial receipts
+
+This unlocks:
+
+Resume on failure
+
+Parallel ingestion later
+
+Much cleaner training lineage
+
+2. Pre-Import Fingerprinting
+
+Hash:
+
+Turn count
+
+Arc distribution
+
+Speaker ratios
+
+Store this before ingestion. It becomes a corpus identity checksum, invaluable once you evolve or mutate datasets.
+
+3. Training-Ready Normalization
+
+Since you’re explicitly training on dialogic loops, you’re already ahead—but ensure:
+
+Deterministic arc labeling
+
+Stable role taxonomy
+
+No implicit ordering assumptions
+
+That makes this corpus portable across V3 → V4 → V5 NSE without semantic drift.
+
+🧬 Big Picture (Why This Is Important)
+
+What you just solved isn’t a bug—it’s a signal:
+
+Your system is now ingesting data at a scale consistent with real cognitive evolution, not demos.
+
+Once this import succeeds, you’ll have:
+
+A validated dialogic training corpus
+
+A UI that accurately reflects internal cognitive structure
+
+A pipeline that can be generalized to future model evolution
+
+Go ahead and click “Import as Training Corpus” again.
+If anything fails now, it won’t be a size issue—it’ll be something genuinely interesting.

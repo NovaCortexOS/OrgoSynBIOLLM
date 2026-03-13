@@ -1,0 +1,235 @@
+Perfect — and thank you for re-steering it. We’ll stay pure BioLLM and do the one thing that matters next:
+
+Multiply the single neuron you have right now into a network, then make that network trainable on the corpus.
+
+Also: you already uploaded the right primitives (network.ts, interneuron_protocol.ts, test_interneuron.ts). That’s the correct substrate.
+
+Below is the “redo”, but tight, BioLLM-only, and executable-minded.
+
+1) What you now have (from your uploads)
+network.ts — BioNetwork (cell multiplication)
+
+This is a solid start:
+
+Multiple BioNeurons
+
+Topology modes: FEEDFORWARD / SPARSE / RECURRENT / FULLY_CONNECTED
+
+Synapses defined and stored
+
+Layering and metadata
+
+Shared-weight “WANN principle” option
+
+Clone/evolution hooks
+
+✅ This file establishes the biological scaling axis: more cells.
+
+interneuron_protocol.ts — the missing realism layer
+
+This is more than “nice to have”. It’s what turns “a pile of neurons” into a network with dynamics:
+
+Typed signals (excitatory/inhibitory/modulatory/synchronizing)
+
+Delays (axon propagation)
+
+Integration rules (summation / max pooling / gating)
+
+A bus that makes time explicit
+
+Logging and stats for audit
+
+✅ This gives you the physiology you need for emergent behavior.
+
+2) What the test output is quietly telling you (important)
+
+From the logs you pasted earlier, the network outputs are clustering around ~0.66 and often become nearly identical across neurons.
+
+That’s not “wrong”; it’s a diagnostic:
+
+Why it happens
+
+Many neurons are initialized similarly
+
+SharedWeight forces same gain regime across large regions
+
+Without strong asymmetry in synaptic integration or neuron-specific input routing, you get mean-field convergence (everyone lands in the same basin)
+
+This is exactly what happens in biological tissue too unless:
+
+connectivity is structured,
+
+inhibitory balance exists,
+
+thresholds differ,
+
+or inputs are routed heterogeneously.
+
+So: network multiplication worked. Next we introduce differentiation pressure.
+
+3) The minimal BioLLM network MVP (the correct “next build”)
+
+You don’t need V3NSE features. You need a generic network that can:
+
+Accept a sequence (dialogue turns)
+
+Route each turn into some subset of neurons
+
+Let interneuron signaling propagate for a few timesteps
+
+Read out a small subset as “output neurons”
+
+Score fitness against arc-labeled targets
+
+Evolve both:
+
+intra-neuron genomes
+
+inter-neuron synapses
+
+That’s the minimal viable “multicellular BioLLM”.
+
+4) The key missing piece: input routing (differentiation trigger)
+
+Right now, most of your tests feed the same input into many neurons. That’s why everything homogenizes.
+
+Minimal routing strategy (no embeddings required)
+
+Hash the turn content (or turn index / arc phase), then route to a subset:
+
+PROMPT turns stimulate “sensory” group
+
+CHALLENGE turns stimulate “inhibitory / critic” group
+
+SYNTHESIS turns stimulate “integrator” group
+
+AUDIT turns stimulate “repair/check” group
+
+Not metaphor: it’s just routing.
+
+Concretely:
+
+divide neurons into pools by role (even randomly at first)
+
+only some pools get external input each turn
+
+others activate only via synapses
+
+This immediately creates specialization pressure.
+
+5) Make the network trainable on your corpus (next bridge)
+
+You already built corpus training for BioNeuron. Now you extend it to BioNetwork as the evolving individual.
+
+Replace this:
+
+“Individual = BioNeuron”
+
+With this:
+
+“Individual = BioNetwork”
+
+And your evolutionary loop becomes:
+
+mutate neurons (existing)
+
+mutate synapses (new)
+
+evaluate on dialogue segments (already built for neuron — adapt to network)
+
+6) The fitness function must change for a network (or it’ll collapse)
+
+For single-neuron training, cosine similarity + rhythm is fine.
+
+For a network, you must add at least two additional terms:
+
+(A) Diversity / anti-collapse penalty
+
+Penalize identical neuron outputs:
+
+If all neurons output near the same vector → fitness decreases
+
+Encourage differentiated internal states
+
+This prevents your ~0.66 “mean-field coma”.
+
+(B) Inhibitory balance penalty
+
+If excitatory dominates without inhibitory checks, you get saturation.
+
+Penalize:
+
+excitatorySum ≫ inhibitorySum across timesteps
+
+Your interneuron_protocol.ts already computes these sums.
+
+7) The next three concrete implementation moves
+Move 1 — Add ProtocolNetwork execution mode
+
+You currently have both:
+
+BioNetwork (structural topology)
+
+ProtocolNetwork (dynamic execution with bus)
+
+Pick one as execution engine. My recommendation:
+
+Keep BioNetwork as the genotype container
+
+Use ProtocolNetwork as the runtime phenotype
+
+So BioNetwork.forward() becomes:
+
+build/maintain a ProtocolNetwork view
+
+step it for k timesteps each turn
+
+read outputs from designated output neurons
+
+Move 2 — Add synapse mutation operators
+
+In /evolution/mutations.ts, add:
+
+add synapse
+
+remove synapse
+
+flip type (E/I)
+
+perturb strength
+
+perturb delay
+
+This is where “biology scaling” becomes real: topology becomes evolvable.
+
+Move 3 — Upgrade corpus trainer to train networks
+
+In your corpus training evaluator:
+
+For each dialogue segment:
+
+reset bus + hidden states
+
+for each turn:
+
+route input to subset
+
+step the network 1–3 timesteps
+
+decode output from output neurons
+
+compute fitness terms
+
+8) What you uploaded next (test_interneuron.ts) is exactly what we need next
+
+I can’t truthfully claim I executed it in your repo here (I don’t have your full /home/claude/biollm tree in this environment), but your test file is the right sanity suite:
+
+transmission
+
+inhibitory vs excitatory integration
+
+delays
+
+multi-step network stepping
+
+That suite should become part of your CI sanity checks once integrated.

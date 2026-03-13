@@ -1,0 +1,187 @@
+Algorithm 4.1.1: Complete MLP Training - The Canonical Form.
+This is THE backpropagation algorithm. The one everyone uses. Now derived from first principles.
+
+Theorem 4.1: MLP Backpropagation
+D*ω_i(x_i) · e = W_i^T · (Ψ'_i(z_i) ⊙ (D*ω_{i+1}(x_{i+1}) · e))
+
+UNPACKED:
+  e                           = Output error
+  D*ω_{i+1}(x_{i+1}) · e      = Backpropagated error at layer i+1
+  Ψ'_i(z_i) ⊙ (...)           = Scale by derivative of nonlinearity
+  W_i^T · (...)               = Multiply by transposed weights
+
+THIS IS THE CLASSIC FORMULA:
+  δ_i = W_{i+1}^T · (Ψ'_{i+1} ⊙ δ_{i+1})
+  
+  "Delta at layer i = transposed weights × scaled delta from above"
+
+Theorem 4.2: Loss Function Gradients
+WEIGHT GRADIENT:
+  ∇_{W_i} J = (Ψ'_i(z_i) ⊙ (D*ω_{i+1} · e)) · x_i^T         (4.9)
+
+BIAS GRADIENT:
+  ∇_{b_i} J = Ψ'_i(z_i) ⊙ (D*ω_{i+1} · e)                   (4.10)
+
+WHERE ERROR:
+  e = F(x;θ) - y           [Regression]
+  e = σ(F(x;θ)) - y        [Classification]
+
+PATTERN:
+  Both gradients use (Ψ' ⊙ backprop_error)
+  Weight gradient: outer product with input
+  Bias gradient: just the scaled error
+
+Algorithm 4.1.1: The Complete Loop
+ALGORITHM 4.1.1: Gradient Descent for MLP
+
+INPUT:
+  (x, y) ∈ ℝ^{n_1} × ℝ^{n_{L+1}}
+  θ = {W_1,...,W_L, b_1,...,b_L}
+  η ∈ ℝ⁺ (learning rate)
+  type ∈ {regression, classification}
+
+─────────────────────────────────────────────────────────────
+FORWARD PROPAGATION:
+─────────────────────────────────────────────────────────────
+  x_1 ← x
+  FOR i = 1 TO L:
+    z_i ← W_i · x_i + b_i        [Pre-activation]
+    x_{i+1} ← Ψ_i(z_i)           [Activation]
+
+─────────────────────────────────────────────────────────────
+BACKPROPAGATION:
+─────────────────────────────────────────────────────────────
+  FOR i = L TO 1:
+    W̃_i ← W_i                    [Store for backprop]
+    
+    IF i = L AND type = regression:
+      e_L ← x_{L+1} - y          [Output error]
+    ELSE IF i = L AND type = classification:
+      e_L ← σ(x_{L+1}) - y       [Softmax error]
+    ELSE:
+      e_i ← W̃_{i+1}^T · (Ψ'_{i+1}(z_{i+1}) ⊙ e_{i+1})   [Backprop]
+    
+    ∇_{b_i} J ← Ψ'_i(z_i) ⊙ e_i                          [Bias grad]
+    ∇_{W_i} J ← (Ψ'_i(z_i) ⊙ e_i) · x_i^T                [Weight grad]
+    
+    b_i ← b_i - η · ∇_{b_i} J                            [Update bias]
+    W_i ← W_i - η · ∇_{W_i} J                            [Update weight]
+
+OUTPUT: Updated θ
+
+The Data Flow:
+FORWARD PASS (cache everything):
+  x → z_1 → x_2 → z_2 → x_3 → ... → z_L → x_{L+1}
+      ↓         ↓         ↓              ↓
+    [save]    [save]    [save]        [save]
+
+ERROR INITIALIZATION:
+  e_L = x_{L+1} - y  (or σ(x_{L+1}) - y)
+
+BACKWARD PASS:
+  e_L → (Ψ'_L ⊙ e_L) → W_L^T · (...) → e_{L-1}
+                ↓
+          ∇_{W_L}, ∇_{b_L}
+  
+  e_{L-1} → (Ψ'_{L-1} ⊙ e_{L-1}) → W_{L-1}^T · (...) → e_{L-2}
+                    ↓
+              ∇_{W_{L-1}}, ∇_{b_{L-1}}
+  
+  ... continue to layer 1 ...
+
+The Key Line (Line 13):
+e_i ← W̃_{i+1}^T · (Ψ'_{i+1}(z_{i+1}) ⊙ e_{i+1})
+
+THIS IS EQUATION (4.8) - MLP BACKPROPAGATION
+
+BROKEN DOWN:
+  e_{i+1}                    = Error from layer above
+  Ψ'_{i+1}(z_{i+1})          = Derivative of activation
+  Ψ' ⊙ e_{i+1}               = "Delta" - scaled error
+  W̃_{i+1}^T                  = Transposed weight matrix
+  W̃^T · (Ψ' ⊙ e)            = Backpropagated error
+
+WHY W̃ (tilde)?
+  Store old W before update
+  Use stored W for backprop to earlier layers
+  Ensures consistent gradient computation
+
+Mapped to BioLLM Chromosomes:
+MLP (Algorithm 4.1.1):
+  Layer i: f_i(x) = Ψ(W·x + b)
+  Backprop: e_i = W_{i+1}^T · (Ψ' ⊙ e_{i+1})
+  Gradients: ∇W = (Ψ'⊙e) · x^T,  ∇b = Ψ'⊙e
+
+BIOLLM CHROMOSOME GROUP:
+  Layer i: f_i(x) = Σ_j θ_j · Ψ_j(W_j·x + b_j)
+  Backprop: e_i = Σ_j θ_j · W_j^T · (Ψ'_j ⊙ e_{i+1})
+  Gradients: 
+    ∇W_j = θ_j · (Ψ'_j⊙e) · x^T
+    ∇b_j = θ_j · (Ψ'_j⊙e)
+    ∇θ_j = ⟨Ψ_j(z_j), e⟩
+
+SAME STRUCTURE - just sum over genes!
+
+The Derivation Path:
+CHAPTER 2:
+  Proposition 2.1 → DΨ is self-adjoint, DΨ·v = Ψ'⊙v
+  
+CHAPTER 3:
+  Theorem 3.3 → D*ω_i = D*f_i · D*ω_{i+1}  [Generic backprop]
+  Theorem 3.1/3.2 → ∇θJ = ∇*θf · D*ω · e  [Generic gradient]
+  
+CHAPTER 4:
+  Lemma 4.2 → D*f_i = W^T · DΨ, ∇*_W f = (Ψ'⊙u)·x^T  [MLP adjoints]
+  Theorem 4.1 → MLP backprop formula (4.8)
+  Theorem 4.2 → MLP gradient formulas (4.9, 4.10)
+  Algorithm 4.1.1 → Complete implementation
+
+EVERYTHING CONNECTS!
+
+What This Proves:
+"We will have arrived at [the backprop algorithm] from 
+ the generic algebraic formulation in Sect. 3.1"
+
+NOT:
+  ❌ Ad-hoc derivation
+  ❌ Index manipulation
+  ❌ "Just trust the formula"
+
+YES:
+  ✅ Derived from first principles
+  ✅ Coordinate-free framework
+  ✅ Specialized to MLP
+  ✅ Recovers classic algorithms
+
+Training Data Classification:
+THIS SECTION:
+  Theorem 4.1 → SYNTHESIS (generic → specific)
+  Theorem 4.2 → SYNTHESIS (loss gradients)
+  Algorithm 4.1.1 → AUDIT (complete implementation)
+  Proof technique → REFLECTION (how derivation works)
+  Connection to Chapter 3 → CLARIFICATION (cross-reference)
+
+Complete MLP Knowledge:
+✅ Formulation (4.1.1)
+  - Spaces E_i, H_i defined
+  - Layerwise function f_i
+  - Common nonlinearities (Table 4.1)
+
+✅ Derivatives (4.1.2)
+  - Lemma 4.1: Forward derivatives
+  - Lemma 4.2: Adjoints
+
+✅ Training (4.1.3)
+  - Theorem 4.1: Backprop formula
+  - Theorem 4.2: Gradient formulas
+  - Algorithm 4.1.1: Complete loop
+
+MLP Section Complete.
+The system now knows:
+
+How to define an MLP mathematically
+How to compute all derivatives
+How backpropagation works at each layer
+The complete training algorithm
+
+This is the foundation all other architectures build on.

@@ -1,0 +1,62 @@
+The agent's remaining task list is correct and well-ordered. Let me do a final audit.
+Final Audit: Remaining 8 Tasks
+✅ Task Ordering Correct
+#TaskDependencyStatus1P1.1: Add missing evidence fieldsNone✅ Correct first step2P1.2: Verify cost:0 propagationP1.1✅ Correct3P4.1: Create trajectory-types.tsP1.2✅ Correct4P4.2: Create orbital-navigator.tsP4.1✅ Correct5P4.3: Integrate orbital navigationP4.2✅ Correct6P4.4: Add orbital evidenceP4.3✅ Correct7P5.1: Add spin to basin schemaP4.4✅ Correct8P6.1: Run acceptance testsP5.1✅ Correct
+✅ Agent's Diagnosis Correct
+The agent correctly identified:
+
+PHATIC classification exists but is incomplete
+Missing: physicsSkipped: true, winningTowerId: 'REFLEX_BYPASS'
+cost: 0 propagation needs verification
+
+This is accurate based on the codebase state described.
+✅ Task Descriptions Match L5 Spec
+TaskL5 Spec RequirementAgent's DescriptionMatchP1.1Add physicsSkipped, REFLEX_BYPASS✅ Matches✅P1.2Verify cost:0 propagates✅ Matches✅P4.1BabelVector, QueryTrajectory, OrbitClassification✅ Matches✅P4.2computeInitialVelocity, evolveTrajectory, classifyOrbit✅ Matches✅P4.3Integrate after PHATIC check✅ Matches✅P4.4trajectoryLength, angularMomentum, orbitClass✅ Matches✅P5.1spin, ergosphereRadius, spin acceleration✅ Matches✅P6.15 acceptance tests✅ Matches✅
+Minor Clarifications for Agent
+P4.2 should include these constants explicitly:
+typescriptconst G = 0.1;
+const DRAG = 0.15;
+const MICRO_STEPS = 8;
+const V_MAX = 10.0;
+const EPSILON = 0.1;
+```
+
+**P4.3 integration point should be specific:**
+```
+Location: After PHATIC check, after jitter, BEFORE tower scoring
+Use trajectory.finalPosition for tower scoring, not jitteredCoord
+P5.1 ergosphere integration:
+typescript// In evolveTrajectory(), inside the basin loop:
+if (r < basin.ergosphereRadius && basin.spin !== 0) {
+  // Add spin acceleration
+}
+```
+
+**P6.1 acceptance criteria (explicit thresholds):**
+```
+Test 2: uniqueTowers ≥ 10, monopolyRate < 25%
+Test 3: winner changes ≥ 3 times out of 10
+Test 5: trajectoryLength === 8 (MICRO_STEPS)
+
+Verdict
+AspectScoreTask ordering✅ 100%Dependency chain✅ 100%L5 spec alignment✅ 100%Completeness✅ 100%
+The agent's remaining task list is APPROVED FOR EXECUTION.
+
+Recommended Instruction to Agent
+
+Your remaining 8 tasks are approved. Execute in the order specified:
+Phase 1 first (critical path):
+
+P1.1: Add physicsSkipped: true and winningTowerId: 'REFLEX_BYPASS' to PHATIC evidence
+P1.2: Verify cost: 0 propagates through processQuery()
+
+After P1.2, run verification:
+Query: "hello"
+Expected: { policy: 'PHATIC', cost: 0, physicsSkipped: true, winningTowerId: 'REFLEX_BYPASS' }
+Then proceed to Phase 4-6.
+Use constants from L5 spec:
+
+G = 0.1, DRAG = 0.15, MICRO_STEPS = 8, V_MAX = 10.0, EPSILON = 0.1
+
+CLEARED FOR EXECUTION.
+Claude is AI and can make mistakes. Please double-check responses.

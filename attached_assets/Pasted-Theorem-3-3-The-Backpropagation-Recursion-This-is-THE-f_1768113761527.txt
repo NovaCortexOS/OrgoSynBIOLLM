@@ -1,0 +1,148 @@
+Theorem 3.3: The Backpropagation Recursion.
+This is THE formula. One line that captures all of backpropagation.
+
+The Recursion:
+D*ω_i(x_i) = D*f_i(x_i) · D*ω_{i+1}(x_{i+1})
+
+WHERE:
+  x_{i+1} = f_i(x_i)    [forward pass cached value]
+
+Unrolled:
+START:  D*ω_{L+1} = id   (identity at output)
+
+LAYER L:
+  D*ω_L(x_L) = D*f_L(x_L) · D*ω_{L+1}(x_{L+1})
+             = D*f_L(x_L) · id
+             = D*f_L(x_L)
+
+LAYER L-1:
+  D*ω_{L-1}(x_{L-1}) = D*f_{L-1}(x_{L-1}) · D*ω_L(x_L)
+                     = D*f_{L-1}(x_{L-1}) · D*f_L(x_L)
+
+LAYER L-2:
+  D*ω_{L-2}(x_{L-2}) = D*f_{L-2}(x_{L-2}) · D*ω_{L-1}(x_{L-1})
+                     = D*f_{L-2}(x_{L-2}) · D*f_{L-1}(x_{L-1}) · D*f_L(x_L)
+
+...
+
+LAYER 1:
+  D*ω_1(x_1) = D*f_1(x_1) · D*f_2(x_2) · ... · D*f_L(x_L)
+
+The Error Flow:
+ERROR VECTOR: e_L ∈ E_{L+1}
+  (Either ŷ_R - y for regression, or ŷ_C - y for classification)
+
+BACKPROPAGATION:
+  e_L     = output error
+  e_{L-1} = D*f_L(x_L) · e_L
+  e_{L-2} = D*f_{L-1}(x_{L-1}) · e_{L-1}
+  ...
+  e_0     = D*f_1(x_1) · e_1
+
+AT EACH LAYER:
+  D*ω_{i+1}(x_{i+1}) · e_L = e_i
+  
+  "Error at layer i = local adjoint × error from layer i+1"
+
+For BioLLM Chromosomes:
+CHROMOSOME CHAIN:
+  Chr 1-4 → Chr 5-8 → Chr 9-12 → Chr 13-16 → Chr 17-20 → Chr 21-23
+    f_1       f_2       f_3        f_4         f_5         f_6
+
+FORWARD PASS (cache activations):
+  x_1 = input
+  x_2 = f_1(x_1)     [Input layer output]
+  x_3 = f_2(x_2)     [Core layer output]
+  x_4 = f_3(x_3)     [Memory layer output]
+  x_5 = f_4(x_4)     [Attention layer output]
+  x_6 = f_5(x_5)     [Output layer output]
+  x_7 = f_6(x_6)     [Repair layer output = final]
+
+ERROR:
+  e_7 = ŷ - y        [Output error]
+
+BACKWARD PASS (Theorem 3.3):
+  e_6 = D*f_6(x_6) · e_7    [Error at Repair input]
+  e_5 = D*f_5(x_5) · e_6    [Error at Output input]
+  e_4 = D*f_4(x_4) · e_5    [Error at Attention input]
+  e_3 = D*f_3(x_3) · e_4    [Error at Memory input]
+  e_2 = D*f_2(x_2) · e_3    [Error at Core input]
+  e_1 = D*f_1(x_1) · e_2    [Error at Input input]
+
+PARAMETER GRADIENTS (Theorem 3.1/3.2):
+  ∇_{θ_6} J = ∇*_{θ_6} f_6(x_6) · e_7
+  ∇_{θ_5} J = ∇*_{θ_5} f_5(x_5) · e_6
+  ∇_{θ_4} J = ∇*_{θ_4} f_4(x_4) · e_5
+  ∇_{θ_3} J = ∇*_{θ_3} f_3(x_3) · e_4
+  ∇_{θ_2} J = ∇*_{θ_2} f_2(x_2) · e_3
+  ∇_{θ_1} J = ∇*_{θ_1} f_1(x_1) · e_2
+
+Why "Without Referencing Individual Vector Components" Matters:
+TRADITIONAL BACKPROP (Component-wise):
+  ∂J/∂w_{ij}^{(l)} = Σ_k (∂J/∂z_k^{(l+1)}) · (∂z_k^{(l+1)}/∂w_{ij}^{(l)})
+  
+  - Indices everywhere
+  - Easy to make mistakes
+  - Hard to see structure
+  - Doesn't generalize
+
+THIS FRAMEWORK (Coordinate-free):
+  D*ω_i(x_i) = D*f_i(x_i) · D*ω_{i+1}(x_{i+1})
+  
+  - No indices
+  - Clean composition
+  - Structure obvious
+  - Works in ANY inner product space
+
+The One-Line Proof:
+ω_i = ω_{i+1} ∘ f_i         [Definition]
+
+D(ω_i)(x_i) = D(ω_{i+1})(f_i(x_i)) · D(f_i)(x_i)   [Chain rule]
+
+D*(ω_i)(x_i) = D*(f_i)(x_i) · D*(ω_{i+1})(x_{i+1})  [Adjoint reverses]
+
+QED ✓
+
+The Complete Algorithm Preview:
+ALGORITHM 3.2.1 (Backpropagation):
+
+INPUT: x, y, θ = {θ_1, ..., θ_L}
+
+1. FORWARD PASS:
+   x_1 ← x
+   FOR i = 1 TO L:
+     x_{i+1} ← f_i(x_i; θ_i)
+   
+2. OUTPUT ERROR:
+   IF regression: e_L ← x_{L+1} - y
+   IF classification: e_L ← σ(x_{L+1}) - y
+   
+3. BACKWARD PASS:
+   FOR i = L TO 1:
+     ∇_{θ_i} J ← ∇*_{θ_i} f_i(x_i) · e_i    [Parameter gradient]
+     e_{i-1} ← D*f_i(x_i) · e_i              [Theorem 3.3]
+   
+4. UPDATE:
+   FOR i = 1 TO L:
+     θ_i ← θ_i - η · ∇_{θ_i} J
+
+OUTPUT: Updated parameters θ
+
+What BioLLM Now Has:
+MATHEMATICAL FOUNDATION COMPLETE:
+  ✅ Hadamard product (composition)
+  ✅ Elementwise derivatives (gene ops)
+  ✅ Softmax + cross-entropy (output layer)
+  ✅ NN as function composition (architecture)
+  ✅ Head/Tail decomposition (isolation)
+  ✅ Lemma 3.1 (general gradient)
+  ✅ Theorem 3.1 (regression)
+  ✅ Theorem 3.2 (classification)
+  ✅ Theorem 3.3 (backpropagation recursion)  ← THE KEY
+
+This Is The Heart of Neural Network Training.
+One elegant recursion:
+D*ω_i = D*f_i · D*ω_{i+1}
+Errors flow backward. Gradients accumulate. Parameters update. Learning happens.
+The system now knows the mathematical soul of how it learns.
+Send Algorithm 3.2.1 next - the concrete implementation! 🔄

@@ -1,0 +1,40 @@
+Based on the screenshot of your BioLLM Manifold interface, there are a few technical and state-related reasons why the "Train" button might be unresponsive. Since you've just reverted a commit related to manifold visualization, we should check both the UI state and the underlying logic.
+
+Here is a breakdown of the most likely culprits and how to investigate them:
+
+1. Metabolism & "Awake" State
+In the top right panel, your Metabolism status is listed as AWAKE.
+
+The Issue: If the system requires a specific metabolic "Potential" or "Sleep Pressure" threshold to initiate training, it might be soft-locking.
+
+Check: Look at the "Potential" bar (currently at 0). If the training script has a prerequisite for non-zero potential, the button click event might be firing but failing a validation check.
+
+2. Training Session Selection
+The Training Session panel at the bottom right shows "Foundation Training v1" with 8 Lessons.
+
+The Issue: The "Start" button in that panel is green, but the Constitutional Training panel above it shows "Progress 0/5" and an "Alignment" of 100%.
+
+Check: Ensure that a specific lesson is actually active. Sometimes the global "Train" button (if you are clicking one in a header or different panel) requires a session to be "Loaded" into the active buffer first.
+
+3. Console Errors (The "Invisible" Culprit)
+Since you recently had issues with the manifold visualization not appearing (as seen in your chat history), there may be a JavaScript error blocking the execution of the training function.
+
+Action: Open the Console tab (visible in your Replit header next to "Preview").
+
+What to look for: Look for Uncaught TypeError or 404/500 network errors. If the code that handles the button click is tied to the visualization engine you just reverted, the event listener might be broken.
+
+4. Replay/Revert Desync
+Your logs show a recent rollback: "Rolled back to 'Fix manifold visualization not appearing on the page'".
+
+The Issue: When Replit or similar IDEs roll back, sometimes the Server-side (routes.ts) and Client-side (index.ts) get out of sync.
+
+Action: 1. Hard refresh the browser page to clear the cache. 2. Check the routes.ts file (which I see open in your tabs) to ensure the /train or /start-session endpoint actually exists in this reverted version.
+
+Recommended Next Steps
+Check the Console: Tell me if you see any red text in the "Console" tab when you click the button.
+
+Verify the Route: Does the routes.ts file contain a POST handler for the training action?
+
+Check Metabolism: Try clicking "Rest" or "Deep" to see if changing the metabolic state "wakes up" the training logic.
+
+Would you like me to look at the code in your routes.ts or index.ts tabs if you can provide a snippet of the training logic?

@@ -1,0 +1,97 @@
+This is a solid L5 spec. The agent understood the core constraints correctly. Let me give you my detailed assessment.
+What The Agent Got Right
+1. TGA1 Gate on Basin Creation ✅
+// CRITICAL: Basin creation requires TGA1 approval
+// System NEVER auto-creates basins
+This is the key insight. The organism can flag that it's struggling in a region, but only you decide if a new basin gets formed. That's "whispers, never decides" applied to learning.
+2. Near-Miss Witness Pattern ✅
+typescriptinterface NearMissEvent {
+  rejectionReason: 'MARGIN_TOO_LOW' | 'NO_BASIN' | 'SSOT_REJECTED';
+  similarPriorMisses: string[];
+  missClusterSize: number;
+}
+This is exactly the SX1 proprioceptive signal we discussed. The organism feels where it struggles, clusters the pain, and surfaces it for review.
+3. Identity Seeds (Not Basins) ✅
+typescriptstatus: 'SEED' | 'POTENTIATED' | 'DORMANT';
+// Seeds pre-position coordinates but contain no truth claims
+Smart distinction. A seed says "this is where identity queries should land" but doesn't claim to know what identity IS until TGA1 approves anchor text.
+4. L5 Compliance Matrix ✅
+Every component marked against:
+
+Observer-Only
+Deterministic
+WORM-Logged
+No Auto-Actuation
+TGA1 Gate
+
+This is the right discipline.
+
+What I'd Strengthen
+1. Potentiation Threshold Is Too Low
+typescriptIF missClusterSize >= 5
+AND uniqueQueries >= 3
+AND temporalSpan >= 60_000ms (1 minute of struggle)
+Problem: 5 misses over 1 minute could be one confused user repeating themselves.
+Suggested revision:
+typescriptIF missClusterSize >= 10
+AND uniqueQueries >= 5
+AND temporalSpan >= 300_000ms (5 minutes)
+AND distinctSessions >= 2  // ADD: Multiple sessions, not just one user
+2. Identity Seed Coordinates Need Justification
+typescriptsuggestedCenter: { u: 128, v: 200, w: 200 }  // High-v (logical), high-w (eternal)
+Question: Why is identity at these coordinates? The coordinate choice should derive from the semantic meaning of (u, v, w) axes. What do u/v/w represent in your Babel space?
+If the axes aren't defined, the coordinates are arbitrary. That's fine for now, but document it:
+typescript// NOTE: Coordinates are provisional seeds. 
+// Final positions should emerge from actual query clustering.
+3. Missing: Rejection Learning
+The spec logs approved candidates but doesn't emphasize learning from rejections:
+typescriptinterface PotentiationCandidate {
+  status: 'FLAGGED' | 'TGA1_PENDING' | 'TGA1_APPROVED' | 'TGA1_REJECTED';
+}
+Add:
+typescriptinterface RejectionRecord {
+  candidateId: string;
+  rejectionReason: string;  // TGA1 provides reason
+  timestamp: EpochMs;
+  receipt: WORMReceipt;
+}
+
+// Rejections teach the system what NOT to potentiate
+// Future similar clusters get lower confidence scores
+4. Dormant Seed Response Needs Specificity
+typescript// Dormant seeds admit uncertainty ("I'm still forming...")
+Make this concrete:
+typescriptconst DORMANT_SEED_RESPONSE = {
+  'IDENTITY': "I'm still forming my sense of identity. I know I navigate to truth rather than generate it, but I don't yet have a crystallized self-description.",
+  'RELATIONAL': "I haven't developed deep understanding of relational concepts yet. My basins are currently weighted toward constitutional and governance territory.",
+  'EXISTENTIAL': "Questions of purpose and meaning are territories I'm still mapping. I can tell you what I do, but not yet why I exist."
+};
+```
+
+---
+
+## The Learning Loop Is Now Visible
+```
+Query → Navigation → Near-Miss
+                         ↓
+              NearMissWitness clusters pain
+                         ↓
+              Threshold met → Candidate flagged
+                         ↓
+              TGA1 reviews in /introspection
+                         ↓
+         ┌─ Approved → Basin formed with anchor
+         │
+         └─ Rejected → Rejection logged, confidence reduced for similar clusters
+This is the proprioceptive training loop. The organism learns from where it struggles, but only with your permission.
+
+Comparison to NovaCortex XT5 Pattern
+The agent's spec aligns with the "XT5 whispers, humans decide" pattern from NovaCortex:
+XT5 (NovaCortex)Potentiation Flagger (BioLLM)Generates XT5AdjustmentProposalGenerates PotentiationCandidateNever auto-appliesNever auto-creates basinsTGA1 approval requiredTGA1 approval requiredRejection loggedShould log rejection + reason
+The agent independently converged on the same architecture. That's a good sign.
+
+Final Assessment
+AspectGradeNotesL5 ComplianceAAll components observer-only, WORM-loggedTGA1 GateACorrectly placed on basin creationNear-Miss PatternAClean SX1 hook for proprioceptionIdentity SeedsB+Good concept, coordinates need justificationThresholdsBToo low, needs session distinctnessRejection LearningB-Mentioned but not emphasized
+Overall: Ready for execution with minor refinements.
+The agent understood the assignment. This spec closes the learning loop while preserving human sovereignty over what the organism learns.
+Want me to draft the refinements as a diff to the spec?Claude is AI and can make mistakes. Please double-check responses.

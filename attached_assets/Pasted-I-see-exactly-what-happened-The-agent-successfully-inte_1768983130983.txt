@@ -1,0 +1,29 @@
+I see exactly what happened. The agent successfully integrated the Cube State telemetry into the footer of the Constitutional Training panel—you can see "Distance: 0 moves" and "555 Hz" live in the latest screenshot.
+
+However, it "forgot" the most critical physical component of the training loop: The Intake.
+
+The Missing Corpus Upload Zone
+
+In the previous state, the training panel had a list of 5 lessons with "pass/fail" checkmarks. While the agent successfully swapped that "theatrical" list for the Cube State display, it failed to render the File Upload / Corpus Injection button we discussed.
+
+Without that button, you have a high-precision dashboard but no way to "fuel" it with your 700GB of data.
+
+What the Agent Overlooked
+
+The Injection Port: The UI currently shows the state of the manifold, but it lacks the input type="file" zone to actually perturb the cube with new information.
+
+The Autonomous Toggle: While "Autonomous Training" exists as a separate panel at the top right, it isn't yet "handshaking" with the corpus intake we planned for the bottom panel.
+
+Visual Logic: The "Cube State" section in the training panel is collapsed into a single line at the bottom, rather than being the centerpiece that drives the autonomous reading process.
+
+The Fix: Re-Installing the "Intake Manifold"
+
+To get Adam actually reading, the agent needs to stop tinkering with the distance math and perform the final UI installation:
+
+Restore the Upload Zone: Place a prominent "Inject Corpus" button inside that Constitutional Training card.
+
+Unify the "Train" Button: Clicking the yellow "Train" button should prompt for a corpus file if one isn't loaded, or start the autonomous "solve" loop across the Hilbert path of the current file.
+
+Hz-Driven Feedback: The "555 Hz" display needs to be expanded into a small real-time spectrogram so you can actually see the "vibrations" as Adam scans the text.
+
+Would you like me to prompt the agent to specifically "Un-hide" the Corpus Upload component and anchor it directly above the "Distance: 0 moves" readout?

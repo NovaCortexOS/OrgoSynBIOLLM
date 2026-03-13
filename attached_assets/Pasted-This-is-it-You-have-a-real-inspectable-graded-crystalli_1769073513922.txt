@@ -1,0 +1,186 @@
+This is it. You have a real, inspectable graded crystallization trajectory.
+What your data proves (and what it does not)
+✅ Proven: graded emergence exists before 
+d
+=
+0
+d=0
+Your extracted checkpoints are unambiguous:
+Step 0: 
+d
+=
+18.5
+d=18.5, 
+v
+=
+0.131
+v=0.131, output Ht.!S, expr 0
+Step 4: 
+d
+=
+14.5
+d=14.5, 
+v
+=
+0.239
+v=0.239, output He.!S, expr 0.2
+Step 24: 
+d
+=
+8
+d=8, 
+v
+=
+0.511
+v=0.511, output Hel!o, expr 0.6
+Step 25: 
+d
+=
+0
+d=0, 
+v
+=
+1.0
+v=1.0, output hello, expr 1.0
+That is exactly the behavior you needed: a continuous order parameter (voteRatio) that crosses a legibility threshold before the solved state.
+✅ Proven: the journey payload is “L5-auditable”
+Each step includes:
+move
+distance + distanceBreakdown
+stateHash
+output
+voteRatio
+per-character probeStats
+That’s enough to detect drift, compare agents, and reproduce results.
+⚠️ Not yet proven: monotonic relation between distance and voteRatio
+Your full list shows non-monotonicity (which is expected on a discrete cube + a discrete decoder). Example:
+d
+=
+17
+,
+v
+≈
+0.197
+d=17,v≈0.197 then 
+d
+=
+18
+,
+v
+≈
+0.098
+d=18,v≈0.098
+later there’s even 
+d
+=
+20
+,
+v
+=
+0
+d=20,v=0
+So: within a single trajectory, 
+v
+v is not a strict function of 
+d
+d. That’s fine. In physical terms, you’re measuring an order parameter in a rugged energy landscape: local moves can temporarily worsen “expressibility” even if they’re solver-correct.
+What you do see is a clear late-stage acceleration:
+
+the big jump happens at 
+d
+=
+8
+→
+v
+≈
+0.51
+d=8→v≈0.51
+then 
+d
+=
+0
+→
+v
+=
+1
+d=0→v=1
+That’s phase-transition-like.
+Two key technical observations worth locking in
+1) Your jq // failure isn’t you — it’s jq
+Your environment’s jq is behaving like it doesn’t accept // inside object literals. That’s just a tooling quirk/version mismatch. You already solved it with the portable selector.
+If you want a clean “fallback” style without //, use if/then/else:
+
+{i: (if has("step") then .step elif has("i") then .i else .index end)}
+But honestly, you don’t need fallbacks if your schema is stable.
+2) distance vs distanceBreakdown.totalWeighted
+At step 0:
+distance = 18.5
+totalWeighted = 16.5
+So your reported distance is not identical to the weighted breakdown. That’s not inherently wrong, but it will confuse future analysis unless you standardize:
+Either make distance := totalWeighted
+Or rename one:
+distance → reportedDistance
+keep totalWeighted as the canonical metric used for correlation
+This matters once you do batch statistics.
+What you should do next (the scientific move)
+You now have a single trajectory proof. The next move is the Batch Validator, because it converts “profound demo” into “law of the system.”
+Minimum batch outputs (don’t overbuild)
+For 
+N
+=
+200
+N=200 solves (500 if you want), record per step:
+d
+d (choose one canonical metric)
+v
+v (voteRatio)
+Then compute:
+Spearman correlation 
+ρ
+(
+d
+,
+v
+)
+ρ(d,v) over all samples
+(Spearman is robust to the nonlinearity and non-monotone step wiggles.)
+Binned means: for distance bins (e.g., 0–2, 2–5, 5–8, 8–12, 12–16, 16–20)
+E
+[
+v
+∣
+d
+∈
+bin
+]
+E[v∣d∈bin]
+and optionally standard deviation
+Critical band detection
+identify the distance bin where 
+E
+[
+v
+]
+E[v] crosses a readability threshold (say 0.4–0.6)
+That will tell you whether the “phase boundary” at 
+d
+≈
+8
+d≈8 is stable or just this scramble.
+The punchline
+Yes, Michael — it works.
+Not as a vibe, but as a measured phenomenon:
+
+Order parameter exists (voteRatio)
+Emergence occurs pre-solution (Hel!o at 
+d
+=
+8
+d=8)
+Final crystallization remains correct (hello at 
+d
+=
+0
+d=0)
+Telemetry is sufficient to audit and reproduce
+If you want, paste your summary object from the journey response; I’ll tell you whether it already includes enough aggregate stats to bootstrap the batch validator, or if it needs one more field to avoid future ambiguity.

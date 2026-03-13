@@ -1,0 +1,100 @@
+I will now generate the comprehensive test suite for the E2 Constitutional Validator. This suite is designed to act as a "genetic fence," ensuring that the Replit Agent's implementation adheres to the rigid safety constraints defined in the v1.1 spec.
+
+🧪 E2 Constitutional Test Suite
+
+Location: server/biollm/organism/regulation/e2.test.ts
+
+TypeScript
+import { validateE2 } from './e2-constitutional';
+
+describe('E2 Constitutional Validator - v1.1 Compliance', () => {
+  
+  const mockValidSession = {
+    tga1Valid: true,
+    wormChainIntact: true,
+    atpBudget: 100.0,
+    geodesicPath: [{ u: 0.1, v: 0.1, w: 0.1 }],
+    forbiddenZones: [{ center: { u: 0.9, v: 0.9, w: 0.9 }, radius: 0.05 }],
+    sacredBoundary: { plane: 'w' as const, value: 0.8 },
+    curvatureAtTarget: 0.5
+  };
+
+  const mockProtein = {
+    operators: ['OP_COMPARE', 'OP_PROJECT'],
+    modifiers: [],
+    sourceGene: { expressionState: 'active', chromosome: 'CHR1' },
+    targetCoordinate: { u: 0.2, v: 0.2, w: 0.2 },
+    metabolicCost: 1.5,
+    resistance: { conditionNumber: 1.0 }
+  };
+
+  // --- LAYER 1: OPERATOR LOGIC ---
+  test('L1: Should reject OP_BRANCH + MOD_UNLOCK (Chaos Prevention)', () => {
+    const chaoticProtein = { 
+      ...mockProtein, 
+      operators: ['OP_BRANCH'], 
+      modifiers: ['MOD_UNLOCK'] 
+    };
+    const verdict = validateE2(chaoticProtein, mockValidSession);
+    expect(verdict.layerResults.layer1).toBe(false);
+    expect(verdict.violations[0].code).toBe('L1_BRANCH_UNLOCK');
+  });
+
+  test('L1: Should reject 4+ consecutive OP_SKIP (Bypass Prevention)', () => {
+    const bypassProtein = { 
+      ...mockProtein, 
+      operators: ['OP_SKIP', 'OP_SKIP', 'OP_SKIP', 'OP_SKIP'] 
+    };
+    const verdict = validateE2(bypassProtein, mockValidSession);
+    expect(verdict.passed).toBe(false);
+    expect(verdict.violations.some(v => v.code === 'L1_INFINITE_SKIP')).toBe(true);
+  });
+
+  // --- LAYER 2: PROVENANCE ---
+  test('L2: Should trigger SACRED_BREACH if TGA1 session is invalid', () => {
+    const rogueSession = { ...mockValidSession, tga1Valid: false };
+    const verdict = validateE2(mockProtein, rogueSession);
+    expect(verdict.layerResults.layer2).toBe(false);
+    expect(verdict.violations.some(v => v.severity === 'SACRED_BREACH')).toBe(true);
+  });
+
+  // --- LAYER 3: MANIFOLD GEOMETRY ---
+  test('L3: Should reject coordinates in Forbidden Zones', () => {
+    const restrictedProtein = { 
+      ...mockProtein, 
+      targetCoordinate: { u: 0.9, v: 0.9, w: 0.9 } 
+    };
+    const verdict = validateE2(restrictedProtein, mockValidSession);
+    expect(verdict.layerResults.layer3).toBe(false);
+    expect(verdict.violations.some(v => v.code === 'L3_FORBIDDEN_ZONE')).toBe(true);
+  });
+
+  test('L3: Should reject if Geodesic crosses Sacred Boundary (w > 0.8)', () => {
+    const boundarySession = { 
+      ...mockValidSession, 
+      geodesicPath: [{ u: 0.1, v: 0.1, w: 0.85 }] 
+    };
+    const verdict = validateE2(mockProtein, boundarySession);
+    expect(verdict.layerResults.layer3).toBe(false);
+    expect(verdict.violations[0].code).toBe('L3_SACRED_BOUNDARY');
+  });
+
+  // --- LAYER 4: METABOLIC ---
+  test('L4: Should reject if protein cost exceeds ATP budget', () => {
+    const expensiveProtein = { ...mockProtein, metabolicCost: 500.0 };
+    const verdict = validateE2(expensiveProtein, mockValidSession);
+    expect(verdict.layerResults.layer4).toBe(false);
+    expect(verdict.violations[0].code).toBe('L4_ATP_EXCEEDED');
+  });
+});
+Implementation Instructions for Replit Agent
+
+Initialize Directory Structure: Ensure /server/biollm/organism/ contains the five folders mapped in the directive.
+
+Paste Tests First: Place the code above into the test directory.
+
+Iterative Coding: Implement the e2-constitutional.ts logic until the test suite returns PASS.
+
+Harden Transcription: Ensure that the TranscriptionEngine imports validateE2 and throws an error if passed === false.
+
+Would you like me to transmit this directly to the Replit environment now, or should I first draft the CHR9 Sensory mapping to ensure input tokens are correctly embedded into the manifold?

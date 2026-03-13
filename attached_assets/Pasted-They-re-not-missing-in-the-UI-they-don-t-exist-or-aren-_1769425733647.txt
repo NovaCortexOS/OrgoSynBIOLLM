@@ -1,0 +1,47 @@
+They’re not missing in the UI — they don’t exist (or aren’t being loaded).
+Your WORM tab is telling on itself:
+
+Pending: 0
+Sealed: 0
+Canonical: 0
+Genesis: None
+“Recent Canonical Receipts” is empty
+That combination means the canonical chain was never initialized (no genesis block), so there’s nothing to display.
+Why this happens (most likely)
+1) WORM genesis was never created
+If the chain’s genesis record isn’t written, the UI can’t show receipts because the ledger has no head. Your “Genesis: None” is the smoking gun.
+2) Receipts aren’t being written for queries
+Even if QueryTrace is working, that’s not WORM. WORM receipts usually only get written on events like:
+“seal canonical”
+“policy gate commit”
+“escalation approved”
+“basin promotion to L4/L5”
+If those pathways aren’t wired, you’ll see exactly what you see: nothing.
+3) The tab isn’t actually fetching (or is failing quietly)
+Less likely given “Genesis: None,” but still possible: the WORM API call errors and the UI defaults to zeros.
+Fastest “prove it” test (takes 30 seconds)
+Run a query that you know yields a clean crystallization (towersAligned ≥ 1, with citations if enabled).
+Immediately come back to WORM.
+If Genesis still says None, you can stop debating: WORM writer is not hooked / chain not initialized.
+What to tell the agent to do (frontend + backend leash)
+A) Backend: create genesis on boot (or on first write)
+Implement: ensureGenesis()
+If no chain exists, create genesis receipt with prevHash = null.
+Then all receipts append to it.
+Acceptance: WORM tab shows Genesis: <hash/id> even before any receipts.
+B) Backend: write a WORM receipt on every “successful entitled crystallization”
+On a query result that passes your L5 arbiter (entitled + fail-closed), write:
+type: QUERY_CRYSTALLIZATION
+queryHash, normalizedHash
+winnerTower, winnerBasin
+evidenceHash (including top-K summary + scores)
+outputHash
+prevReceiptHash → chain linkage
+Acceptance: canonical count increments and “Recent Canonical Receipts” shows the entry.
+C) Frontend: enforce honesty until WORM is real
+If Genesis: None or chain length = 0:
+show a big banner: “WORM inactive: no genesis / no receipts written.”
+don’t silently show an empty panel like it’s normal.
+One message you can send the agent
+“WORM tab shows Genesis None + 0 pending/sealed/canonical. That means no chain exists. Implement ensureGenesis + write a WORM receipt on each entitled crystallization and on any seal/promote action. Then update WORM UI to surface ‘WORM inactive’ when genesis is missing instead of empty table.”
+If you paste the JSON response from your WORM endpoint (or the network call name/path), I can tell you whether the UI is failing to fetch or the backend simply never created the chain.

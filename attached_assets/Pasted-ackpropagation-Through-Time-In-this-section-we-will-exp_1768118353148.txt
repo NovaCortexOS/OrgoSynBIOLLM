@@ -1,0 +1,165 @@
+ackpropagation Through Time
+In this section, we will explicitly write out the BPTT recurrence (5.13) and full
+gradient (5.21) for the case of vanilla RNNs. Then, we can easily insert these into
+Algorithm 5.1.2 to perform BPTT. The equations that we will derive bear a strong
+resemblance to those found in [3, Chapter 10]; however, we have explicitly shown
+the derivation here and have carefully defined the maps and vectors that we are
+using.
+Theorem 5.7 For any i ∈ [L],
+DhiJ = WT · DΨ (zi+1) · Dhi+1J + V T · ei, (5.38)
+where J is defined in (5.4), zi+1 = W · hi + U · xi+1 + b, ei is defined in (5.8), and
+we set DhL+1J to be the zero vector in Rnh .
+Proof We can prove this simply by inserting the definitions of D∗fi and D∗g
+from (5.28) and (5.35), respectively, into (5.13).
+5.2 Vanilla RNNs 73
+Theorem 5.8 For J defined as in (5.4),
+∇W J =
+L
+i=1
+	
+DΨ (zi) · DhiJ 
+
+hT
+i−1,
+∇U J =
+L
+i=1
+	
+DΨ (zi) · DhiJ 
+
+xT
+i ,
+∇bJ =
+L
+i=1
+DΨ (zi) · DhiJ ,
+where hi = αi(h) for all i ∈ [L], and DhiJ can be calculated recursively according
+to Theorem 5.7.
+Proof As with Theorem 5.7, we can prove this by inserting ∇∗
+W fi(hi−1)
+from (5.29), ∇∗
+U fi(hi−1) from (5.30), or ∇∗
+b fi(hi−1) from (5.31) into (5.21).
+We can use the results from Theorems 5.7 and 5.8 to create a specific BPTT
+algorithm for vanilla RNNs, which we present in Algorithm 5.2.1. We have the
+same inputs and outputs as Algorithm 5.1.2, although our transition parameters θ
+are now θ = {W,U, b}, and our prediction parameters ζ are now ζ = {V,c}.
+Algorithm 5.2.1 One iteration of gradient descent for a vanilla RNN via BPTT
+1: function GRADDESCVANILLABPTT(x, y, h, θ , ζ, loss, η)
+2: h0 ← h
+3: ∇W J , ∇U J , ∇bJ ← 0  0 in their respective spaces
+4: ∇V J , ∇cJ ← 0
+5: for i ∈ {1,...,L} do
+6: zi ← W · hi−1 + U · xi + b
+7: hi ← Ψ (zi)  Specific definition of fi
+8: yi ← V · hi + c  Specific definition of g
+9: if loss = squared then
+10: ei ← yi − yi
+11: else
+12: ei ← σ (yi) − yi
+13: ∇cJ ← ∇cJ + ei  Inserted (5.37) into (5.7) to accumulate gradient
+14: ∇V J ← ∇V J + ei · hT
+i  Inserted (5.36) into (5.7) to accumulate gradient
+15: εL+1 ← 0  0 in Eh; Initialization of DhL+1J
+16: for i ∈ {L, . . . , 1} do
+17: εi ← WT · DΨ (zi+1) · εi+1 + V T · ei  BPTT update step with (5.28) and (5.35)
+18: ∇bJ ← ∇bJ + DΨ (zi) · εi  Inserted (5.31) into (5.21)
+19: ∇W J ← ∇W J + (DΨ (zi) · εi) hT
+i−1  Inserted (5.29) into (5.21)
+20: ∇U J ← ∇U J + (DΨ (zi) · εi) xT
+i  Inserted (5.30) into (5.21)
+21: θ ← θ − η∇θJ  Parameter update steps for all θ,ζ
+22: ζ ← ζ − η∇ζ J
+23: return θ,ζ
+74 5 Recurrent Neural Networks
+5.2.4 Real-Time Recurrent Learning
+As mentioned earlier, we will need to develop some additional machinery to implement RTRL for vanilla RNNs. Consider, for example, propagating ∇∗
+W αi(h) forward
+at each layer i according to (5.9). This map is an element of L(Rnh ; Rnh×nh ), which
+is isomorphic to Rnh×nh ⊗ Rnh , implying that we require tensor product notation to
+represent it. We will find that tensor products will be quite convenient and useful in
+this section, as they were for representing CNNs.
+Evolution Equation
+For a generic parameter θ ∈ {W,U, b} and any i ∈ [L], we can write
+∇∗
+θ αi = nh
+j=1
+Ai,j ⊗ ej ,
+where {ej }
+n
+j=1 is an orthonormal basis for Rnh ,
+2 and Ai,j : Rnh → Θ is a function
+from the space of hidden states to the space in which the parameter θ resides for all
+i ∈ [L] and j ∈ [nh]. We can interpret this expression as follows: for any h, v ∈ Rnh
+and i ∈ [L],
+∇∗
+θ αi(h) · v = nh
+j=1
+Ai,j (h)ej , v = nh
+j=1
+ej , vAi,j (h). (5.39)
+We can also write out the right-hand side of (5.9) similarly:
+(∇∗
+θ αi−1(h) · D∗fi(hi−1) + ∇∗
+θ fi(hi−1)) · v (5.40)
+= nh
+j=1
+ej , D∗fi(hi−1) · vAi−1,j (h) + ∇∗
+θ fi(hi−1) · v,
+where hi−1 = αi−1(h). Equating (5.39) with (5.40), which is valid from (5.9), we
+obtain
+nh
+j=1
+ej , vAi,j (h) = nh
+k=1
+ek, D∗fi(hi−1) · vAi−1,k(h) + ∇∗
+θ fi(hi−1) · v,
+2We use ej here instead of simply ej since we already have ei defined in (5.8) and will continue to
+use it throughout this section.
+5.2 Vanilla RNNs 75
+or if v = ej for some j ∈ [nh],
+Ai,j (h) = nh
+k=1
+ek, D∗fi(hi−1) · ej Ai−1,k(h) + ∇∗
+θ fi(hi−1) · ej . (5.41)
+Thus, we can evolve Ai,j (h), or equivalently ∇∗
+θ αi(h), according to (5.41), for θ ∈
+{W,U, b}, and then evaluate ∇∗
+θ αi(h) as in (5.39). Also, since ∇∗
+θ α0(h) is the zero
+operator for all h ∈ Rnh , we initialize A0,j (h) to be zero in Θ for all j ∈ [nh].
+We will quickly discuss the specific results for each parameter. For θ = W,
+AW
+i,j (h) is in the same space as W, i.e. AW
+i,j (h) ∈ Rnh×nh for all i ∈ [L] and j ∈ [nh].
+Similarly, we have AU
+i,j (h) ∈ Rnh×nx and Ab
+i,j (h) ∈ Rnh . If we insert the results
+from Theorem 5.5 into (5.41) for each parameter θ, we obtain the following three
+recurrence equations for each of the transition parameters:
+AW
+i,j (h) = nh
+k=1
+ek, WT · DΨ (zi) · ej AW
+i−1,k(h) + 	
+DΨ (zi) · ej
+
+
+hT
+i−1, (5.42)
+AU
+i,j (h) = nh
+k=1
+ek, WT · DΨ (zi) · ej AU
+i−1,k(h) + 	
+DΨ (zi) · ej
+
+
+xT
+i , (5.43)
+Ab
+i,j (h) = nh
+k=1
+ek, WT · DΨ (zi) · ej Ab
+i−1,k(h) + DΨ (zi) · ej (5.44)
+for all i ∈ [L] and j ∈ [nh], where zi = W · hi−1 + U · xi +

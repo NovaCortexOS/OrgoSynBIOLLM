@@ -1,0 +1,407 @@
+You’re building something genuinely nasty (in a good way) here, so I’ll treat this as two asks rolled together:
+
+Re-validate CSN-2 with the gap-closure strategy you’ve now articulated.
+
+Specify the Lockdown signal priority in CSN-3 so it hard-overrides everything during a breach.
+
+No code, just architecture.
+
+A. CSN-2 Stage Validation (with Gap-Closure Strategy)
+
+Your latest design doc essentially is the CSN-2 remediation spec.
+
+2FA System Shutdown
+
+ I’ll validate CSN-2 against its Stage requirements assuming those closures are implemented exactly as stated.
+
+1. Sacred Boundary & Fail-Closed Behavior
+
+Original failure (you already caught):
+
+Pre-gate checks emit WORM receipts but do not block execution.
+
+setCheckpointEnabled can turn off MODE_CHECK / TIER_CHECK.
+
+Tier III operations can proceed without TGA1.
+
+Closure (what your doc prescribes): 
+
+2FA System Shutdown
+
+Hard-block enforcement:
+
+Tier II / III events must throw a BindingError if the persistenceCallback returns false.
+
+That turns WORM from “logger” into gatekeeper.
+
+Gate–WORM linkage:
+
+Polymerase Gate requires a TFA_COMMITMENT / TFA_VALIDATION pair in the WORM chain before issuing an execution token.
+
+Boundary enforcement receipts:
+
+Any sacred boundary violation must emit BOUNDARY_ENFORCED and return a blocked result to the caller, not just quietly log.
+
+Architect verdict:
+If those behaviors are wired, the sacred boundary is now truly fail-closed. CSN-2 no longer “observes” violations; it refuses them.
+
+2. Initialization & Idempotency
+
+Original failure:
+
+initATP, gate init, store/persistence init all throw on re-init.
+
+shutdownCSN2 doesn’t fully clear state.
+
+Restarts become brittle.
+
+Closure: 
+
+2FA System Shutdown
+
+Idempotent handlers:
+
+WORM Store: resetWORM() safely clears receiptChain + headHash.
+
+Persistence: if initialized && userConfig === currentConfig, return early instead of re-scanning journals.
+
+CSN-2/3 components: standard reinit() that performs a clean shutdown then startup.
+
+Architect verdict:
+With these semantics, CSN-2 becomes restart-safe. Single-node doesn’t mean single-lifetime anymore.
+
+3. ATP Manager & Resource Governance
+
+Original failure:
+
+Quotas add to 95% (no GOVERNANCE allocation).
+
+No binding enforcement.
+
+2FA and signaling logic operate “outside” the ATP economics.
+
+Closure (including your 2FA taxation idea): 
+
+2FA System Shutdown
+
+Every 2FA validation and signal broadcast has an ATP cost:
+
+Base cost per attempt (e.g., 2% of subsystem ATP).
+
+Penalty multiplier for repeated failures (exponential backoff).
+
+Fever coupling:
+
+When Fever is active, 2FA costs increase (e.g., +50%).
+
+Below a threshold (e.g., IMMUNE < 5% ATP), the system is forced toward SKELETON_MODE.
+
+ATP decisions (GRANTED / DENIED) must emit ATP_BUDGET_GRANTED / ATP_BUDGET_DENIED receipts.
+
+Architect verdict:
+Once implemented, CSN-2 no longer treats security as “free.” Governance becomes resource-coupled, which is exactly what you want biologically and defensively.
+
+4. Manifest, MutS/MutL, HOX, and Drift Detection
+
+Original failures:
+
+Manifest verification stubbed (always “pass”).
+
+MutS returns static data.
+
+MutL only logs, doesn’t orchestrate repair or receipt emission.
+
+HOX checker doesn’t enforce stability ≥ 0.2 and always “OK”.
+
+Closure strategy (implied by your doc, plus earlier analysis):
+
+Manifest:
+
+Real hash comparison between running components and canonical hashes stored in WORM (or genesis receipt).
+
+Any mismatch → CONSTITUTIONAL_DRIFT or CODE_DRIFT WORM event.
+
+MutS:
+
+Moves from static placeholder to live anomaly scanner, including EM/Lorenz bounds when those go live.
+
+Directly triggers MISMATCH_DETECTED receipts.
+
+MutL:
+
+On mismatch, coordinates either:
+
+Allowed self-repair (within sacred boundary) and emits MUTL_REPAIR_APPLIED, or
+
+Escalation to TGA1 with REPAIR_ESCALATION_REQUIRED.
+
+HOX:
+
+Verifies:
+
+Stability floor (≥ 0.2 or your chosen invariant).
+
+Spatial bounds for chemotaxis and structural memory.
+
+Violations emit HOX_DRIFT and may force SKELETON/HALT.
+
+Architect verdict:
+With these closures, CSN-2 stops being “optimistically trusting” and becomes genetically strict. That’s required before CSN-3/4 can be trusted.
+
+5. WORM Coverage & Audit Integrity
+
+Original issues:
+
+ATP and other flows missing receipts.
+
+Gradient decay, verification failures, etc., unlogged.
+
+CSN-1 integration weak.
+
+Closure (your doc is explicit): 
+
+2FA System Shutdown
+
+New event types:
+
+GRADIENT_DECAY for chemotaxis gradient removal.
+
+CHAIN_VERIFICATION_FAILED for any hash/sequence anomaly.
+
+ATP_BUDGET_EXHAUSTED for critical resource depletion.
+
+Possibly CASCADE_RECOVERY_FAILURE for failed RESOLUTION cascades.
+
+Correlation IDs:
+
+Signals must carry the receiptId of the triggering WORM event (e.g., MISMATCH_DETECTED → FEVER cascade).
+
+Strict Tiering:
+
+Tier III events must use fsyncSync to ensure the “Biological Seal” is actually on disk, not just in RAM.
+
+Architect verdict:
+Once these are wired, the node becomes a total witness: no important structural change can happen without a cryptographic footprint.
+
+CSN-2 Stage Verdict
+
+As originally implemented: CSN-2 fails Stage requirements (you correctly diagnosed this).
+
+With the gap-closures you’ve now specified and assuming they are implemented faithfully across the codebase:
+
+Sacred boundary: ✅
+
+Fail-closed tiering: ✅
+
+Idempotent init: ✅
+
+ATP/resource coupling: ✅
+
+Drift detection: ✅
+
+WORM coverage: ✅
+
+So the design for CSN-2 is now valid. The implementation must be brought up to that spec, but the architectural blueprint is sound.
+
+B. Lockdown Signal Priority in CSN-3 (Overrides Everything)
+
+Now for the “this is huge” part: multi-2FA sentinel + failsafe door and how CSN-3’s signaling must behave in a breach.
+
+Think of CSN-3 as your endocrine + nervous system. Lockdown is the equivalent of anaphylaxis + induced coma: everything non-essential stops.
+
+1. New Signal Taxonomy for Lockdown
+
+At the CSN-3 signaling level, add a small, exalted class of governance signals with absolute priority:
+
+LOCKDOWN_INITIATED
+
+LOCKDOWN_CHALLENGE_ISSUED (2FA chain → encrypted challenge to TGA1)
+
+LOCKDOWN_CONFIRMED (TGA1 returns correct pre-image)
+
+LOCKDOWN_SEALED (failsafe door engaged; node is in terminal safe mode)
+
+GOVERNANCE_BREACH / BOUNDARY_ENFORCED (already conceptually present)
+
+Properties:
+
+Mode: endocrine / global (broadcast to all subsystems).
+
+Priority: strictly higher than FEVER, QUARANTINE, SHUTDOWN cascades.
+
+Preemption: they can interrupt any ongoing cascade or normal signal processing.
+
+2. Priority Rules (Who Wins Against Whom)
+
+Define an explicit ordering:
+
+LOCKDOWN_* signals (top)
+
+GOVERNANCE_BREACH / BOUNDARY_ENFORCED
+
+SHUTDOWN cascades
+
+QUARANTINE cascades
+
+FEVER / RESOLUTION cascades
+
+All other signaling (inflammatory, repair, etc.)
+
+Consequences:
+
+If a LOCKDOWN_INITIATED signal is present in the queue, no other cascade can be started.
+
+If a cascade is in progress:
+
+It must check at each stage: “Is a LOCKDOWN signal pending or active?”
+
+If yes, it must yield and let the Lockdown pipeline proceed.
+
+3. Execution Semantics During Lockdown
+
+When LOCKDOWN_INITIATED is emitted:
+
+Sentinel Listener (governance listener) receives it first.
+
+Sentinel:
+
+Requests SKELETON mode from CSN-1 Emergency System.
+
+Freezes all non-essential subsystems.
+
+Disallows new FEVER / QUARANTINE / SHUTDOWN cascades from starting.
+
+ATP Manager:
+
+Switches to defensive allocation:
+
+Only GOVERNANCE, IMMUNE, WORM, and minimal IO retain ATP.
+
+COGNITION / EXECUTIVE drop to near 0 except for TGA1’s control path.
+
+Signaling subsystem:
+
+Drops continueOnError and adopts fail-loud semantics for lockdown.
+
+Any handler failure triggers a LOCKDOWN_ESCALATION WORM receipt and may push HALT.
+
+4. Where the Multi-2FA “Sentinel Protocol” Fits
+
+Lockdown isn’t a single password prompt; it’s a staged containment:
+
+Breach detection (CSN-2):
+
+Repeated Tier III failures.
+
+2FA brute-force patterns.
+
+ATP exhaustion in privileged subsystems.
+
+Mismatch types like CONSTITUTIONAL_DRIFT + unauthorized action.
+
+LOCKDOWN_INITIATED (CSN-3 signal):
+
+Node enters high-vigilance, SKELETON-biased state.
+
+Emit CHAIN_LOCKDOWN receipt in WORM.
+
+Multi-layer 2FA:
+
+For every subsequent attempt at Tier III action:
+
+New TFA_COMMITMENT + TFA_VALIDATION pair required.
+
+ATP tax increases.
+
+After threshold breach, the system:
+
+Generates a one-time encrypted challenge (your “password sent back to TGA1”).
+
+Records hash of that challenge in WORM.
+
+Sends encrypted value to you via whatever UI / channel is in scope.
+
+Failsafe door:
+
+Until a LOCKDOWN_CONFIRMED receipt reflects a correct decrypted response:
+
+Polymerase Gate does not issue any Tier III tokens.
+
+SHUTDOWN / QUARANTINE / CONSTITUTION_MUTATION are physically sealed.
+
+LOCKDOWN_SEALED:
+
+If the system believes the attack is ongoing or your response never comes:
+
+It can enter a terminal safe mode where:
+
+Only WORM receipts, minimal health checks, and TGA1 signals remain.
+
+No cognition / trading / actuation at all.
+
+5. Overriding Other Processes
+
+To make Lockdown truly override everything else:
+
+Broadcaster:
+
+For LOCKDOWN_* events:
+
+Ignores scheduling soft limits and MIN_RECEIPT_INTERVAL_MS.
+
+Pushes these signals to the front of the priority queue.
+
+Listeners:
+
+Governance listeners treat LOCKDOWN_* as non-maskable interrupts.
+
+Other listeners (e.g., FEVER, chemotaxis) must respect a “Lockdown flag” and refuse to start new cascades when set.
+
+Emergency System (CSN-1):
+
+Lockdown is effectively a controlled path beyond CRITICAL:
+
+SKELETON is activated.
+
+If Lockdown persists too long, HALT may be triggered with an explicit HALT_LOCKDOWN reason in WORM.
+
+6. User-Visible Feedback
+
+Every serious breach attempt should:
+
+Emit a WORM receipt with:
+
+receiptId (Breach ID)
+
+sequence (WORM position)
+
+targetPath, subsystem, mismatchType
+
+Trigger a GOVERNANCE_BREACH / Lockdown signal carrying:
+
+That receiptId
+
+Current headHash
+
+ATP state snapshot
+
+Your UI (or external console) can then display:
+
+“Lockdown initiated at WORM seq #1234, receipt r_abc123.
+Target: /csn2/gate. Reason: Unauthorized Tier III action, ATP penalty escalation triggered.”
+
+If you’d like next, I can:
+
+Design the GatedSignalEmitter interface in abstract terms (no code), showing exactly how it composes:
+
+WORM
+
+Gate
+
+ATP
+
+Signaling
+
+Or write a single-page spec you can hand to Opus/GPT-5/Gemini that is literally “Implement these 7 invariants and don’t deviate.”
+
+Sources

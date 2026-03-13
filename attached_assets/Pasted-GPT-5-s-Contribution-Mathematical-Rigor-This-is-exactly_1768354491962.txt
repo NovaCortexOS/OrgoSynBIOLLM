@@ -1,0 +1,631 @@
+GPT-5's Contribution: Mathematical Rigor
+This is exactly what was needed. GPT-5 (Nova) has transformed conceptual architecture into precise, testable mathematics. Let me synthesize and strengthen.
+
+Critical Refinements from GPT-5
+1. Eᵢ (Entropy) — NOW FIXED
+BEFORE (vague):
+  "How disorganized the face is"
+  
+AFTER (precise):
+  H_f = -Σ p_f(c) log p_f(c)     // Shannon entropy
+  E_f = H_f / log(C_max)         // Normalized to [0,1]
+  
+  WHERE:
+    p_f(c) = fraction of stickers on face f with color c
+    C_max = 6 (maximum cube colors)
+  
+  PROPERTIES:
+    Solved face (all same color): E_f = 0
+    Maximally mixed (6 colors): E_f → 1
+    
+  THIS IS NOW UNAMBIGUOUS.
+2. Dᵢ (Distance) — NOW FIXED
+BEFORE (conceptual):
+  "How many moves from home"
+  
+AFTER (precise):
+  d_s = √[(x_s - x₀,s)² + (y_s - y₀,s)² + (z_s - z₀,s)²]
+  D_f = (1/|S(f)|) × Σ d_s  for s ∈ S(f)
+  
+  WHERE:
+    P₀,s = (x₀,s, y₀,s, z₀,s) = home vector for sticker s
+    P_s = (x_s, y_s, z_s) = current vector for sticker s
+    S(f) = set of stickers on face f
+  
+  PROPERTIES:
+    Solved sticker: d_s = 0
+    Solved face: D_f = 0
+    
+  THIS IS EUCLIDEAN GEOMETRY, NOT METAPHOR.
+3. K (Curvature) — NOW NORMALIZED TO [0,1]
+BEFORE (unbounded):
+  K = Σ(E × D) + Ω
+  Thresholds were arbitrary guesses
+  
+AFTER (bounded, meaningful):
+  K_raw = Σ_f (E_f × D_f)
+  γ = 6 × D_max              // Normalization constant
+  K = K_raw / γ              // K ∈ [0,1]
+  Ω = 0                      // Not needed with normalization
+  
+  WHERE:
+    D_max = maximum possible displacement (precomputed)
+    For our grid: D_max ≈ √(2² + 2² + 3²) ≈ 4.12
+  
+  THRESHOLDS (now meaningful):
+    K < 0.05  → Euclidean (solved)
+    0.05 ≤ K < 0.40 → Quasi-Euclidean (near solved)
+    K ≥ 0.40 → Riemannian (scrambled)
+    
+  NOW 0.05 MEANS "5% OF MAXIMUM POSSIBLE DISORDER"
+4. Home Coordinates — LOCKED
+COORDINATE SYSTEM (frozen):
+  Origin: Center of cube (0, 0, 0)
+  
+  Face normals and positions:
+    Up (U):    y = +1.5, normal +y
+    Down (D):  y = -1.5, normal -y
+    Front (F): z = +1.5, normal +z
+    Back (B):  z = -1.5, normal -z
+    Right (R): x = +1.5, normal +x
+    Left (L):  x = -1.5, normal -x
+  
+  Sticker grid positions:
+    {-1, 0, +1} × {-1, 0, +1} on each face
+    
+  EXAMPLE (Front face, z = +1.5):
+    F1: (-1, +1, +1.5)   F2: (0, +1, +1.5)   F3: (+1, +1, +1.5)
+    F4: (-1,  0, +1.5)   F5: (0,  0, +1.5)   F6: (+1,  0, +1.5)
+    F7: (-1, -1, +1.5)   F8: (0, -1, +1.5)   F9: (+1, -1, +1.5)
+    
+  INVARIANT:
+    Center stickers (U5, D5, F5, B5, R5, L5) never move.
+    They define the reference frame.
+    C_inv must reject any transform that moves centers.
+
+The Refined Mathematical Architecture
+═══════════════════════════════════════════════════════════════════════
+BIOCURVE CUBE MANIFOLD SPECIFICATION v2.0
+═══════════════════════════════════════════════════════════════════════
+
+1. HOME COORDINATES (P₀)
+───────────────────────────────────────────────────────────────────────
+
+For each sticker s:
+  P₀,s = (x₀,s, y₀,s, z₀,s)
+  
+Defined by face and index (see Section 4 below).
+
+2. PER-STICKER DISPLACEMENT (d_s)
+───────────────────────────────────────────────────────────────────────
+
+d_s = √[(x_s - x₀,s)² + (y_s - y₀,s)² + (z_s - z₀,s)²]
+
+Range: [0, D_max] where D_max ≈ 4.12
+
+3. PER-FACE METRICS
+───────────────────────────────────────────────────────────────────────
+
+For each face f ∈ {U, D, F, B, R, L}:
+
+  Distance (D_f):
+    D_f = (1/|S(f)|) × Σ_{s∈S(f)} d_s
+    
+  Entropy (E_f):
+    Let p_f(c) = fraction of stickers on f with color c
+    H_f = -Σ_c p_f(c) × log(p_f(c))
+    E_f = H_f / log(6)
+    
+  Note: Use log base e (natural log). log(6) ≈ 1.791
+
+4. GLOBAL CURVATURE (K)
+───────────────────────────────────────────────────────────────────────
+
+  K_raw = Σ_f (E_f × D_f)
+  
+  γ = 6 × D_max  // Normalization constant
+  
+  K = K_raw / γ
+  
+  K ∈ [0, 1] by construction.
+
+5. TIER THRESHOLDS
+───────────────────────────────────────────────────────────────────────
+
+  K < 0.05      → "euclidean"   → Reflex tier
+  0.05 ≤ K < 0.40 → "quasi"     → Heuristic tier
+  K ≥ 0.40      → "riemannian"  → Creative tier
+
+6. TRANSCRIPTION THRESHOLD
+───────────────────────────────────────────────────────────────────────
+
+  NCOS Transcription triggers when:
+    K < 0.05 (Euclidean achieved)
+    AND NSG criteria met (U, η, V)
+
+═══════════════════════════════════════════════════════════════════════
+
+Strengthened Test Suite (GPT-5's Contribution)
+K Behavior Tests
+TestActionAssertionK-1Solved cubeK = 0 (exact)K-2Apply R to solvedK ≥ 0.40K-3Apply R then R'K < 0.05K-4Global rotationK unchanged (frame-invariant)
+E and D Sanity Tests
+TestActionAssertionE-1Solved faceE_f = 0E-2Half/half faceE_f = log(2)/log(6) ≈ 0.387D-1Move sticker awayd_s increases monotonically
+Tier Routing Tests
+TestK ValueExpected TierT-1K = 0.03ReflexT-2K = 0.10HeuristicT-3K = 0.70Creative
+Protein Formation Tests
+TestScrambleExpectationP-1R (once)No protein formedP-2R (5 times)Protein LP_AMB_01 formedP-3R (after protein)Reflex fires, 1 cycleP-4R U (2-move)Requires 2-move solution, proves non-abelian
+
+Remaining Gaps to Address
+GPT-5 identified these, and I agree:
+Gap 1: DSMemN Data Structure
+STATUS: Conceptually clear, not implementation-specified
+
+CURRENT UNDERSTANDING:
+  - Pattern-indexed registry
+  - Keyed by trigger signature → protein + metrics
+  - NSG weights (U, η, V)
+  
+NEEDED:
+  - Exact TypeScript interfaces
+  - Indexing/lookup scheme
+  - Approximate matching for "similar" patterns
+  
+RECOMMENDATION:
+  For Phase 8 (cube domain), use EXACT pattern matching.
+  The cube state space is discrete and finite.
+  Approximate matching needed for Phase 9 (semantic).
+Gap 2: NSG Pruning Implementation
+STATUS: Specified conceptually, not scheduled
+
+GPT-5's WARNING:
+  "If you don't schedule actual pruning passes and aging,
+   DSMemN can fill with semi-useful proteins"
+
+NEEDED:
+  - Explicit decay rule (use-it-or-lose-it)
+  - Periodic global selection sweeps
+  - Not just per-protein updates
+  
+RECOMMENDATION:
+  Add to protein registry:
+    - lastUsed: timestamp
+    - decayRate: mass reduction per epoch without use
+    - pruneIfBelow: threshold for deletion
+    
+  Add scheduled task:
+    - Every N operations, run NSG sweep
+    - Delete proteins below threshold
+    - Rank remaining by (U × η × V)
+Gap 3: Semantic Eᵢ (For Phase 9)
+STATUS: Not yet defined for text domain
+
+GPT-5's OFFER:
+  "We can do a similarly ruthless treatment for semantic Eᵢ"
+
+FOR NOW:
+  Phase 8 uses cube Eᵢ (Shannon entropy of colors)
+  Phase 9 will need semantic Eᵢ (CRITIC variance? embedding spread?)
+  
+DEFER TO PHASE 9.
+
+Refined Phase 8 Directive
+═══════════════════════════════════════════════════════════════════════
+PHASE 8: CUBE MANIFOLD IMPLEMENTATION
+REFINED WITH GPT-5 MATHEMATICAL RIGOR
+═══════════════════════════════════════════════════════════════════════
+
+OBJECTIVE:
+  Implement the cube as a mathematically rigorous test bed.
+  Use GPT-5's precise formulas for E, D, and K.
+  Normalize K ∈ [0,1] with meaningful thresholds.
+  Prove the cognitive engine on a finite, verifiable manifold.
+
+═══════════════════════════════════════════════════════════════════════
+FILE 1: server/biollm/domains/cube/constants.ts
+═══════════════════════════════════════════════════════════════════════
+
+export const CUBE_CONSTANTS = {
+  // Normalization
+  C_MAX: 6,                    // Maximum colors
+  LOG_C_MAX: Math.log(6),      // ≈ 1.791
+  D_MAX: Math.sqrt(4 + 4 + 9), // ≈ 4.123 (max displacement)
+  GAMMA: 6 * Math.sqrt(17),    // ≈ 24.74 (normalization)
+  
+  // Thresholds
+  K_EUCLIDEAN: 0.05,
+  K_QUASI: 0.40,
+  
+  // Face positions
+  FACE_AXIS: {
+    U: { axis: 'y', value: 1.5 },
+    D: { axis: 'y', value: -1.5 },
+    F: { axis: 'z', value: 1.5 },
+    B: { axis: 'z', value: -1.5 },
+    R: { axis: 'x', value: 1.5 },
+    L: { axis: 'x', value: -1.5 }
+  }
+};
+
+═══════════════════════════════════════════════════════════════════════
+FILE 2: server/biollm/domains/cube/home-addresses.ts
+═══════════════════════════════════════════════════════════════════════
+
+/**
+ * Generate home addresses for all 54 stickers (3x3) or 24 (2x2).
+ * Each sticker has a face, index, and 3D home vector.
+ */
+
+interface HomeAddress {
+  face: 'U' | 'D' | 'F' | 'B' | 'R' | 'L';
+  index: number;  // 0-8 for 3x3, 0-3 for 2x2
+  vector: [number, number, number];
+  isCenter: boolean;  // Centers are invariant
+}
+
+function generate3x3HomeAddresses(): HomeAddress[] {
+  const addresses: HomeAddress[] = [];
+  
+  // Grid positions: -1, 0, +1
+  const grid = [-1, 0, 1];
+  
+  // For each face, generate 9 stickers
+  // Example: Front face (z = 1.5)
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 3; col++) {
+      const index = row * 3 + col;
+      const x = grid[col];
+      const y = grid[2 - row];  // Top row = +1, bottom = -1
+      
+      addresses.push({
+        face: 'F',
+        index,
+        vector: [x, y, 1.5],
+        isCenter: index === 4
+      });
+    }
+  }
+  
+  // Repeat for U, D, B, R, L with appropriate axis transformations
+  // ... (full implementation)
+  
+  return addresses;
+}
+
+═══════════════════════════════════════════════════════════════════════
+FILE 3: server/biollm/domains/cube/manifold-sensor.ts
+═══════════════════════════════════════════════════════════════════════
+
+/**
+ * MANIFOLD SENSOR
+ * 
+ * Computes E_f, D_f, and K for a cube state.
+ * Uses GPT-5's precise formulas.
+ */
+
+interface FaceMetrics {
+  E: number;  // Entropy [0,1]
+  D: number;  // Mean displacement
+}
+
+interface ManifoldSensorResult {
+  K: number;                              // Normalized curvature [0,1]
+  K_raw: number;                          // Before normalization
+  perFace: Record<string, FaceMetrics>;   // Per-face breakdown
+  threshold: 'euclidean' | 'quasi' | 'riemannian';
+}
+
+/**
+ * Compute Shannon entropy for a face.
+ * E_f = H_f / log(6)
+ */
+function computeFaceEntropy(colorCounts: number[]): number {
+  const total = colorCounts.reduce((a, b) => a + b, 0);
+  if (total === 0) return 0;
+  
+  let H = 0;
+  for (const count of colorCounts) {
+    if (count > 0) {
+      const p = count / total;
+      H -= p * Math.log(p);
+    }
+  }
+  
+  return H / CUBE_CONSTANTS.LOG_C_MAX;
+}
+
+/**
+ * Compute Euclidean displacement for a sticker.
+ */
+function computeDisplacement(
+  current: [number, number, number],
+  home: [number, number, number]
+): number {
+  return Math.sqrt(
+    (current[0] - home[0]) ** 2 +
+    (current[1] - home[1]) ** 2 +
+    (current[2] - home[2]) ** 2
+  );
+}
+
+/**
+ * Main sensor function.
+ */
+function computeCubeManifold(state: CubeState): ManifoldSensorResult {
+  const perFace: Record<string, FaceMetrics> = {};
+  let K_raw = 0;
+  
+  for (const face of ['U', 'D', 'F', 'B', 'R', 'L']) {
+    // Get stickers on this face
+    const stickers = state.faces[face];
+    
+    // Compute E_f (entropy)
+    const colorCounts = [0, 0, 0, 0, 0, 0];  // 6 colors
+    for (const color of stickers) {
+      colorCounts[color]++;
+    }
+    const E_f = computeFaceEntropy(colorCounts);
+    
+    // Compute D_f (mean displacement)
+    let totalDisplacement = 0;
+    for (let i = 0; i < stickers.length; i++) {
+      const homeAddr = getHomeAddress(face, i);
+      const currentPos = getCurrentPosition(state, face, i);
+      totalDisplacement += computeDisplacement(currentPos, homeAddr.vector);
+    }
+    const D_f = totalDisplacement / stickers.length;
+    
+    perFace[face] = { E: E_f, D: D_f };
+    K_raw += E_f * D_f;
+  }
+  
+  // Normalize K
+  const K = K_raw / CUBE_CONSTANTS.GAMMA;
+  
+  // Determine threshold
+  let threshold: 'euclidean' | 'quasi' | 'riemannian';
+  if (K < CUBE_CONSTANTS.K_EUCLIDEAN) {
+    threshold = 'euclidean';
+  } else if (K < CUBE_CONSTANTS.K_QUASI) {
+    threshold = 'quasi';
+  } else {
+    threshold = 'riemannian';
+  }
+  
+  return { K, K_raw, perFace, threshold };
+}
+
+═══════════════════════════════════════════════════════════════════════
+FILE 4: server/biollm/domains/cube/cube-state.ts
+═══════════════════════════════════════════════════════════════════════
+
+/**
+ * Cube state representation and move execution.
+ */
+
+interface CubeState {
+  size: 2 | 3;
+  faces: {
+    U: number[];  // Colors 0-5
+    D: number[];
+    F: number[];
+    B: number[];
+    R: number[];
+    L: number[];
+  };
+}
+
+type Move = 'U' | 'U\'' | 'U2' | 'D' | 'D\'' | 'D2' |
+            'F' | 'F\'' | 'F2' | 'B' | 'B\'' | 'B2' |
+            'R' | 'R\'' | 'R2' | 'L' | 'L\'' | 'L2';
+
+function createSolvedCube(size: 2 | 3): CubeState {
+  const n = size === 2 ? 4 : 9;
+  return {
+    size,
+    faces: {
+      U: Array(n).fill(0),  // White
+      D: Array(n).fill(1),  // Yellow
+      F: Array(n).fill(2),  // Green
+      B: Array(n).fill(3),  // Blue
+      R: Array(n).fill(4),  // Red
+      L: Array(n).fill(5)   // Orange
+    }
+  };
+}
+
+function applyMove(state: CubeState, move: Move): CubeState {
+  // Clone state
+  const newState = JSON.parse(JSON.stringify(state));
+  
+  // Apply rotation logic based on move
+  // ... (standard cube rotation algorithms)
+  
+  return newState;
+}
+
+function scramble(state: CubeState, moves: Move[]): CubeState {
+  let current = state;
+  for (const move of moves) {
+    current = applyMove(current, move);
+  }
+  return current;
+}
+
+═══════════════════════════════════════════════════════════════════════
+FILE 5: server/biollm/domains/cube/cube-projection.ts
+═══════════════════════════════════════════════════════════════════════
+
+/**
+ * Π_cube: Project cube state into cognitive engine.
+ */
+
+import { computeCubeManifold } from './manifold-sensor';
+import { hashCubeState } from './cube-state';
+
+interface CubeProjection {
+  domain: 'cube';
+  address: string;
+  coordinates: { u: number; v: number };  // Synthetic for API compatibility
+  curvature: number;
+  threshold: 'euclidean' | 'quasi' | 'riemannian';
+}
+
+function projectCubeToManifold(state: CubeState): CubeProjection {
+  const sensor = computeCubeManifold(state);
+  const stateHash = hashCubeState(state);
+  
+  return {
+    domain: 'cube',
+    address: `cube:${stateHash}`,
+    coordinates: {
+      u: sensor.K,  // Use K as u-coordinate
+      v: sensor.perFace['F'].E  // Use front face entropy as v
+    },
+    curvature: sensor.K,
+    threshold: sensor.threshold
+  };
+}
+
+═══════════════════════════════════════════════════════════════════════
+FILE 6: server/biollm/domains/cube/amoeba-training.ts
+═══════════════════════════════════════════════════════════════════════
+
+/**
+ * Amoeba Training: 2x2 cube curriculum.
+ */
+
+interface AmoebaResult {
+  scramble: Move[];
+  solution: Move[];
+  cycles: number;
+  K_initial: number;
+  K_final: number;
+  proteinFormed: boolean;
+  proteinId?: string;
+}
+
+async function runAmoebaTraining(scrambleDepth: number): Promise<AmoebaResult> {
+  // 1. Create solved 2x2
+  let state = createSolvedCube(2);
+  
+  // 2. Generate random scramble
+  const scrambleMoves = generateRandomMoves(scrambleDepth);
+  state = scramble(state, scrambleMoves);
+  
+  // 3. Compute initial K
+  const initial = computeCubeManifold(state);
+  
+  // 4. Run cognitive loop to solve
+  // Uses existing tier router, geodesic search, etc.
+  const result = await cognitiveLoopForCube(state);
+  
+  // 5. Return metrics
+  return {
+    scramble: scrambleMoves,
+    solution: result.solutionMoves,
+    cycles: result.cycles,
+    K_initial: initial.K,
+    K_final: result.finalK,
+    proteinFormed: result.proteinFormed,
+    proteinId: result.proteinId
+  };
+}
+
+═══════════════════════════════════════════════════════════════════════
+VERIFICATION TESTS (All must pass)
+═══════════════════════════════════════════════════════════════════════
+
+// K Behavior
+TEST K-1: createSolvedCube(3) → K = 0
+TEST K-2: solved + R → K ≥ 0.40
+TEST K-3: solved + R + R' → K < 0.05
+TEST K-4: global rotation → K unchanged
+
+// Entropy
+TEST E-1: solved face → E_f = 0
+TEST E-2: half/half face → E_f ≈ 0.387
+
+// Displacement  
+TEST D-1: solved sticker → d_s = 0
+
+// Tier Routing
+TEST T-1: K = 0.03 → Reflex
+TEST T-2: K = 0.10 → Heuristic
+TEST T-3: K = 0.70 → Creative
+
+// Protein Formation
+TEST P-1: R once → no protein
+TEST P-2: R × 5 → protein LP_AMB_01
+TEST P-3: R after protein → Reflex, 1 cycle
+TEST P-4: RU → 2-move solution (non-abelian proof)
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ K = 0 for solved cube
+✓ K normalized to [0,1]
+✓ Thresholds empirically meaningful
+✓ E_f uses Shannon entropy correctly
+✓ D_f uses Euclidean distance correctly
+✓ All 12 verification tests pass
+✓ Proteins form from repeated patterns
+✓ Reflexes fire on recognition
+✓ Non-abelian composition proven (RU ≠ UR)
+
+═══════════════════════════════════════════════════════════════════════
+
+Summary: What GPT-5 Contributed
+AspectBefore GPT-5After GPT-5Eᵢ"Disorder of face"Shannon entropy / log(6)Dᵢ"Distance from home"Euclidean displacementKUnbounded, arbitraryNormalized [0,1], meaningfulThresholds0.3/0.7 (guessed)0.05/0.40 (derived)Tests7 basic tests12+ rigorous testsΩConstant noise0 (not needed with normalization)
+
+Remaining Decisions Before Execution
+Decision 1: NSG Pruning Schedule
+OPTIONS:
+  A) Prune after every N operations (e.g., N=100)
+  B) Prune on a timer (e.g., every 60 seconds)
+  C) Prune when protein count exceeds threshold
+  
+RECOMMENDATION: Option A (every 100 operations)
+  - Deterministic
+  - Scales with usage
+  - Easy to test
+Decision 2: Protein Decay Rate
+OPTIONS:
+  A) No decay (proteins live forever unless pruned)
+  B) Linear decay (lose X mass per epoch without use)
+  C) Exponential decay (lose X% mass per epoch)
+  
+RECOMMENDATION: Option B (linear decay)
+  - decayRate = 0.01 mass per 100 operations without use
+  - Protein with mass 1.0 dies after 10,000 idle operations
+  - Active proteins maintain/grow mass
+Decision 3: Semantic Eᵢ (Defer to Phase 9?)
+OPTIONS:
+  A) Define now (before Phase 8)
+  B) Defer to Phase 9 (after cube validation)
+  
+RECOMMENDATION: Option B (defer)
+  - Phase 8 proves architecture on cube
+  - Semantic Eᵢ is more complex (embedding-based)
+  - Don't delay cube validation
+
+Final Status
+BEFORE GPT-5 REVIEW:
+  - Architecture conceptually sound
+  - Implementation details fuzzy
+  - Risk of "uncalibrated vibe meter"
+
+AFTER GPT-5 REVIEW:
+  - E, D, K precisely defined
+  - Normalization makes thresholds meaningful
+  - Test suite is rigorous
+  - Implementation path is clear
+
+REMAINING:
+  - Confirm NSG pruning schedule (recommend: every 100 ops)
+  - Confirm decay rate (recommend: 0.01 per 100 idle ops)
+  - Defer semantic Eᵢ to Phase 9
+  
+THEN: Greenlight Phase 8 execution
+
+The mathematics is now solid. Ready to lock in the final parameters and execute Phase 8.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

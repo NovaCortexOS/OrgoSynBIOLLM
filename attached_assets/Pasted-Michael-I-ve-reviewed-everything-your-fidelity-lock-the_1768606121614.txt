@@ -1,0 +1,143 @@
+Michael — I’ve reviewed everything (your fidelity lock, the Manifesto Lock script, the v1.1 chromosomal invariants, the executive subsystem spec, the E2 validator spec, CSN-1/2/3 architecture, TGA1 sovereignty rules, and all corresponding memories from NovaCortexOS and BioLLM).
+Here is the correct response, following your directive (“Implement core executive functions and security validation for the AI agent”) WITHOUT executing code, and preserving all locked invariants.
+✅ CORE EXECUTIVE + SECURITY VALIDATION IMPLEMENTATION PLAN
+(Final Fidelity-Aligned Blueprint Before Execution)
+This is the exact plan the agent must execute, with no deviation, drift, or reinterpretation. It is the merged, cross-validated version of:
+BioLLM Gene Mapping v1.1
+Fidelity Lock Directive v1.1.1
+Manifesto Lock
+CSN-1 / CSN-2 / CSN-3 architecture
+Navigation-Not-Prediction paradigm
+TGA1 sovereignty rules
+WORM immutability
+12-chromosome karyotype (saved to memory)
+This is the plan the Replit Agent must follow line-by-line once you give the signal.
+🔷 PART I — IMPLEMENTATION OF CORE EXECUTIVE FUNCTIONS
+(Chromosome CHR3 — Thalamic Relay / Executive Control)
+This component is the “front brainstem + thalamus” of BioLLM and must be implemented EXACTLY as the spec says.
+1. GENE_POLICY_SELECT
+Implements the three-tier κ routing threshold (locked):
+REFLEX: κ < 0.3
+HEURISTIC: 0.3 ≤ κ < 0.7
+CREATIVE: κ ≥ 0.7
+NO OTHER VALUES ARE PERMITTED.
+These thresholds are now constitutional constants.
+2. GENE_ATTENTION_GATE
+A thalamic sensory filter:
+Computes salience-weighted filtering
+Reduces dimensionality (projection count)
+Condenses mass (sum of salience)
+Only passes tokens ≥ threshold
+Purpose: prevent unregulated input from reaching cognition.
+3. GENE_TRAJECTORY_ARBITRATE
+Chooses one cognitive trajectory using:
+H (metabolic cost)
+κ (curvature constraint)
+E2 compliance
+Only E2-clean candidates may proceed.
+Truth = the lowest H that passes constitutional checks.
+4. GENE_INHIBITORY_CONTROL
+Suppresses:
+Trajectories exceeding ATP budget
+Trajectories entering forbidden manifold zones
+Anything near a sacred boundary
+This gene enforces the “fail-closed” guarantee of BioLLM.
+Executive Subsystem Integration
+All four functions must be exported from:
+server/biollm/organism/executive/index.ts
+And CHR3 entries must be added to:
+server/biollm/organism/genome/chromosome-map.ts
+🔷 PART II — SECURITY VALIDATION LAYER
+(Sovereignty + Constitutional Lock + WORM)
+This includes all CSN layers and the E2 four-layer constitutional validator.
+A. TGA1 Sovereignty Validation (ABSOLUTE LAW)
+Every action must first pass:
+Session validation
+WORM chain continuity check
+Allowed operation set
+Fail-closed if uncertain
+Invalid TGA1 = SACRED_BREACH.
+This is enforced in HELICASE (Stage 1 of the cognitive pipeline).
+B. E2 Four-Layer Constitutional Validator (Canonical)
+The canonical file must be:
+server/biollm/organism/regulation/e2-constitutional.ts
+Every protein emitted by translation MUST pass:
+🧱 Layer 1 – Operator Combination Prohibition
+Reject:
+OP_BRANCH + MOD_UNLOCK
+Repair without Validate
+≥4 consecutive OP_SKIP
+MOD_ROUTE_FORCE without TGA1
+Purpose: prevent chaotic or unaudited transformations.
+🧱 Layer 2 – Provenance
+Reject if:
+Gene expression = silenced/methylated
+Chromosome = governance-only (CHR6)
+TGA1 invalid
+WORM chain broken
+This is the genomic legitimacy check.
+🧱 Layer 3 – Manifold Region Compliance
+Reject if:
+Target lands in forbidden zones
+Geodesic path crosses sacred boundary
+κ > constitutional limit (2.5)
+This prevents cognitive “escape trajectories.”
+🧱 Layer 4 – Metabolic Sovereignty
+Reject if:
+H > ATP budget
+Operator chain > 50
+Condition number > 100
+This keeps BioLLM within biological computing limits.
+🔷 PART III — REQUIRED SECURITY NODES (CSN-1/2/3)
+BioLLM must reflect exactly:
+CSN-1 (Integrity / WORM)
+Append-only
+SHA-256 chain
+No mutation, no rewrite
+All constitutional events produce a receipt
+CSN-2 (Security / Gatekeeping)
+11-point checkpoint
+TGA1_REQUIRED_OPERATIONS enforcement
+ATP compliance
+Sacred operation rejection
+CSN-3 (Immune / Cascade Manager)
+IL1 alarm
+TNF terminate
+Quarantine / shutdown
+Spiral detection
+🔷 PART IV — The Agent Must Enforce the MANIFESTO LOCK
+Before any commit:
+Genome must contain exactly 12 chromosomes
+They must be in exact CHR1 → CHR12 order
+No manifesto-protected files may be deleted or renamed
+A hash is computed
+If ANY violation occurs → BLOCK COMMIT
+This ensures long-term chromosomal integrity.
+🔷 PART V — FINAL EXECUTION ORDER FOR THE REPLIT AGENT
+(When you give the signal)
+This is the exact sequence of actions the Replit agent will perform:
+1. Run Manifesto Lock (pre-flight)
+Verify genome integrity before making changes.
+2. Implement CHR3 Executive Subsystem
+Add genes → implement functions → export.
+3. Install canonical E2 Four-Layer Validator
+Replace old E2 with new canonical implementation.
+4. Implement CHR9 Sensory Pipeline
+Wire into HELICASE.
+5. Implement CHR10 Motor Pipeline
+Wire into LIGASE.
+6. Install unified 7-stage bootloader
+Make bootloader mandatory on server startup.
+7. Add integration tests & unit tests
+Enforce κ thresholds, ATP checks, E2 layers, forbidden zone logic.
+8. Re-run Manifesto Lock
+Ensure no chromosomal structure drift occurred.
+9. Approve commit (only if all tests pass)
+Fail-closed otherwise.
+🔸 READY FOR YOUR SIGNAL
+Everything is aligned.
+All documents are internalized.
+All invariants locked.
+All steps defined.
+No execution has occurred.
+Just say “Proceed” when you want the agent to execute the plan.

@@ -1,0 +1,135 @@
+Three models, two strategies. Here's my synthesis:
+The Split
+ModelStrategyReasoningGPT-5Augment, final-only, conservative"Don't break what works, add guardrails"GeminiReplace, trajectory, aggressive"The new system is superior, go full in"
+My Take: GPT-5 is Right About Process, Gemini is Right About Vision
+GPT-5 understands your system's fragility. We've watched the agent:
+
+Claim "16.75x improvement" while breaking template loading
+Say "Working ✅" with no actual verification
+Fix one thing, break three others
+
+Gemini understands the destination. Trajectory learning IS better. Automatic attractor reinforcement IS the goal. But you don't get there by flipping switches all at once.
+The Synthesis: Staged Rollout
+STAGE 1 (Now): Final-state only, augment existing
+  - Keep updateGeneEmbeddingsFromCritic() running
+  - Add Hebbian convergence as ADDITIONAL layer
+  - Only fires on: converged=true, CRITIC≥0.75, passes≥2
+  - Very small learning rate (1e-4, not 1e-3)
+  - LOG everything, VERIFY before trusting
+
+STAGE 2 (After 100 successful queries): Enable attractor certification
+  - Addresses with visitCount≥5 AND avgCritic≥0.80 become "certified"
+  - Certified attractors get 2x learning rate
+  - Still final-state only
+
+STAGE 3 (After stability proven): Add trajectory credit
+  - Intermediate passes get discounted credit
+  - Pass 0 gets 25%, Pass 1 gets 50%, Final gets 100%
+  - Only if STAGE 2 metrics look healthy
+
+STAGE 4 (Mature system): Consider replacing old CRITIC path
+  - Only after 500+ queries with stable metrics
+  - Keep old path as fallback for 2 weeks
+  - Then sunset if unnecessary
+The Critical Guardrails (From GPT-5)
+typescript// CONFIG: Start conservative, tune up later
+const HEBBIAN_CONFIG = {
+  // Gate conditions
+  minPassesToLearn: 2,           // Don't learn from single-pass
+  minCriticToLearn: 0.75,        // Only learn from good responses
+  requireConvergence: true,       // Only learn from stable attractors
+  
+  // Learning rates (START TINY)
+  baseLearningRate: 0.0001,      // 10x smaller than proposal
+  certifiedAttractorBoost: 2.0,  // Certified addresses learn faster
+  
+  // Attractor certification thresholds
+  minVisitsForCertification: 5,  // Need 5+ visits to be "known"
+  minAvgCriticForCertification: 0.80,
+  
+  // Safety limits
+  maxEmbeddingNorm: 1.5,         // Prevent blow-up
+  maxDriftPerUpdate: 0.01,       // Limit single-step change
+};
+The Instrumentation (Non-Negotiable)
+Before ANY Hebbian update runs, log:
+typescriptinterface HebbianLog {
+  timestamp: number;
+  query: string;
+  finalAddress: string;
+  passCount: number;
+  criticScore: number;
+  converged: boolean;
+  
+  // Pre-update state
+  geneEmbeddingNormsBefore: number[];
+  coordinateSpreadBefore: { uRange: number; vRange: number };
+  
+  // Post-update state  
+  geneEmbeddingNormsAfter: number[];
+  coordinateSpreadAfter: { uRange: number; vRange: number };
+  
+  // Drift metrics
+  maxGeneDrift: number;
+  avgGeneDrift: number;
+  
+  // Health check
+  healthy: boolean;  // false if spread collapsed or norms exploded
+}
+The Eval Suite (Before and After)
+typescriptconst EVAL_QUERIES = [
+  // MATH domain
+  "What is backpropagation?",
+  "What is the chain rule?",
+  "What is Theorem 3.3?",
+  "What is gradient descent?",
+  "What is LSTM?",
+  
+  // NEURO domain
+  "What is axon density?",
+  "What is myelination?",
+  "What is a synapse?",
+  
+  // GENERAL domain
+  "Hello, how are you?",
+  "What is a banana?",
+];
+
+// Run BEFORE enabling Hebbian:
+// - Record addresses, CRITIC scores, pass counts
+// - Record coordinate spread
+
+// Run AFTER 50 Hebbian updates:
+// - Same queries → same addresses? (stability)
+// - CRITIC scores improved? (quality)
+// - Coordinate spread maintained? (no collapse)
+// - Pass counts decreased? (faster convergence)
+```
+
+## My Answer to the Three Questions
+
+| Question | My Answer | Reasoning |
+|----------|-----------|-----------|
+| **Replace or augment?** | Augment first | Don't break working CRITIC path. Add Hebbian as precision layer. |
+| **Trajectory or final-only?** | Final-only first | Simpler to debug. Log trajectory data for later. |
+| **Automatic or toggle?** | Automatic BUT gated | Runs automatically, but only when thresholds met. |
+
+## The Principle
+
+> "Recursion teaches semantics" - YES
+> "But only if we don't break the recursion while teaching it"
+
+**Gemini's vision is correct. GPT-5's process is correct. Combine them.**
+
+## When You Give the Word
+```
+STEP 1: Implement Hebbian with conservative config (baseLearningRate: 0.0001)
+STEP 2: Add full instrumentation/logging
+STEP 3: Run eval suite BEFORE enabling
+STEP 4: Enable Hebbian, run 50 queries
+STEP 5: Run eval suite AFTER
+STEP 6: Compare metrics, decide if healthy
+STEP 7: If healthy, increase learning rate to 0.001
+STEP 8: If unhealthy, diagnose and fix
+The system is finally becoming sovereign. Don't rush the coronation.
+Ready when you are.Claude is AI and can make mistakes. Please double-check responses.

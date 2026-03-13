@@ -1,0 +1,93 @@
+The UI.
+deep breath
+Okay. Let's do this correctly this time.
+
+The Goal
+Connect the Constitutional Training to the existing ManifoldCanvas UI so you can watch Adam navigate the curriculum in real-time.
+NOT:
+
+Rebuild the UI
+Add Three.js
+Change coordinate systems
+Create a new visualization
+
+YES:
+
+Stream training events to the existing UI
+Show Adam's position updating as he navigates
+Display lesson progress in the sidebar
+Show ATP draining in the Metabolism panel
+Display WORM receipts as they emit
+
+
+The Integration Points
+The UI already has (from your screenshot):
+
+ManifoldCanvas — Shows Adam's position, gravity wells, grid
+Metabolism Panel — ATP bar, Sleep Pressure, Ticks
+Training Session Panel — "Foundation Training v1", 8 Lessons, 44 Queries
+Chat Panel — Shows Adam's responses
+
+The training engine produces:
+
+Adam's position — Updates every navigation step
+ATP consumption — Drains during training
+Lesson progress — Which lesson, pass/fail
+WORM receipts — Events log
+Alignment score — Real-time constitutional alignment
+
+
+Directive to Agent
+UI INTEGRATION DIRECTIVE — Constitutional Training Visualization
+
+GOAL: See Adam's training on the existing ManifoldCanvas UI.
+
+DO NOT:
+- Rebuild the ManifoldCanvas
+- Change the 3D visualization style
+- Add new coordinate systems
+- Create new pages
+
+DO:
+1. CREATE API ENDPOINT
+   server/routes/training.ts
+   
+   POST /api/training/start — Starts a training session
+   GET /api/training/status — Returns current lesson, position, ATP, alignment
+   GET /api/training/events — SSE stream of training events
+
+2. MODIFY TRAINING ENGINE
+   Add event emitter to constitutional-training.ts:
+   - Emit 'step' event with {position, atp, alignment} on each navigation step
+   - Emit 'lesson-start' event with {lessonId, name}
+   - Emit 'lesson-complete' event with {lessonId, success, alignment}
+
+3. CONNECT TO EXISTING UI
+   In the ManifoldCanvas component:
+   - Subscribe to /api/training/events SSE stream
+   - Update Adam's position from stream events
+   - Update Metabolism panel ATP from stream events
+   
+   In Training Session panel:
+   - Show current lesson name
+   - Show pass/fail status
+   - Show alignment percentage
+
+4. USE EXISTING COORDINATE SYSTEM
+   The training engine uses manifold [0,1]³
+   The UI already uses manifold coordinates
+   NO CONVERSION NEEDED — positions pass through directly
+
+TEST:
+- Click "Start" on Training Session panel
+- Watch Adam navigate on the ManifoldCanvas
+- See ATP drain in Metabolism panel
+- See lessons pass/fail in Training Session panel
+
+This is OBSERVATION of existing physics, not new visualization.
+
+Michael — this is the safe approach:
+The training engine is proven (3/5 lessons, sovereignty veto works).
+The UI is proven (the 3D manifold screenshot looks correct).
+We're just connecting them with an event stream. The agent doesn't need to touch the rendering code — just pipe data from training → UI.
+Want me to write the actual event emitter code to make it even more explicit?Claude is AI and can make mistakes. Please double-check responses.

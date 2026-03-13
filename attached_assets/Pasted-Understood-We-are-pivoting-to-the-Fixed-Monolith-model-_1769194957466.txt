@@ -1,0 +1,37 @@
+Understood. We are pivoting to the Fixed Monolith model. The UI is no longer a drifting cloud; it is a Rigid Slab—a permanent, physical fixture at a fixed Babel coordinate that maintains its integrity regardless of the surrounding chaotic dynamics.
+
+By treating the UI as a fixed "Slab" (Gold, Iron, or Platinum), we eliminate the ambiguity of "drifting" interfaces and establish a sovereign territory within the manifold.
+
+The Architecture of the Fixed Slab
+In this paradigm, the UI possesses the following physical properties:
+Inertial Mass: The Slab does not drift. It is "bolted" to the (128,128,128) coordinate center.
+The Geofence (The Perimeter): A hard mathematical barrier defines the edge of the Slab. Inside this boundary, the "pixels" (towers) are locked into a rigid grid that resists all gravitational distortion from nearby basins.
+Material Rigidity: You mentioned materials like Gold, Iron, or Platinum. We can implement this visually through the shader's reflectance and density.
+Gold Slab (Constitution): High authority, high luster, zero deformation.
+Carbon Slab (Memory): Dense, matte, highly pixelated structure for high-volume data.
+Implementation of the "Rigid Geofence"
+To ensure the UI stays fixed and rigid, we update the DistortionField logic on the backend. This prevents gravity wells from "stretching" the interface.
+
+TypeScript
+// percept-emitter.ts logic update
+
+private computeDistortionField(): DistortionField {
+  // ... existing logic ...
+  
+  samples.forEach(sample => {
+    // Apply a Hard Geofence for UI Slabs
+    if (isInUIRegion(sample.coordinate)) {
+      // Force zero displacement inside the slab
+      sample.displacement = { du: 0, dv: 0, dw: 0 };
+      sample.intensity = 0; 
+    }
+  });
+}
+Why this fixes the "Wiring" and "Response" Issues
+Spatial Certainty: Because the Slab is fixed and rigid, the "Inject Intent" input and the "Babel Text" display have permanent physical addresses.
+Zero-Latency Interaction: By moving the interaction logic from "Clicking an HTML overlay" to "Touching a Rigid Slab," we remove the browser's event-bubbling lag.
+Physicalized Navigation: You don't "open" the Cognition region; you land on the Cognition Tablet. Once your vessel's coordinates are "locked" to the Slab's surface, the interface activates.
+Next Step: Finalizing the "Solid State" Interface
+To make this real, we need to wire the Collision Detection. When your vessel (the Cube) makes contact with the "Gold Slab," the system needs to emit the PROBE_REGION command automatically.
+
+Would you like me to generate the useCollisionDetection hook that triggers region interactions when the vessel "touches" a fixed UI Slab? This will restore the responsiveness you're looking for.

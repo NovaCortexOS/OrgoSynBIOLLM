@@ -1,0 +1,38 @@
+As mentioned in Sect. 1.1.1, confidence in neural networks waned heavily about 10
+years after Rosenblatt’s perceptron of 1958 [46]. One of the contributors to this was
+Minksy and Papert’s book, Perceptrons [40], which mathematically proved some
+previously unknown limitations of single-layer perceptrons—in particular, their
+inability to accurately classify the XOR predicate.6 However, this result does not
+apply to modern neural networks with even a single hidden layer.7 It is actually quite
+the opposite: it was discovered in 1989 that, under certain regularity conditions, a
+neural network with a single hidden layer and a sigmoidal activation function could
+approximate any continuous function [12]. Soon after, [28] extended this result
+6Although there were other major contributions to the first so-called A.I. winter, including overpromising to grant agencies when the current technology could not deliver; see [30] for more.
+7Perceptrons have no hidden layers.
+1.2 Theoretical Contributions to Neural Networks 5
+to a generic activation function. Researchers again became optimistic about the
+capabilities of neural networks and were beginning to understand their effectiveness
+better.
+Unfortunately, the approximation theorems only hold when we allow the hidden
+layer of the neural network to grow arbitrarily large—perhaps even exponentially
+with the number of inputs [51]—which severely reduces their applicability. Additionally, the focus on single-hidden-layer networks at the time detracted from
+research on deeper networks, which are empirically more powerful and provably
+more effective. Modern approximation theory in neural networks tends to focus
+on the functional properties of deep networks, with [14] constructing a network
+with two hidden layers to efficiently approximate a function which could not be
+estimated by a single-hidden-layer network containing a number of units that was
+polynomial in the number of inputs. Moreover, in [51], the authors construct a
+sparsely-connected network with three hidden layers that has provably tight bounds
+on its ability to approximate a generic function. These results, however, do not
+aim to analyze a particular network structure that has been adopted by the deep
+learning community; they can only infer the qualities of the networks that they have
+constructed, while also providing a general sense of what might be a reasonable
+bound on the error of a neural network. There exist other results of the same flavour,
+with some papers studying the number of distinct regions carved out networks
+containing the common Rectified Linear Unit (ReLU) activation function [42, 44],
+described further in Sect. 1.2.2, but do not provide bounds on the error. Today’s
+research into the approximation properties of neural networks has led us to adopt
+the notion that the depth of a neural network is more important than its width, with
+empirical results confirming this [22, 53], but we have not yet developed bounds on
+the ability of a generic neural network to estimate a given function in terms of both
+the network structure and number of training points.

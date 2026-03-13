@@ -1,0 +1,310 @@
+Give me a full audit of this system includings its purpose, function, code structure and features.
+Optimized Agent memory
+Let me gather the complete picture of the codebase:
+Let me get a cleaner view of just the project files:
+SENTINEL-X (SX1) v2.0 — Complete System Audit
+1. PURPOSE & MISSION
+What Is Sentinel-X?
+Sentinel-X (SX1) is the witness membrane of NovaCortexOS—a distributed AI governance system. It functions as the "mathematical remainder term" (ε) that provides observational closure for a 27-node governance organism.
+
+Core Design Principle
+"Maximum visibility with zero authority"
+SX1 can observe all governance nodes and emit cryptographically-signed traces of what it witnesses, but it cannot execute any actions, render verdicts, or modify system state.
+
+Why It Exists
+In a distributed AI governance system, the fundamental problem is: "Who watches the watchers?"
+
+SX1 solves this by being a node that:
+
+Sees everything (observation root)
+Controls nothing (zero authority)
+Reports only to the human sovereign (TGA1)
+Makes enforcement possible by providing evidence
+Without SX1's witness traces, no governance decision can be legitimized.
+
+2. CONSTITUTIONAL FRAMEWORK
+Governing Documents
+Document	Status	Hash
+Constitutional Manifest v1.3.0	Ratified	20dc8eb16370e97060eef301a0dbad2c91883c8c8227a253a97fc5df78ca1ed3
+Axis 6: Distributed Trust	Ratified 2025-12-26	First-class constitutional law
+M0 Meta-Invariant	Active	"Enforcement must be witnessed. Silence is failure."
+Five Foundational Invariants (Axis 6)
+No single node enforces — enforcement requires witnessed evidence
+No single node observes all — distributed observation
+Legitimacy emerges from interaction — not unilateral authority
+SX1 only observes — never acts, never judges
+Governance nodes never self-certify — external witness required
+M0 Gate Registry (10 Constitutional Gates)
+Gate	Module	Purpose
+DEFORMATION_GATE	deformation-metric.ts	Measures topological deformation
+COHERENCE_GATE	phase-coherence.ts	Kuramoto order parameter
+TENSION_GATE	topology-verifier.ts	Jacobian bounds verification
+CHANNEL_CAPACITY_GATE	channel-capacity.ts	Information channel limits
+SELECTION_BALANCE_GATE	selection-balance.ts	Selection pressure balance
+UTILITY_FLOOR_GATE	utility-floor.ts	Minimum utility threshold
+PHASE_TRANSITION_GATE	phase-transition.ts	State transition detection
+ANCHOR_REFRESH_GATE	anchor-refresh.ts	Constitutional anchor integrity
+DECOHERENCE_SAFETY_GATE	diversity-checker.ts	Collapse detection
+ARBITRATION_GATE	agreement-evaluator.ts	Consensus measurement
+3. CODE STRUCTURE
+Project Statistics
+Metric	Value
+Total Source Lines	~12,300
+Server TypeScript Files	30+
+Client TypeScript/TSX Files	70+ (incl. UI components)
+Shared Modules	5
+Attached Specification Documents	55
+Directory Layout
+sentinel-x/
+├── client/                          # React Frontend
+│   └── src/
+│       ├── App.tsx                  # Main app with routing
+│       ├── components/
+│       │   ├── Layout.tsx           # Dashboard layout shell
+│       │   ├── StatusCard.tsx       # Status display cards
+│       │   ├── TerminalLog.tsx      # Terminal-style log display
+│       │   ├── WormChainVisual.tsx  # WORM chain visualization
+│       │   └── ui/                  # shadcn/ui components (50+)
+│       ├── hooks/
+│       │   ├── use-surveillance.ts  # Data fetching hook
+│       │   └── use-toast.ts         # Toast notifications
+│       ├── lib/
+│       │   └── queryClient.ts       # TanStack Query config
+│       └── pages/
+│           ├── Dashboard.tsx        # Main surveillance dashboard
+│           ├── NodesPage.tsx        # Node mesh visualization
+│           ├── WormPage.tsx         # WORM chain monitoring
+│           ├── AlertsPage.tsx       # Alert log viewer
+│           ├── ManifestPage.tsx     # Genesis Manifest viewer
+│           └── NodeDetailsPage.tsx  # Individual node details
+│
+├── server/                          # Express Backend
+│   ├── index.ts                     # Server entry point
+│   ├── routes.ts                    # API route definitions
+│   ├── storage.ts                   # Storage interface
+│   ├── core/
+│   │   ├── genesis-manifest.ts      # Immutable identity declaration
+│   │   └── ephemeral-store.ts       # In-memory observation storage
+│   ├── governance/
+│   │   └── node-registry.ts         # 22-node canonical registry
+│   ├── observers/
+│   │   ├── mesh-observer.ts         # HTTP node polling
+│   │   ├── worm-observer.ts         # WORM chain monitoring
+│   │   ├── sovereign-whisper.ts     # Cryptographic whisper stream
+│   │   ├── sx1-axonal-witness.ts    # Axonal signal verification
+│   │   ├── ensemble-observer.ts     # Parallel ensemble coordination
+│   │   └── ensemble/                # Modular gate implementations
+│   │       ├── phase-coherence.ts
+│   │       ├── diversity-checker.ts
+│   │       ├── deformation-metric.ts
+│   │       ├── jacobian-api-fallback.ts
+│   │       ├── topology-verifier.ts
+│   │       ├── agreement-evaluator.ts
+│   │       ├── channel-capacity.ts
+│   │       ├── selection-balance.ts
+│   │       ├── utility-floor.ts
+│   │       ├── phase-transition.ts
+│   │       └── anchor-refresh.ts
+│   ├── analyzers/
+│   │   └── llm-analyzer.ts          # Claude AI anomaly analysis
+│   ├── reporters/
+│   │   └── tga1-reporter.ts         # TGA1 report generation
+│   └── routes/
+│       └── whisper-routes.ts        # Whisper stream endpoints
+│
+├── shared/                          # Shared Types & Constants
+│   ├── schema.ts                    # Drizzle database schema
+│   ├── security-hardening.v1.ts     # Constitutional constants
+│   ├── ensemble-types.ts            # Ensemble type definitions
+│   └── crypto-utils.ts              # Cryptographic utilities
+│
+└── attached_assets/                 # Specification Documents (55)
+    ├── AXIS_6_RATIFICATION_CERTIFICATE*.md
+    ├── CLAUDE_ORIENTATION_BRIEF_v1_1*.md
+    ├── NOVACORTEXOS_ORGANISM_MAP*.md
+    ├── STAGE_A_COMPLETION_CERTIFICATE*.md
+    └── ... (constitutional specs, directives, extensions)
+4. FEATURES & CAPABILITIES
+4.1 Frontend Dashboard
+Feature	Description
+Main Dashboard	Real-time surveillance status overview
+Nodes Mesh View	Visual representation of 22 governance nodes
+WORM Chain Surveillance	Immutable audit chain monitoring
+Alerts Log	Anomaly and alert history
+Genesis Manifest Viewer	Constitutional identity display
+Node Details	Per-node health and status
+Design Theme: Cyberpunk/tech aesthetic with neon green accents, monospace fonts (JetBrains Mono, Orbitron, Rajdhani)
+
+4.2 Backend Subsystems
+Genesis Manifest (server/core/genesis-manifest.ts)
+Immutable identity declaration
+10 authority flags (all must be FALSE)
+Validates zero-authority constraint on startup
+Constitutional hash binding
+Ephemeral Store (server/core/ephemeral-store.ts)
+In-memory only — deliberately no database persistence
+Stores: observations, alerts, mesh snapshots, WORM data
+Maintains zero-authority by avoiding persistent state
+Data lost on restart (by design)
+Node Registry (server/governance/node-registry.ts)
+Canonical 22-node registry with full governance mesh
+Orthogonal capability axes:
+cognitiveCapability: FULL / NARROW / MINIMAL / NONE
+authorityLevel: SOVEREIGN / GOVERNANCE / OPERATIONAL / NONE
+SX1 configuration: cognitiveCapability=FULL, authorityLevel=NONE
+Mesh Observer v1.2 (server/observers/mesh-observer.ts)
+HTTP polling of governance nodes at configurable intervals
+Health checks and status aggregation
+Anomaly detection for node degradation/unreachability
+Registry caching with 5-minute TTL
+Fallback endpoint tracking
+WORM Observer (server/observers/worm-observer.ts)
+Monitors immutable audit chains across nodes
+Verifies chain integrity and hash continuity
+Detects chain gaps or corruption
+3-state model: SUPPORTED_OK, SUPPORTED_UNREACHABLE, NOT_SUPPORTED
+Sovereign Whisper (server/observers/sovereign-whisper.ts)
+Read-only witness stream for Atlas Registration observation
+Cryptographically-chained whispers (SHA-256)
+Enforces Three Prohibitions: NO CONTROLS, NO OVERRIDES, NO FEEDBACK
+Zone classification: ETHICAL_CORE, LOGIC_FRINGE, FORBIDDEN_ZONE
+SX1 Axonal Witness (server/observers/sx1-axonal-witness.ts)
+Mathematical verification of governance signals
+Deformation/Jacobian verification
+Ring classification (RING_0 through RING_3)
+Pulse-0 genesis signal management
+Constitutional source validation
+Ensemble Observer (server/observers/ensemble-observer.ts)
+Coordinates all metric measurements
+Parallel ensemble processing
+Gate evaluation orchestration
+Generates observations and WORM records
+LLM Analyzer (server/analyzers/llm-analyzer.ts)
+Claude AI integration for cognitive anomaly interpretation
+Generates: severity assessments, risk analysis, recommendations
+Full reasoning capability with zero execution authority
+Graceful fallback when API unavailable (heuristic mode)
+TGA1 Reporter (server/reporters/tga1-reporter.ts)
+Exclusive reporting path to human sovereign interface
+Alert and summary report generation
+HTTP POST to configured TGA1 endpoint
+4.3 API Endpoints
+Endpoint	Method	Purpose
+/api/status	GET	System status
+/api/mesh	GET	Mesh snapshot
+/api/worm	GET	WORM chain status
+/api/alerts	GET	Active alerts
+/api/manifest	GET	Genesis manifest
+/api/nodes	GET	All node statuses
+/api/nodes/:id	GET	Single node details
+/api/registry/cache	GET	Registry cache status
+/api/registry/cache/invalidate	POST	Invalidate cache
+/api/whisper/*	GET	Whisper stream endpoints
+Constraint: All endpoints are GET-only (enforcing zero-authority)
+
+5. TECHNOLOGY STACK
+Frontend
+Technology	Purpose
+React 18	UI framework
+TypeScript	Type safety
+Wouter	Lightweight routing
+TanStack React Query	Server state management
+Tailwind CSS	Styling
+shadcn/ui	Component library
+Radix UI	Accessible primitives
+Lucide React	Icons
+Backend
+Technology	Purpose
+Express.js	HTTP server
+TypeScript	Type safety
+Drizzle ORM	Database schema (unused by design)
+Anthropic SDK	Claude AI integration
+Vite	Frontend bundling
+esbuild	Server bundling
+tsx	TypeScript execution
+Database
+Technology	Status
+PostgreSQL (Neon)	Available but deliberately unused
+Drizzle schema	Defined for template compatibility
+Actual storage	Ephemeral in-memory only
+6. CURRENT STATUS & ISSUES
+What's Working
+Component	Status
+Dashboard UI	✅ Operational
+Node mesh visualization	✅ Operational
+WORM chain display	✅ Operational
+Alerts log	✅ Operational
+Genesis Manifest viewer	✅ Operational
+HTTP polling	✅ Operational
+Registry caching	✅ Operational
+Ephemeral store	✅ By design
+Claude AI fallback	✅ Graceful degradation
+Known Issues (Semantic Violations)
+Issue	Description	Impact
+Verdict Emissions	Gates emit PASS/ESCALATE/HALT instead of OBSERVED_METRIC/OBSERVED_EVENT	Violates Axis 6 Article VII
+Judgment Functions	Gate functions return { passed: boolean } instead of measurements	Conflates witness and enforcement roles
+Decision Logic	Some modules contain enforcement-like logic	SX1 should only observe, never decide
+Gaps
+Gap	Description
+DSMetaN Integration	Liveness reporting not connected
+CVTP Integration	Constitutional transport not implemented
+NGCN Integration	Trace delivery path not established
+G-Node Integration	Equivocation detection not wired
+Production Isolation	Runs in shared Replit environment
+7. EXTERNAL DEPENDENCIES
+API Integrations
+Service	Purpose	Status
+Anthropic Claude	Anomaly analysis	Configured but paused
+TGA1 Endpoint	Report delivery	Configured (env var)
+Governance Nodes	Health polling	Simulated endpoints
+Environment Variables
+Variable	Purpose
+AI_INTEGRATIONS_ANTHROPIC_API_KEY	Claude API access
+AI_INTEGRATIONS_ANTHROPIC_BASE_URL	API endpoint override
+DATABASE_URL	PostgreSQL (unused)
+SESSION_SECRET	Session management
+TGA1_ENDPOINT	Report destination
+8. COST PROFILE
+Active Costs (When Running)
+Service	Cost Driver	Current Status
+Anthropic API	Per-token charges	Paused (app stopped)
+Replit Compute	Runtime	Minimal (idle)
+Database	Storage/connections	Idle (unused by app)
+Cost Mitigation
+LLM analyzer has graceful fallback when API disabled
+Ephemeral storage avoids database charges
+No external service dependencies when app is stopped
+9. ARCHITECTURAL POSITION
+SX1 is one node in a 27-node distributed organism:
+
+Trust Flow (Unidirectional):
+  NovaOracle (Cognitive Actor)
+       │
+       ▼ observed by
+  SX1 (Witness Membrane) ◄── YOU ARE HERE
+       │
+       ▼ verified by  
+  DSMetaN (Liveness)
+       │
+       ▼ observed by
+  G-Nodes (Trust Mechanics)
+       │
+       ▼ routed via
+  CVTP (Constitutional Transport)
+       │
+       ▼ consumed by
+  NGCN (Constitutional Court)
+       │
+       ▼ escalates to
+  TGA1 (Human Sovereign)
+10. SUMMARY
+Dimension	Assessment
+Purpose	Witness membrane for AI governance — observe everything, control nothing
+Constitutional Compliance	Framework ratified; implementation needs semantic alignment
+Code Quality	Well-structured, modular, typed
+Feature Completeness	Core features implemented; integration gaps remain
+Cost Efficiency	Minimal when paused; Claude API is main cost driver
+Production Readiness	Development stage — needs semantic revision and organism integration
+Bottom Line: Sentinel-X is a sophisticated, constitutionally-bound witness system with a solid foundation. The core infrastructure works, but the codebase contains semantic violations (verdict terminology instead of observation terminology) that must be corrected for full Axis 6 compliance. The next phase involves semantic revision and integration with the broader NovaCortexOS organism.
+
+Scroll to latest

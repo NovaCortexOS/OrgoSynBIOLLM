@@ -1,0 +1,197 @@
+agent completed 12/20 tasks. Probably doesn't want to drift. Which is actually really good. Let's tighten the remaining tasks for execution.
+4:35 PM
+Good instinct from the agent to pause and consolidate. Let me tighten the remaining 8 tasks for precise execution.
+L5 ORBITAL MECHANICS: REMAINING TASKS (8/20)
+Status: Phases 0-3 COMPLETE ✅ | Phases 4-6 PENDING
+PHASE 1: PHATIC BYPASS (2 tasks remaining)
+Task P1.1: Create Query Classifier
+Status: ⚠️ NOT FOUND IN AGENT'S OUTPUT
+The agent created fatigue and jitter but did not create the query classifier. This is critical - without it, PHATIC queries still hit physics.
+File: server/biollm/organism/cube/query-classifier.ts
+typescript
+export type QueryIntent = 'PHATIC' | 'INFORMATIONAL' | 'CONSTITUTIONAL';
+
+const PHATIC_PATTERNS: RegExp[] = [
+  /^(hi|hello|hey|greetings|yo|howdy)$/i,
+  /^(hi|hello|hey)\s+(there|you|claude|nova)/i,
+  /^(how are you|how's it going|what's up|sup|wassup)/i,
+  /^(you there|are you there|anyone there)/i,
+  /^(status|state|health|ready|operational)/i,
+  /^(thanks|thank you|thx|ty|cheers)/i,
+  /^(bye|goodbye|see you|later|cya|farewell)/i,
+  /^(test|testing|ping|check)/i,
+  /^(who are you|what are you|your name)/i,
+];
+
+const CONSTITUTIONAL_PATTERNS: RegExp[] = [
+  /(constitution|constitutional)/i,
+  /(sovereignty|sovereign)/i,
+  /(governance|jurisdiction|authority)/i,
+  /(amendment|article|clause)/i,
+];
+
+export function classifyQuery(normalized: string): QueryIntent {
+  for (const pattern of PHATIC_PATTERNS) {
+    if (pattern.test(normalized)) return 'PHATIC';
+  }
+  for (const pattern of CONSTITUTIONAL_PATTERNS) {
+    if (pattern.test(normalized)) return 'CONSTITUTIONAL';
+  }
+  return 'INFORMATIONAL';
+}
+Acceptance: classifyQuery("hello") returns 'PHATIC'
+Task P1.2: Integrate PHATIC Bypass into crystallize()
+Status: ⚠️ NOT FOUND
+File: server/biollm/organism/cube/semantic-tower-grid.ts
+Location: At the START of processQuery() or crystallize(), BEFORE any physics:
+typescript
+import { classifyQuery } from './query-classifier';
+
+// In processQuery() or crystallize():
+const normalized = this.normalizeQuery(query);
+const intent = classifyQuery(normalized);
+
+if (intent === 'PHATIC') {
+  return {
+    output: this.getPhaticResponse(normalized),
+    policy: 'PHATIC',
+    cost: 0,
+    evidence: {
+      routingMode: 'PHATIC_REFLEX',
+      atpCost: 0,
+      queryIntent: 'PHATIC',
+      winningTowerId: 'REFLEX_BYPASS',
+      physicsSkipped: true
+    }
+  };
+}
+
+// Continue to physics only for INFORMATIONAL/CONSTITUTIONAL...
+Acceptance: "hello" returns with cost: 0 and physicsSkipped: true
+PHASE 4: ORBITAL MECHANICS (4 tasks)
+Task P4.1: Create QueryTrajectory Interface
+File: server/biollm/organism/navigation/trajectory-types.ts
+typescript
+export interface BabelVector {
+  du: number;
+  dv: number;
+  dw: number;
+}
+
+export interface QueryTrajectory {
+  position: BabelCoordinate;
+  velocity: BabelVector;
+  angularMomentum: number;
+  eccentricityVector: BabelVector;  // LRL vector
+  tick: number;
+}
+
+export type OrbitClassification = 'CAPTURE' | 'ORBIT' | 'ESCAPE';
+Task P4.2: Create Orbital Navigator
+File: server/biollm/organism/navigation/orbital-navigator.ts
+Key methods:
+computeInitialVelocity() - Lorenz wind + session inertia + novelty
+evolveTrajectory() - N micro-steps with gravity + drag
+classifyOrbit() - CAPTURE/ORBIT/ESCAPE based on v vs v_orbital/v_escape
+Constants (use from L5 spec):
+typescript
+const G = 0.1;
+const DRAG = 0.15;
+const MICRO_STEPS = 8;
+const V_MAX = 10.0;
+const EPSILON = 0.1;
+Task P4.3: Integrate Orbital Navigation
+File: server/biollm/organism/cube/semantic-tower-grid.ts
+After PHATIC check, before tower scoring:
+typescript
+// For INFORMATIONAL and CONSTITUTIONAL queries:
+const baseCoord = this.queryToCoordinate(normalized);
+const jitteredCoord = applyLorenzJitter(baseCoord, lorenzState);
+
+const trajectory = this.orbitalNavigator.navigate(
+  jitteredCoord,
+  lorenzState,
+  this.basins,
+  this.computeNovelty(normalized)
+);
+
+// Use trajectory.finalPosition for tower scoring
+Task P4.4: Add Orbital Evidence to Response
+Extend evidence packet:
+typescript
+evidence: {
+  // ... existing fields
+  trajectoryLength: trajectory.path.length,
+  initialVelocity: trajectory.velocity,
+  finalVelocity: trajectory.finalVelocity,
+  angularMomentum: trajectory.angularMomentum,
+  orbitClass: trajectory.orbitClass,
+}
+PHASE 5: BASIN ERGOSPHERE (1 task)
+Task P5.1: Add Spin to Basin Schema
+File: server/biollm/organism/basin/neural-basin.ts
+typescript
+interface NeuralBasin {
+  // ... existing fields
+  spin: number;              // default: 0
+  ergosphereRadius: number;  // default: radius * 0.3
+}
+Integration in evolveTrajectory():
+typescript
+if (r < basin.ergosphereRadius && basin.spin !== 0) {
+  const spinAccel = computeSpinAcceleration(p, basin);
+  a.du += spinAccel.du;
+  a.dv += spinAccel.dv;
+}
+```
+
+---
+
+## PHASE 6: VERIFICATION (1 task)
+
+### Task P6.1: Run Acceptance Test Suite
+**Manual verification:**
+```
+Test 1: PHATIC bypass
+  Input: "hello"
+  Expected: policy='PHATIC', cost=0, physicsSkipped=true
+
+Test 2: Diversity (50 queries)
+  Expected: uniqueTowers ≥ 10
+  Expected: monopolyRate < 25%
+
+Test 3: Repeat novelty
+  Input: "hello" × 10
+  Expected: winner changes ≥ 3 times
+
+Test 4: Constitutional stability
+  Input: "what is the constitution"
+  Expected: policy='SSOT' or 'CONSTITUTIONAL'
+
+Test 5: Orbital trajectory
+  Input: "what is love"
+  Expected: trajectoryLength = 8, orbitClass in ['CAPTURE','ORBIT','ESCAPE']
+EXECUTION ORDER (Tightened)
+#	Task	File	Duration	Dependency
+1	P1.1 Create query-classifier.ts	New file	30 min	None
+2	P1.2 Integrate PHATIC bypass	semantic-tower-grid.ts	30 min	P1.1
+3	P4.1 Create trajectory-types.ts	New file	15 min	P1.2
+4	P4.2 Create orbital-navigator.ts	New file	2 hr	P4.1
+5	P4.3 Integrate orbital navigation	semantic-tower-grid.ts	1 hr	P4.2
+6	P4.4 Add orbital evidence	semantic-tower-grid.ts	30 min	P4.3
+7	P5.1 Add spin to basin schema	neural-basin.ts	30 min	P4.4
+8	P6.1 Run acceptance tests	Manual	1 hr	P5.1
+Total remaining: ~6-7 hours
+CRITICAL NOTE
+The agent skipped Phase 1 (PHATIC bypass). This is the highest-impact fix because:
+It prevents 30-50% of test queries from hitting physics
+It immediately reduces ATP cost for common queries
+It's the simplest change with the most visible result
+Instruction to agent:
+Complete Phase 1 (Tasks P1.1 and P1.2) FIRST before continuing to Phase 4.
+PHATIC bypass is the critical path. Orbital mechanics is enhancement.
+After P1.2, run this test:
+Query: "hello"
+Expected: { policy: 'PHATIC', cost: 0, physicsSkipped: true }
+Then proceed to Phase 4.
+CLEARED FOR EXECUTION.

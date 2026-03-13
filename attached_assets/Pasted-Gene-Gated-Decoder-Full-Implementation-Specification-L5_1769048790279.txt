@@ -1,0 +1,1005 @@
+Gene-Gated Decoder: Full Implementation Specification
+L5 Directive Preamble
+DIRECTIVE LEVEL: L5 (Fail-Closed)
+SCOPE: Gene-Gated Decoder Implementation
+CONSTRAINT: No simulation, no probabilistic fallbacks, no fake progress
+VERIFICATION: Tests must fail if gating is bypassed or randomness is introduced
+
+1. OVERVIEW
+The Gene-Gated Decoder replaces the probabilistic decodeWithCoherence with a deterministic system where:
+
+Each character position maps to a specific cube piece (cubie)
+Character expression requires cubie alignment (position + orientation correct)
+Expression is further gated by gene promoter state and protein crystallization
+No randomness — output is fully determined by cube state
+
+
+2. FILE STRUCTURE
+server/biollm/organism/cube/
+├── cube-state.ts                 # EXISTS - CubeState interface
+├── cube-hamiltonian.ts           # EXISTS - Navigation logic
+├── cube-moves.ts                 # EXISTS - Move application
+├── gene-gated-decoder.ts         # NEW - Core decoder
+├── cubie-character-map.ts        # NEW - 54 stickers → 54 symbols
+├── decoder-gene-bridge.ts        # NEW - Connects to gene system
+└── __tests__/
+    ├── gene-gated-decoder.test.ts    # NEW - Decoder tests
+    └── cubie-alignment.test.ts       # NEW - Alignment tests
+
+3. CUBIE-CHARACTER MAPPING
+File: cubie-character-map.ts
+typescript/**
+ * Cubie-to-Character Mapping
+ * 
+ * A Rubik's cube has 54 stickers:
+ * - 8 corners × 3 stickers = 24
+ * - 12 edges × 2 stickers = 24  
+ * - 6 centers × 1 sticker = 6
+ * 
+ * We map these to 54 symbols:
+ * - 26 uppercase letters (A-Z)
+ * - 26 lowercase letters (a-z)
+ * - 2 special: SPACE, PERIOD
+ */
+
+// Corner positions (0-7) with their three sticker faces
+// Using standard cube notation: U=Up, D=Down, F=Front, B=Back, L=Left, R=Right
+export enum CornerPosition {
+  URF = 0,  // Up-Right-Front
+  UFL = 1,  // Up-Front-Left
+  ULB = 2,  // Up-Left-Back
+  UBR = 3,  // Up-Back-Right
+  DFR = 4,  // Down-Front-Right
+  DLF = 5,  // Down-Left-Front
+  DBL = 6,  // Down-Back-Left
+  DRB = 7,  // Down-Right-Back
+}
+
+// Edge positions (0-11) with their two sticker faces
+export enum EdgePosition {
+  UR = 0,   UF = 1,   UL = 2,   UB = 3,
+  DR = 4,   DF = 5,   DL = 6,   DB = 7,
+  FR = 8,   FL = 9,   BL = 10,  BR = 11,
+}
+
+// Center positions (0-5) - these don't move, used for fixed reference
+export enum CenterPosition {
+  U = 0, D = 1, F = 2, B = 3, L = 4, R = 5,
+}
+
+// Sticker identifier: piece type + position + face index
+export interface StickerId {
+  type: 'corner' | 'edge' | 'center';
+  position: number;
+  faceIndex: number;  // 0, 1, 2 for corners; 0, 1 for edges; 0 for centers
+}
+
+// The canonical mapping: 54 stickers → 54 characters
+// This is deterministic and never changes
+export const STICKER_TO_CHAR: Map<string, string> = new Map([
+  // Corners (24 stickers → A-X)
+  ['corner:0:0', 'A'], ['corner:0:1', 'B'], ['corner:0:2', 'C'],
+  ['corner:1:0', 'D'], ['corner:1:1', 'E'], ['corner:1:2', 'F'],
+  ['corner:2:0', 'G'], ['corner:2:1', 'H'], ['corner:2:2', 'I'],
+  ['corner:3:0', 'J'], ['corner:3:1', 'K'], ['corner:3:2', 'L'],
+  ['corner:4:0', 'M'], ['corner:4:1', 'N'], ['corner:4:2', 'O'],
+  ['corner:5:0', 'P'], ['corner:5:1', 'Q'], ['corner:5:2', 'R'],
+  ['corner:6:0', 'S'], ['corner:6:1', 'T'], ['corner:6:2', 'U'],
+  ['corner:7:0', 'V'], ['corner:7:1', 'W'], ['corner:7:2', 'X'],
+  
+  // Edges (24 stickers → Y-Z, a-v)
+  ['edge:0:0', 'Y'], ['edge:0:1', 'Z'],
+  ['edge:1:0', 'a'], ['edge:1:1', 'b'],
+  ['edge:2:0', 'c'], ['edge:2:1', 'd'],
+  ['edge:3:0', 'e'], ['edge:3:1', 'f'],
+  ['edge:4:0', 'g'], ['edge:4:1', 'h'],
+  ['edge:5:0', 'i'], ['edge:5:1', 'j'],
+  ['edge:6:0', 'k'], ['edge:6:1', 'l'],
+  ['edge:7:0', 'm'], ['edge:7:1', 'n'],
+  ['edge:8:0', 'o'], ['edge:8:1', 'p'],
+  ['edge:9:0', 'q'], ['edge:9:1', 'r'],
+  ['edge:10:0', 's'], ['edge:10:1', 't'],
+  ['edge:11:0', 'u'], ['edge:11:1', 'v'],
+  
+  // Centers (6 stickers → w-z, SPACE, PERIOD)
+  ['center:0:0', 'w'],
+  ['center:1:0', 'x'],
+  ['center:2:0', 'y'],
+  ['center:3:0', 'z'],
+  ['center:4:0', ' '],
+  ['center:5:0', '.'],
+]);
+
+// Reverse mapping: character → sticker
+export const CHAR_TO_STICKER: Map<string, StickerId> = new Map();
+
+// Initialize reverse mapping
+for (const [stickerKey, char] of STICKER_TO_CHAR.entries()) {
+  const [type, posStr, faceStr] = stickerKey.split(':');
+  CHAR_TO_STICKER.set(char, {
+    type: type as 'corner' | 'edge' | 'center',
+    position: parseInt(posStr),
+    faceIndex: parseInt(faceStr),
+  });
+}
+
+/**
+ * Get the sticker responsible for a character
+ */
+export function getStickerForChar(char: string): StickerId | null {
+  return CHAR_TO_STICKER.get(char) || null;
+}
+
+/**
+ * Get the character for a sticker
+ */
+export function getCharForSticker(sticker: StickerId): string {
+  const key = `${sticker.type}:${sticker.position}:${sticker.faceIndex}`;
+  return STICKER_TO_CHAR.get(key) || '?';
+}
+
+/**
+ * Encode a sticker ID to string key
+ */
+export function encodeStickerKey(sticker: StickerId): string {
+  return `${sticker.type}:${sticker.position}:${sticker.faceIndex}`;
+}
+
+4. CUBIE ALIGNMENT CHECK
+File: gene-gated-decoder.ts
+typescriptimport { CubeState, CornerPiece, EdgePiece } from './cube-state';
+import { 
+  StickerId, 
+  CHAR_TO_STICKER, 
+  STICKER_TO_CHAR,
+  encodeStickerKey 
+} from './cubie-character-map';
+
+/**
+ * Character alignment state
+ */
+export type AlignmentState = 
+  | 'ALIGNED'      // Cubie in correct position AND orientation
+  | 'POSITION_OK'  // Correct position, wrong orientation
+  | 'MISPLACED';   // Wrong position entirely
+
+/**
+ * Check if a specific cubie is aligned (position + orientation correct)
+ * 
+ * For corners: position must match home slot, orientation must be 0
+ * For edges: position must match home slot, orientation must be 0
+ * For centers: always aligned (centers don't move)
+ */
+export function checkCubieAlignment(
+  state: CubeState, 
+  sticker: StickerId
+): AlignmentState {
+  if (sticker.type === 'center') {
+    // Centers never move on a standard Rubik's cube
+    return 'ALIGNED';
+  }
+  
+  if (sticker.type === 'corner') {
+    const corner = state.corners[sticker.position];
+    if (corner.position !== sticker.position) {
+      return 'MISPLACED';
+    }
+    if (corner.orientation !== 0) {
+      return 'POSITION_OK';
+    }
+    return 'ALIGNED';
+  }
+  
+  if (sticker.type === 'edge') {
+    const edge = state.edges[sticker.position];
+    if (edge.position !== sticker.position) {
+      return 'MISPLACED';
+    }
+    if (edge.orientation !== 0) {
+      return 'POSITION_OK';
+    }
+    return 'ALIGNED';
+  }
+  
+  return 'MISPLACED';
+}
+
+/**
+ * Check alignment for a specific character in the target text
+ */
+export function checkCharacterAlignment(
+  state: CubeState,
+  char: string
+): AlignmentState {
+  const sticker = CHAR_TO_STICKER.get(char);
+  if (!sticker) {
+    // Unknown character - treat as always misplaced
+    return 'MISPLACED';
+  }
+  return checkCubieAlignment(state, sticker);
+}
+
+/**
+ * Get alignment states for all characters in target text
+ */
+export function getAlignmentVector(
+  state: CubeState,
+  targetText: string
+): AlignmentState[] {
+  return targetText.split('').map(char => checkCharacterAlignment(state, char));
+}
+
+/**
+ * Count aligned characters
+ */
+export function countAligned(
+  state: CubeState,
+  targetText: string
+): { aligned: number; positionOk: number; misplaced: number; total: number } {
+  const alignments = getAlignmentVector(state, targetText);
+  return {
+    aligned: alignments.filter(a => a === 'ALIGNED').length,
+    positionOk: alignments.filter(a => a === 'POSITION_OK').length,
+    misplaced: alignments.filter(a => a === 'MISPLACED').length,
+    total: alignments.length,
+  };
+}
+
+5. GENE BRIDGE
+File: decoder-gene-bridge.ts
+typescriptimport { Gene, shouldExpress, executeGene } from '../../core/gene';
+import { ChromosomeId } from '../genome/chromosome-map';
+import { resolveCodon, getCodonEnergyCost } from '../genome/codon-table';
+import { LogicProtein, ProteinState } from '../translation';
+import { requestATP, AtpOperationType } from '../../csn2/atp/manager';
+import { AlignmentState } from './gene-gated-decoder';
+
+/**
+ * Gene expression result for a single character position
+ */
+export interface GeneExpressionResult {
+  charIndex: number;
+  alignment: AlignmentState;
+  geneId: string | null;
+  expressed: boolean;
+  proteinState: ProteinState | null;
+  atpCost: number;
+  outputChar: string;
+  reason: string;
+}
+
+/**
+ * Decoder gene registry
+ * Maps character positions to their controlling genes
+ * 
+ * In a full implementation, this would be loaded from GeneLocus data.
+ * For now, we create synthetic genes for each sticker position.
+ */
+const DECODER_GENES: Map<string, Gene> = new Map();
+
+/**
+ * Initialize decoder genes
+ * Each sticker gets a gene that controls its expression
+ */
+export function initializeDecoderGenes(): void {
+  // Create 54 genes, one per sticker
+  for (let cornerPos = 0; cornerPos < 8; cornerPos++) {
+    for (let face = 0; face < 3; face++) {
+      const geneId = `G_DEC_C${cornerPos}_F${face}`;
+      DECODER_GENES.set(`corner:${cornerPos}:${face}`, createDecoderGene(geneId, 'corner', cornerPos, face));
+    }
+  }
+  
+  for (let edgePos = 0; edgePos < 12; edgePos++) {
+    for (let face = 0; face < 2; face++) {
+      const geneId = `G_DEC_E${edgePos}_F${face}`;
+      DECODER_GENES.set(`edge:${edgePos}:${face}`, createDecoderGene(geneId, 'edge', edgePos, face));
+    }
+  }
+  
+  for (let centerPos = 0; centerPos < 6; centerPos++) {
+    const geneId = `G_DEC_X${centerPos}`;
+    DECODER_GENES.set(`center:${centerPos}:0`, createDecoderGene(geneId, 'center', centerPos, 0));
+  }
+}
+
+/**
+ * Create a decoder gene for a specific sticker
+ */
+function createDecoderGene(
+  id: string, 
+  pieceType: string, 
+  position: number, 
+  face: number
+): Gene {
+  return {
+    id,
+    name: `Decoder_${pieceType}_${position}_${face}`,
+    promoter: {
+      transcriptionFactors: ['TF_DECODE'],
+      threshold: 0.5,
+      chromatinAccessibility: 1.0,  // Fully accessible by default
+    },
+    codingSequence: {
+      operation: 'GATE',
+      parameters: new Float32Array([1.0]),
+      activationPattern: new Float32Array([1.0]),
+    },
+    regulatory: {
+      decayRate: 0.01,
+      feedbackTargets: [],
+      inhibitors: [],
+    },
+    position: (position * 3 + face) / 54,  // Normalized position
+    strand: '+',
+    metadata: {
+      generation: 0,
+    },
+  };
+}
+
+/**
+ * Get the gene controlling a specific sticker
+ */
+export function getGeneForSticker(stickerKey: string): Gene | null {
+  return DECODER_GENES.get(stickerKey) || null;
+}
+
+/**
+ * Attempt to express a gene and produce output
+ * 
+ * Returns the character if:
+ * 1. Gene exists for this sticker
+ * 2. Gene promoter allows expression (chromatin accessible, TFs present)
+ * 3. ATP budget allows the operation
+ * 4. Protein folds correctly (crystallizes)
+ * 
+ * Otherwise returns a mutation or null
+ */
+export function attemptGeneExpression(
+  stickerKey: string,
+  targetChar: string,
+  alignment: AlignmentState,
+  activeTranscriptionFactors: string[] = ['TF_DECODE'],
+  inhibitorSignals: string[] = []
+): GeneExpressionResult {
+  const result: GeneExpressionResult = {
+    charIndex: -1,
+    alignment,
+    geneId: null,
+    expressed: false,
+    proteinState: null,
+    atpCost: 0,
+    outputChar: '',
+    reason: '',
+  };
+  
+  // Gate 1: Alignment check
+  if (alignment === 'MISPLACED') {
+    result.outputChar = scrambleChar(targetChar, stickerKey);
+    result.reason = 'CUBIE_MISPLACED';
+    return result;
+  }
+  
+  // Gate 2: Gene exists
+  const gene = getGeneForSticker(stickerKey);
+  if (!gene) {
+    result.outputChar = scrambleChar(targetChar, stickerKey);
+    result.reason = 'NO_GENE';
+    return result;
+  }
+  result.geneId = gene.id;
+  
+  // Gate 3: Gene can express (promoter state)
+  if (!shouldExpress(gene, activeTranscriptionFactors, inhibitorSignals)) {
+    result.outputChar = '';  // Suppressed - no output
+    result.reason = 'GENE_SUPPRESSED';
+    return result;
+  }
+  
+  // Gate 4: ATP budget
+  const atpResult = requestATP(
+    ChromosomeId.CHR_MOTOR,
+    AtpOperationType.INFERENCE,
+    1  // 1 ATP per character decode
+  );
+  result.atpCost = atpResult.cost;
+  
+  if (!atpResult.granted) {
+    result.outputChar = '';  // No energy - no output
+    result.reason = 'ATP_EXHAUSTED';
+    return result;
+  }
+  
+  // Gate 5: Protein folding
+  // In full implementation, this would go through translate() and fold()
+  // For now, alignment state determines folding success
+  if (alignment === 'ALIGNED') {
+    result.proteinState = 'crystallized';
+    result.expressed = true;
+    result.outputChar = targetChar;
+    result.reason = 'EXPRESSED';
+  } else {
+    // POSITION_OK but wrong orientation = misfolded protein
+    result.proteinState = 'misfolded';
+    result.outputChar = mutateChar(targetChar, stickerKey);
+    result.reason = 'PROTEIN_MISFOLDED';
+  }
+  
+  return result;
+}
+
+/**
+ * Deterministic scramble for misplaced cubies
+ * Uses sticker key as seed for consistency
+ */
+function scrambleChar(targetChar: string, stickerKey: string): string {
+  const seed = hashString(stickerKey);
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ._-?!';
+  // Deterministic selection based on seed
+  const index = Math.abs(seed) % alphabet.length;
+  return alphabet[index];
+}
+
+/**
+ * Deterministic mutation for misfolded proteins
+ * Produces a "close" character (simulating partial information)
+ */
+function mutateChar(targetChar: string, stickerKey: string): string {
+  const seed = hashString(stickerKey + targetChar);
+  const charCode = targetChar.charCodeAt(0);
+  // Mutate by small offset
+  const offset = (seed % 5) - 2;  // -2 to +2
+  return String.fromCharCode(charCode + offset);
+}
+
+/**
+ * Simple string hash for deterministic randomness
+ */
+function hashString(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return hash;
+}
+
+// Initialize on module load
+initializeDecoderGenes();
+
+6. MAIN DECODER FUNCTION
+Add to gene-gated-decoder.ts:
+typescriptimport { CubeState } from './cube-state';
+import { 
+  CHAR_TO_STICKER, 
+  encodeStickerKey 
+} from './cubie-character-map';
+import { 
+  attemptGeneExpression, 
+  GeneExpressionResult 
+} from './decoder-gene-bridge';
+
+/**
+ * Full decoding result
+ */
+export interface GeneGatedDecodeResult {
+  input: string;
+  output: string;
+  expressionResults: GeneExpressionResult[];
+  stats: {
+    expressed: number;
+    misfolded: number;
+    scrambled: number;
+    suppressed: number;
+    total: number;
+    expressionRate: number;
+  };
+}
+
+/**
+ * Gene-Gated Decoder
+ * 
+ * Replaces probabilistic decodeWithCoherence with deterministic
+ * cubie-alignment-based decoding.
+ * 
+ * For each character in the target:
+ * 1. Find the cubie (sticker) responsible for that character
+ * 2. Check if the cubie is aligned in the current cube state
+ * 3. If aligned, attempt gene expression
+ * 4. Gene expression is gated by promoter state and ATP
+ * 5. Successful expression produces the target character
+ * 6. Misalignment or failed expression produces noise/mutation
+ * 
+ * NO RANDOMNESS. Output is fully determined by cube state.
+ */
+export function geneGatedDecode(
+  cubeState: CubeState,
+  targetText: string,
+  options: {
+    activeTranscriptionFactors?: string[];
+    inhibitorSignals?: string[];
+  } = {}
+): GeneGatedDecodeResult {
+  const {
+    activeTranscriptionFactors = ['TF_DECODE'],
+    inhibitorSignals = [],
+  } = options;
+  
+  const expressionResults: GeneExpressionResult[] = [];
+  const outputChars: string[] = [];
+  
+  for (let i = 0; i < targetText.length; i++) {
+    const char = targetText[i];
+    const sticker = CHAR_TO_STICKER.get(char);
+    
+    if (!sticker) {
+      // Unknown character - pass through unchanged
+      expressionResults.push({
+        charIndex: i,
+        alignment: 'ALIGNED',
+        geneId: null,
+        expressed: true,
+        proteinState: null,
+        atpCost: 0,
+        outputChar: char,
+        reason: 'PASSTHROUGH',
+      });
+      outputChars.push(char);
+      continue;
+    }
+    
+    const stickerKey = encodeStickerKey(sticker);
+    const alignment = checkCubieAlignment(cubeState, sticker);
+    
+    const result = attemptGeneExpression(
+      stickerKey,
+      char,
+      alignment,
+      activeTranscriptionFactors,
+      inhibitorSignals
+    );
+    result.charIndex = i;
+    
+    expressionResults.push(result);
+    outputChars.push(result.outputChar);
+  }
+  
+  // Compute stats
+  const expressed = expressionResults.filter(r => r.reason === 'EXPRESSED').length;
+  const misfolded = expressionResults.filter(r => r.reason === 'PROTEIN_MISFOLDED').length;
+  const scrambled = expressionResults.filter(r => 
+    r.reason === 'CUBIE_MISPLACED' || r.reason === 'NO_GENE'
+  ).length;
+  const suppressed = expressionResults.filter(r => 
+    r.reason === 'GENE_SUPPRESSED' || r.reason === 'ATP_EXHAUSTED'
+  ).length;
+  
+  return {
+    input: targetText,
+    output: outputChars.join(''),
+    expressionResults,
+    stats: {
+      expressed,
+      misfolded,
+      scrambled,
+      suppressed,
+      total: targetText.length,
+      expressionRate: expressed / targetText.length,
+    },
+  };
+}
+
+/**
+ * Simplified decode function for API compatibility
+ * Returns just the output string
+ */
+export function decodeWithGeneGating(
+  cubeState: CubeState,
+  targetText: string
+): string {
+  return geneGatedDecode(cubeState, targetText).output;
+}
+
+7. INTEGRATION WITH HAMILTONIAN NAVIGATION
+Update cube-hamiltonian.ts:
+typescript// Add import at top
+import { 
+  geneGatedDecode, 
+  GeneGatedDecodeResult,
+  countAligned 
+} from './gene-gated-decoder';
+
+// Replace decodeWithCoherenceDeterministic with:
+
+/**
+ * Decode using gene-gating (replaces probabilistic decoder)
+ */
+export function decodeWithGeneGating(
+  targetText: string,
+  cubeState: CubeState
+): GeneGatedDecodeResult {
+  return geneGatedDecode(cubeState, targetText);
+}
+
+// Update HamiltonianState interface:
+export interface HamiltonianState {
+  currentState: CubeState;
+  targetState: CubeState;
+  targetText: string;
+  moveHistory: string[];
+  seed: number;
+  lorenzState: LorenzState;
+  temperature: number;
+  // NEW: Gene-gated decode result
+  lastDecodeResult?: GeneGatedDecodeResult;
+}
+
+// Update the navigation step to include gene-gated decode:
+export function stepHamiltonian(
+  state: HamiltonianState,
+  alpha: number = 0.3,
+  K: number = 0
+): {
+  newState: HamiltonianState;
+  move: string;
+  distance: number;
+  decodeResult: GeneGatedDecodeResult;
+} {
+  // ... existing move selection logic ...
+  
+  const result = selectBestMove(
+    state.currentState,
+    state.targetState,
+    alpha,
+    K,
+    state.temperature,
+    state.moveHistory,
+    state.seed
+  );
+  
+  if (!result) {
+    // No valid move - return current state
+    const decodeResult = geneGatedDecode(state.currentState, state.targetText);
+    return {
+      newState: state,
+      move: '',
+      distance: cubeHeuristicDistance(state.currentState, state.targetState),
+      decodeResult,
+    };
+  }
+  
+  // Apply move
+  const newHamiltonianState: HamiltonianState = {
+    ...state,
+    currentState: result.newState,
+    moveHistory: [...state.moveHistory, result.move],
+    lastDecodeResult: undefined,  // Will be computed
+  };
+  
+  // Step Lorenz
+  const lorenzResult = stepLorenzWithVelocity(state.lorenzState, 0.01);
+  newHamiltonianState.lorenzState = lorenzResult.nextState;
+  newHamiltonianState.temperature = calculateLorenzTemperature(
+    lorenzResult.velocity,
+    state.temperature
+  );
+  
+  // Gene-gated decode
+  const decodeResult = geneGatedDecode(newHamiltonianState.currentState, state.targetText);
+  newHamiltonianState.lastDecodeResult = decodeResult;
+  
+  return {
+    newState: newHamiltonianState,
+    move: result.move,
+    distance: cubeHeuristicDistance(newHamiltonianState.currentState, state.targetState),
+    decodeResult,
+  };
+}
+
+8. API ROUTE UPDATE
+Update routes.ts:
+typescript// In the navigate-to-target endpoint, replace the decode section:
+
+app.post('/api/cube/navigate-to-target', async (req, res) => {
+  try {
+    const { maxMoves = 50, alpha = 0.3, steps = 1 } = req.body;
+    
+    const { 
+      textToTargetCubeState, 
+      cubeHeuristicDistance, 
+      selectBestMove,
+      createSolvedState,
+      stepLorenzWithVelocity,
+      calculateLorenzTemperature,
+      createSeededLorenzState,
+    } = await import('./biollm/organism/cube/cube-hamiltonian');
+    
+    const { 
+      geneGatedDecode,
+      countAligned,
+    } = await import('./biollm/organism/cube/gene-gated-decoder');
+    
+    // ... existing target setup ...
+    
+    // Apply requested number of steps
+    for (let i = 0; i < steps; i++) {
+      if (hamiltonianState.moveHistory.length >= maxMoves) break;
+      
+      const currentDist = cubeHeuristicDistance(hamiltonianState.currentState, targetState);
+      if (currentDist === 0) break;
+      
+      const result = selectBestMove(
+        hamiltonianState.currentState, 
+        targetState, 
+        alpha,
+        0,  // K
+        hamiltonianState.temperature,
+        hamiltonianState.moveHistory,
+        hamiltonianState.seed
+      );
+      
+      if (!result) break;
+      
+      hamiltonianState.currentState = result.newState;
+      hamiltonianState.moveHistory.push(result.move);
+      movesApplied.push(result.move);
+      
+      // Step Lorenz
+      const lorenzResult = stepLorenzWithVelocity(hamiltonianState.lorenzState, 0.01);
+      hamiltonianState.lorenzState = lorenzResult.nextState;
+      hamiltonianState.temperature = calculateLorenzTemperature(
+        lorenzResult.velocity,
+        hamiltonianState.temperature
+      );
+      
+      listener.onCubeMove(result.move);
+    }
+    
+    const finalDistance = cubeHeuristicDistance(hamiltonianState.currentState, targetState);
+    
+    // GENE-GATED DECODE (replaces probabilistic decoder)
+    const decodeResult = geneGatedDecode(hamiltonianState.currentState, targetText);
+    const alignmentStats = countAligned(hamiltonianState.currentState, targetText);
+    
+    res.json({
+      success: true,
+      arrived: finalDistance === 0,
+      distance: finalDistance,
+      initialDistance,
+      temperature: hamiltonianState.temperature,
+      
+      // Gene-gated decode results
+      decodedText: decodeResult.output,
+      expressionRate: decodeResult.stats.expressionRate,
+      expressionStats: decodeResult.stats,
+      alignmentStats,
+      
+      // Per-character breakdown (for UI visualization)
+      characterStates: decodeResult.expressionResults.map(r => ({
+        index: r.charIndex,
+        target: targetText[r.charIndex],
+        output: r.outputChar,
+        alignment: r.alignment,
+        expressed: r.expressed,
+        reason: r.reason,
+      })),
+      
+      movesApplied,
+      totalMoves: hamiltonianState.moveHistory.length,
+      moveHistory: hamiltonianState.moveHistory,
+      targetText,
+      terminationReason: finalDistance === 0 ? 'ARRIVED' : 
+        hamiltonianState.moveHistory.length >= maxMoves ? 'MAX_MOVES' : 'IN_PROGRESS'
+    });
+  } catch (error) {
+    res.status(500).json({ error: String(error) });
+  }
+});
+
+9. TESTS
+File: __tests__/gene-gated-decoder.test.ts
+typescriptimport { describe, it, expect, beforeEach } from 'vitest';
+import { 
+  geneGatedDecode,
+  checkCubieAlignment,
+  checkCharacterAlignment,
+  countAligned,
+  AlignmentState,
+} from '../gene-gated-decoder';
+import { 
+  createSolvedState, 
+  CubeState,
+  cloneState,
+} from '../cube-state';
+import { applyMove } from '../cube-moves';
+import { CHAR_TO_STICKER } from '../cubie-character-map';
+
+describe('Gene-Gated Decoder', () => {
+  
+  // TEST 1: Solved cube produces target text exactly
+  it('solved cube expresses all characters correctly', () => {
+    const solved = createSolvedState();
+    const target = 'ABCDEF';  // Characters that map to corners
+    
+    const result = geneGatedDecode(solved, target);
+    
+    expect(result.output).toBe(target);
+    expect(result.stats.expressionRate).toBe(1.0);
+    expect(result.stats.expressed).toBe(target.length);
+    expect(result.stats.scrambled).toBe(0);
+    expect(result.stats.misfolded).toBe(0);
+  });
+  
+  // TEST 2: Scrambled cube produces noise
+  it('scrambled cube produces different output', () => {
+    const scrambled = createSolvedState();
+    // Apply many moves to scramble
+    const moves = ['R', 'U', 'F', 'L', 'D', 'B', 'R', 'U'];
+    let state = scrambled;
+    for (const move of moves) {
+      state = applyMove(state, move);
+    }
+    
+    const target = 'ABCDEF';
+    const result = geneGatedDecode(state, target);
+    
+    // Output should differ from target
+    expect(result.output).not.toBe(target);
+    // Expression rate should be < 1
+    expect(result.stats.expressionRate).toBeLessThan(1.0);
+  });
+  
+  // TEST 3: No randomness - same state produces same output
+  it('decoding is deterministic', () => {
+    const state = createSolvedState();
+    const moved = applyMove(applyMove(state, 'R'), 'U');
+    
+    const target = 'Hello World';
+    
+    const result1 = geneGatedDecode(moved, target);
+    const result2 = geneGatedDecode(moved, target);
+    const result3 = geneGatedDecode(moved, target);
+    
+    expect(result1.output).toBe(result2.output);
+    expect(result2.output).toBe(result3.output);
+  });
+  
+  // TEST 4: Alignment states are correct
+  it('alignment check returns correct states', () => {
+    const solved = createSolvedState();
+    
+    // Check a corner character (A is at corner 0, face 0)
+    expect(checkCharacterAlignment(solved, 'A')).toBe('ALIGNED');
+    expect(checkCharacterAlignment(solved, 'B')).toBe('ALIGNED');
+    
+    // Apply R move - corner 0 moves
+    const afterR = applyMove(solved, 'R');
+    // After R, corner URF (0) pieces have moved
+    // The alignment should change for characters on those pieces
+  });
+  
+  // TEST 5: Expression results include all required fields
+  it('expression results have complete structure', () => {
+    const solved = createSolvedState();
+    const result = geneGatedDecode(solved, 'ABC');
+    
+    expect(result.expressionResults.length).toBe(3);
+    
+    for (const er of result.expressionResults) {
+      expect(er).toHaveProperty('charIndex');
+      expect(er).toHaveProperty('alignment');
+      expect(er).toHaveProperty('geneId');
+      expect(er).toHaveProperty('expressed');
+      expect(er).toHaveProperty('proteinState');
+      expect(er).toHaveProperty('atpCost');
+      expect(er).toHaveProperty('outputChar');
+      expect(er).toHaveProperty('reason');
+    }
+  });
+  
+  // TEST 6: Progressive resolution as cube solves
+  it('expression rate increases as cube approaches solved state', () => {
+    // Start scrambled
+    let state = createSolvedState();
+    const scrambleMoves = ['R', 'U', 'F', 'L', 'D', 'B'];
+    for (const m of scrambleMoves) {
+      state = applyMove(state, m);
+    }
+    
+    const target = 'ABCDEF';
+    const scrambledResult = geneGatedDecode(state, target);
+    
+    // Unscramble (reverse moves)
+    const unscrambleMoves = ["B'", "D'", "L'", "F'", "U'", "R'"];
+    for (const m of unscrambleMoves) {
+      state = applyMove(state, m);
+    }
+    
+    const solvedResult = geneGatedDecode(state, target);
+    
+    // Solved should have higher expression rate
+    expect(solvedResult.stats.expressionRate).toBeGreaterThan(
+      scrambledResult.stats.expressionRate
+    );
+  });
+  
+  // TEST 7: Fail if probabilistic fallback is detected
+  it('does NOT use randomness (multiple calls are identical)', () => {
+    const state = applyMove(createSolvedState(), 'R');
+    const target = 'TestString';
+    
+    const outputs = new Set<string>();
+    for (let i = 0; i < 100; i++) {
+      const result = geneGatedDecode(state, target);
+      outputs.add(result.output);
+    }
+    
+    // If deterministic, should only have 1 unique output
+    expect(outputs.size).toBe(1);
+  });
+  
+  // TEST 8: Unknown characters pass through
+  it('unknown characters pass through unchanged', () => {
+    const solved = createSolvedState();
+    const target = 'A@B#C$';  // @ # $ are not in our mapping
+    
+    const result = geneGatedDecode(solved, target);
+    
+    // The @ # $ should pass through
+    expect(result.output).toContain('@');
+    expect(result.output).toContain('#');
+    expect(result.output).toContain('$');
+  });
+});
+
+10. EXECUTION CHECKLIST
+markdown## Implementation Order
+
+### Phase 1: Core Files (Do First)
+- [ ] Create `cubie-character-map.ts` with STICKER_TO_CHAR mapping
+- [ ] Create `gene-gated-decoder.ts` with alignment checks
+- [ ] Create `decoder-gene-bridge.ts` with gene expression logic
+- [ ] Run tests to verify determinism
+
+### Phase 2: Integration
+- [ ] Update `cube-hamiltonian.ts` to use gene-gated decode
+- [ ] Update `routes.ts` to return expression results
+- [ ] Verify API returns characterStates array
+
+### Phase 3: Verification
+- [ ] Test: Solved cube → 100% expression rate
+- [ ] Test: Scrambled cube → < 100% expression rate
+- [ ] Test: Same state → identical output (100 calls)
+- [ ] Test: Progressive resolution as d → 0
+
+### Phase 4: Cleanup
+- [ ] Remove old `decodeWithCoherence` function
+- [ ] Remove old `decodeWithCoherenceDeterministic` function
+- [ ] Update any remaining references
+```
+
+---
+
+## 11. L5 VERIFICATION CRITERIA
+
+The implementation PASSES L5 verification if and only if:
+
+1. **Determinism**: `geneGatedDecode(state, text)` returns identical output for identical inputs across 1000 calls
+2. **No probabilistic fallback**: No `Math.random()` or seeded PRNG in decode path
+3. **Structural gating**: Output depends ONLY on cube state alignment, not on distance heuristics
+4. **Complete expression on solved cube**: Solved state → 100% expression rate
+5. **Degraded expression on scrambled cube**: Scrambled state → < 100% expression rate
+6. **ATP accounting**: Each expressed character consumes 1 ATP via `requestATP()`
+7. **Gene pathway**: Expression goes through `shouldExpress()` check
+
+---
+
+Hand this document to the Replit agent with the directive:
+```
+L5 DIRECTIVE: Implement the Gene-Gated Decoder exactly as specified.
+No simulation. No probabilistic fallbacks. No shortcuts.
+Tests must pass. Determinism must be verified.
+Execute.Claude is AI and can make mistakes. Please double-check responses.Good. Let’s do this cleanly and without hand-waving.
+What follows is a consolidated, system-level audit that ties together what actually works today, what is structurally defined but not yet coupled, and where the true architectural gaps remain—specifically in light of the Lorenz-driven navigation bpasted

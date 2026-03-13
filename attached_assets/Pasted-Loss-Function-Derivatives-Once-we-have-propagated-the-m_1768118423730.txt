@@ -1,0 +1,93 @@
+Loss Function Derivatives
+Once we have propagated the map ∇∗
+θ αi(h) forward, we will apply it to D∗g(hi)· ei
+as in (5.11). If we insert the specific definition of D∗g from (5.35) and our
+representation of ∇∗
+θ αi(h), we obtain
+∇∗
+θ αi(h) · D∗g(hi) · ei = nh
+j=1
+ej , D∗g(hi) · eiAθ
+i,j (h)
+= nh
+j=1
+ej , V T · eiAθ
+i,j (h) (5.45)
+for all i ∈ [L] and θ ∈ {W,U, b}.
+76 5 Recurrent Neural Networks
+Algorithm 5.2.2 One iteration of gradient descent for a vanilla RNN via RTRL
+1: function GRADDESCVANILLARTRL(x, y, h, θ , ζ, loss, η)
+2: h0 ← h
+3: ∇W J , ∇U J , ∇bJ , ∇V J , ∇cJ ← 0  0 in their respective spaces
+4: for j ∈ {1,...,nh} do
+5: Ab
+0,j (h), AW
+0,j (h), AU
+0,j (h) ← 0  0 in their respective spaces
+6: for i ∈ {1,...,L} do
+7: zi ← W · hi−1 + U · xi + b
+8: hi ← Ψ (zi)
+9: yi ← V · hi + c
+10: if loss = squared then
+11: ei ← yi − yi
+12: else
+13: ei ← σ (yi) − yi
+14: for j ∈ {1,...,nh} do  RTRL update steps
+15: vi,j ← Ψ
+(zi)  ej  Evaluated DΨ (zi) as in Proposition 2.1
+16: aj,k ← ek , WT · vi,j   Common term in (5.42), (5.43), and (5.44)
+17: AW
+i,j (h) ← nh
+k=1 aj,kAW
+i−1,k (h) + vi,j · hT
+i−1  (5.42)
+18: AU
+i,j (h) ← nh
+k=1 aj,kAU
+i−1,k (h) + vi,j · xT
+i  (5.43)
+19: Ab
+i,j (h) ← nh
+k=1 aj,kAb
+i−1,k (h) + vi,j  (5.44)
+20: v˜i,j ← ej , V T · ei  Common term in RTRL gradient accumulation
+21: ∇W J ← ∇W J + nh
+j=1 v˜i,jAW
+i,j (h)  RTRL gradient accumulation
+22: ∇U J ← ∇U J + nh
+j=1 v˜i,jAU
+i,j (h)
+23: ∇bJ ← ∇bJ + nh
+j=1 v˜i,jAb
+i,j (h)
+24: ∇cJ ← ∇cJ + ei  These are the same as Algorithm 5.2.1
+25: ∇V J ← ∇V J + ei · hT
+i
+26: θ ← θ − η∇θJ  Parameter update steps for all θ,ζ
+27: ζ ← ζ − η∇ζ J
+28: return θ,ζ
+Gradient Descent Step Algorithm
+In Algorithm 5.2.2, we explicitly write out RTRL for vanilla RNNs. We replace
+line 8 in Algorithm 5.1.1 with lines 17–19 in Algorithm 5.2.2 to update ∇∗
+θ αi(h)
+(equivalently Aθ
+i,j for j ∈ [nh]) at each layer i ∈ [L] and for each transition parameter θ ∈ {W,U, b}. Then, we use the updated ∇∗
+θ αi(h) to compute ∇θ (J (yi,yi)) in
+lines 21–23 of Algorithm 5.2.2 as in (5.45).
+5.3 RNN Variants
+Beyond just the vanilla RNN, there exist numerous variants in the literature that we
+will discuss quickly in this section. Vanishing and exploding gradients are prevalent
+in vanilla RNNs, necessitating the development of gated RNN architectures to
+5.3 RNN Variants 77
+accurately model longer-term dependencies in data and control the magnitude of the
+gradient flowing through the network, and we discuss these in Sect. 5.3.1. Another
+extension is the Bidirectional RNN (BRNN), which we examine in Sect. 5.3.2.
+BRNNs parse the input sequence both forwards and backwards, if the entire
+sequence is known at the start, allowing the network to capture more information
+about the sequence. Finally, we can also obtain a more expressive network structure
+using Deep RNNs (DRNNs), where each layer of the recurrent network is itself
+a layered DNN, and we will discuss these in Sect. 5.3.3. We can also combine the
+network variants; see, for example, the deep bidirectional Long Short-Term Memory
+(LSTM) developed in [4]. We include this section for completeness and to allow the
+reader to further investigate RNNs, although we do not explicitly represent these
+extensions in the framework developed throughout this book.

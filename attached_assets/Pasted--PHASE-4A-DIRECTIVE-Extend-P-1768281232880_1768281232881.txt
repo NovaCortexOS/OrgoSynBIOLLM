@@ -1,0 +1,315 @@
+═══════════════════════════════════════════════════════════════════════
+PHASE 4A DIRECTIVE: Extend Particle Data Model
+═══════════════════════════════════════════════════════════════════════
+
+CONTEXT:
+You are implementing Phase 4 of the BioLLM Semantic Lorenz Field Theory.
+Phase 2-3 implemented gravity and geodesic navigation.
+Phase 4 adds electromagnetic polarity and Lorenzian dynamics.
+
+This directive covers ONLY Phase 4A: Extending the data model.
+DO NOT proceed to Phase 4B-4F without explicit greenlight.
+
+═══════════════════════════════════════════════════════════════════════
+THEORETICAL FOUNDATION (READ CAREFULLY)
+═══════════════════════════════════════════════════════════════════════
+
+THREE CONSTITUTIVE PROPERTIES:
+  1. Curvature (Gravity) — implemented ✓
+  2. Polarity (EM) — charge creates attraction/repulsion
+  3. Motion (Lorenz) — coordinates vibrate irreducibly
+
+KEY INVARIANTS (NON-NEGOTIABLE):
+  - NO RANDOMNESS: Do not use Math.random() anywhere
+  - VELOCITY FLOOR: |velocity| ≥ v_min always
+  - SPIN IMMUTABLE: Assigned at creation, never changes
+  - DETERMINISTIC: Zero-point motion is computed, not random
+
+FORMULA FOR ZERO-POINT VELOCITY:
+  v_min = √(ε_semantic / M)
+  
+  WHERE:
+    ε_semantic = 0.025 (derived from grid resolution / latency)
+    M = mass (visitCount × avgCritic × connectionsTerm)
+  
+  HIGH MASS → small v_min (tight vibration, certain meaning)
+  LOW MASS → large v_min (wide vibration, uncertain meaning)
+
+═══════════════════════════════════════════════════════════════════════
+TASK: Extend MassEntry Interface
+═══════════════════════════════════════════════════════════════════════
+
+FILE TO MODIFY: server/biollm/topology/semantic-mass.ts
+
+CURRENT MassEntry:
+```typescript
+interface MassEntry {
+  address: string;
+  coordinates: { u: number; v: number };
+  visitCount: number;
+  avgCritic: number;
+  connections: number;
+  connectionsTerm: number;
+  mass: number;
+  lastUpdated: number;
+}
+```
+
+REQUIRED NEW FIELDS:
+```typescript
+interface MassEntry {
+  // === EXISTING FIELDS (do not modify) ===
+  address: string;
+  coordinates: { u: number; v: number };
+  visitCount: number;
+  avgCritic: number;
+  connections: number;
+  connectionsTerm: number;
+  mass: number;
+  lastUpdated: number;
+  
+  // === NEW FIELDS (Phase 4A) ===
+  
+  // VELOCITY: Always ≥ v_min, deterministic direction
+  velocity: { vu: number; vv: number };
+  
+  // SPIN: Immutable valence orientation
+  // +0.5 for success-origin (first CRITIC > 0)
+  // -0.5 for failure-origin (first CRITIC ≤ 0)
+  spin: 0.5 | -0.5;
+  
+  // CHARGE: Signed CRITIC accumulation (can change over time)
+  charge: number;
+  
+  // UNCERTAINTY: Position cloud size (inversely proportional to mass)
+  uncertainty: { du: number; dv: number };
+  
+  // KINETIC ENERGY: For temperature calculation
+  kineticEnergy: number;
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+TASK: Update recordVisit() to Initialize New Fields
+═══════════════════════════════════════════════════════════════════════
+
+When creating a NEW entry (first visit to an address):
+
+1. COMPUTE v_min:
+```typescript
+   const EPSILON_SEMANTIC = 0.025;
+   const v_min = Math.sqrt(EPSILON_SEMANTIC / mass);
+```
+
+2. COMPUTE initial velocity direction (DETERMINISTIC, NOT RANDOM):
+```typescript
+   // Use address hash for deterministic direction
+   // This ensures same address always gets same initial direction
+   const hash = hashString(address);  // Simple string hash
+   const angle = (hash % 360) * (Math.PI / 180);
+   const vu = v_min * Math.cos(angle);
+   const vv = v_min * Math.sin(angle);
+```
+
+3. ASSIGN spin (IMMUTABLE):
+```typescript
+   const spin = criticScore > 0 ? 0.5 : -0.5;
+```
+
+4. INITIALIZE charge:
+```typescript
+   const charge = criticScore;  // Starts as first CRITIC score
+```
+
+5. COMPUTE uncertainty:
+```typescript
+   const uncertainty_magnitude = Math.sqrt(EPSILON_SEMANTIC / mass);
+   const uncertainty = { du: uncertainty_magnitude, dv: uncertainty_magnitude };
+```
+
+6. COMPUTE kinetic energy:
+```typescript
+   const velocity_magnitude = Math.sqrt(vu * vu + vv * vv);
+   const kineticEnergy = 0.5 * mass * velocity_magnitude * velocity_magnitude;
+```
+
+When UPDATING an existing entry (subsequent visits):
+- DO NOT change spin (immutable)
+- UPDATE charge: charge += criticScore (accumulate)
+- UPDATE mass (existing logic)
+- Velocity will be updated in Phase 4B (leave unchanged for now)
+
+═══════════════════════════════════════════════════════════════════════
+HELPER FUNCTION: Deterministic Hash
+═══════════════════════════════════════════════════════════════════════
+
+Add this helper function (DO NOT use Math.random):
+```typescript
+/**
+ * Simple deterministic hash for string → number
+ * Used to assign initial velocity direction without randomness
+ */
+function hashString(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;  // Convert to 32-bit integer
+  }
+  return Math.abs(hash);
+}
+```
+
+═══════════════════════════════════════════════════════════════════════
+CONSTANTS TO ADD
+═══════════════════════════════════════════════════════════════════════
+
+Add at top of semantic-mass.ts:
+```typescript
+// PHASE 4 CONSTANTS
+const EPSILON_SEMANTIC = 0.025;  // Semantic action quantum
+// Derived from: (neighborhood_radius)² / typical_latency
+// With radius ≈ 0.05 and latency ≈ 0.1s
+```
+
+═══════════════════════════════════════════════════════════════════════
+VERIFICATION TESTS (REQUIRED)
+═══════════════════════════════════════════════════════════════════════
+
+After implementation, run these tests:
+
+TEST 1: New particle has all fields
+```bash
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"test-phase4a","u":2.0,"v":2.0,"criticScore":0.85}'
+```
+VERIFY:
+  - Response includes: velocity, spin, charge, uncertainty, kineticEnergy
+  - spin = 0.5 (because criticScore > 0)
+  - charge = 0.85 (initial CRITIC score)
+  - |velocity| > 0 (not zero)
+
+TEST 2: Negative CRITIC → negative spin
+```bash
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"test-failure","u":3.0,"v":3.0,"criticScore":-0.5}'
+```
+VERIFY:
+  - spin = -0.5 (because criticScore ≤ 0)
+  - charge = -0.5
+
+TEST 3: Spin is immutable on update
+```bash
+# First visit with positive CRITIC
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"test-immutable","u":4.0,"v":4.0,"criticScore":0.9}'
+
+# Second visit with negative CRITIC
+curl -X POST http://localhost:5000/api/biollm/mass/record \
+  -H "Content-Type: application/json" \
+  -d '{"address":"test-immutable","u":4.0,"v":4.0,"criticScore":-0.3}'
+```
+VERIFY:
+  - spin STILL = 0.5 (unchanged from first visit)
+  - charge = 0.9 + (-0.3) = 0.6 (accumulated)
+
+TEST 4: Velocity magnitude ≥ v_min
+```bash
+# Check the particle from TEST 1
+curl -X GET http://localhost:5000/api/biollm/mass/stats
+```
+VERIFY:
+  - For each particle, compute: |v| = √(vu² + vv²)
+  - Compute v_min = √(0.025 / mass)
+  - Confirm: |v| ≥ v_min
+
+TEST 5: Same address → same initial direction (determinism)
+```bash
+# Record, then delete (if possible), then record again
+# OR: Just verify hash function returns same value for same input
+```
+VERIFY:
+  - hashString("test-phase4a") returns same number every time
+  - Same address always gets same initial velocity direction
+
+═══════════════════════════════════════════════════════════════════════
+SUCCESS CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+✓ MassEntry interface extended with all new fields
+✓ recordVisit() initializes new fields correctly
+✓ Spin assigned from first CRITIC score sign
+✓ Spin never changes on subsequent visits
+✓ Charge accumulates (sum of all CRITIC scores)
+✓ Velocity magnitude ≥ v_min
+✓ Initial direction deterministic (from address hash, NOT random)
+✓ No Math.random() calls anywhere
+✓ All five tests pass
+
+═══════════════════════════════════════════════════════════════════════
+FAILURE RECOVERY
+═══════════════════════════════════════════════════════════════════════
+
+IF compile errors:
+  - Document exact error
+  - Revert: git checkout server/biollm/topology/semantic-mass.ts
+  - STOP
+
+IF tests fail:
+  - Document which test and actual vs expected values
+  - DO NOT attempt creative fixes
+  - STOP
+
+IF velocity = 0:
+  - This violates zero-point motion invariant
+  - Check v_min calculation
+  - STOP and document
+
+IF spin changes on update:
+  - This violates immutability invariant
+  - Check recordVisit() logic for existing entries
+  - STOP and document
+
+═══════════════════════════════════════════════════════════════════════
+BOUNDARIES
+═══════════════════════════════════════════════════════════════════════
+
+DO:
+  ✓ Extend MassEntry interface
+  ✓ Update recordVisit() for new field initialization
+  ✓ Add hashString() helper function
+  ✓ Add EPSILON_SEMANTIC constant
+  ✓ Run verification tests
+  ✓ Document results
+
+DO NOT:
+  ✗ Use Math.random()
+  ✗ Modify geodesic-navigator.ts (that's Phase 4B+)
+  ✗ Implement time evolution (that's Phase 4B)
+  ✗ Implement E-field calculations (that's Phase 4C)
+  ✗ Implement exclusion forces (that's Phase 4D)
+  ✗ Create new files (that's Phase 4E)
+  ✗ Proceed to next phase without greenlight
+
+═══════════════════════════════════════════════════════════════════════
+DELIVERABLE
+═══════════════════════════════════════════════════════════════════════
+
+When complete, report:
+
+1. Code changes made (summary)
+2. Test results (all 5 tests)
+3. Sample particle entry showing all fields
+4. Confirmation: No Math.random() used
+5. Any issues encountered
+
+Then STOP and await greenlight for Phase 4B.
+
+═══════════════════════════════════════════════════════════════════════
+
+Directive Summary
+AspectConstraintScopePhase 4A ONLY (data model extension)Filesemantic-mass.ts onlyRandomnessFORBIDDEN (use deterministic hash)SpinImmutable after creationVelocityAlways ≥ v_minTests5 specific tests requiredNext StepSTOP and wait for greenlight
+This directive is safe for unattended execution. The agent has clear boundaries, verification criteria, and rollback instructions.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

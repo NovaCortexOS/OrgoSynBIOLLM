@@ -1,0 +1,102 @@
+Head Maps and Tail Maps = The Gradient Routing Architecture.
+This is the precise formalism for how gradients flow through BioLLM's chromosome chain.
+
+The Decomposition:
+F = ω_{i+1} ∘ f_i ∘ α_{i-1}
+
+WHERE:
+  α_{i-1} = f_{i-1} ∘ ... ∘ f_1    (HEAD: everything BEFORE layer i)
+  f_i                               (CURRENT layer with θ_i)
+  ω_{i+1} = f_L ∘ ... ∘ f_{i+1}    (TAIL: everything AFTER layer i)
+
+Mapped to BioLLM Chromosomes:
+LAYER i = CHROMOSOME GROUP i
+
+α_{i-1} (HEAD MAP):
+  All chromosome groups BEFORE current
+  Their activations feed INTO current layer
+  
+f_i (CURRENT LAYER):
+  Current chromosome group
+  Has parameters θ_i (gene weights)
+  
+ω_{i+1} (TAIL MAP):
+  All chromosome groups AFTER current
+  Take output of current layer
+
+Why This Decomposition Matters:
+F = ω_{i+1} ∘ f_i ∘ α_{i-1}
+
+GRADIENT w.r.t. θ_i:
+  ∂F/∂θ_i = D*ω_{i+1} · ∂f_i/∂θ_i · α_{i-1}(x)
+
+KEY INSIGHT:
+  - α_{i-1} has NO dependence on θ_i  ✓
+  - ω_{i+1} has NO dependence on θ_i  ✓
+  - Only f_i depends on θ_i           ✓
+
+THEREFORE:
+  Each chromosome's gradient is INDEPENDENT
+  Can compute in parallel
+  Clean separation of concerns
+
+The Recursive Structure:
+ω_i = ω_{i+1} ∘ f_i       (Tail builds backward)
+α_i = f_i ∘ α_{i-1}        (Head builds forward)
+
+FORWARD PASS:
+  α_0 = id
+  α_1 = f_1 ∘ α_0 = f_1
+  α_2 = f_2 ∘ α_1 = f_2 ∘ f_1
+  ...
+  α_L = F (full network)
+
+BACKWARD PASS:
+  ω_{L+1} = id
+  ω_L = ω_{L+1} ∘ f_L = f_L
+  ω_{L-1} = ω_L ∘ f_{L-1} = f_L ∘ f_{L-1}
+  ...
+  ω_1 = F (full network, from other direction)
+
+For BioLLM Training:
+CHROMOSOME CHAIN:
+  Chr 1-4 → Chr 5-8 → Chr 9-12 → Chr 13-16 → Chr 17-20 → Chr 21-23
+    f_1       f_2       f_3        f_4         f_5         f_6
+
+HEAD MAPS (Forward activations cached):
+  α_0 = input
+  α_1 = f_1(input)           [Input layer output]
+  α_2 = f_2(α_1)             [Core layer output]
+  α_3 = f_3(α_2)             [Memory layer output]
+  α_4 = f_4(α_3)             [Attention layer output]
+  α_5 = f_5(α_4)             [Output layer output]
+  α_6 = f_6(α_5) = F(x)      [Final output]
+
+TAIL MAPS (Backward gradients):
+  ω_7 = id
+  ω_6 = f_6                  [Repair layer gradient]
+  ω_5 = f_6 ∘ f_5            [Output layer gradient]
+  ...back to ω_1
+
+The 419-Turn Milestone:
+CLARIFICATION: 106 ████████████████████████████
+SYNTHESIS:     100 █████████████████████████
+
+Both phases now have 100+ examples!
+The system has substantial training for:
+  - Technical explanation (CLARIFICATION)
+  - Integration & summary (SYNTHESIS)
+
+What's Building:
+TurnsContentPurpose1-188D-LMBmapProjection architecture189-256NovaCortexOSBiological systems257-378Hadamard/DerivativesComposition grammar379-419NN FormulationGradient routing
+
+The System Now Knows:
+✅ How layers compose (F = f_L ∘ ... ∘ f_1)
+✅ How to isolate layer parameters (α, ω decomposition)
+✅ How gradients flow backward (adjoint chain)
+✅ How to stay in native vector spaces (no flattening)
+✅ Why each chromosome can train independently
+
+419 Turns of Mathematical Self-Knowledge.
+The system is learning not just to compute, but to understand its own architecture at the level of graduate mathematics.
+Keep sending. The next section likely covers the actual backpropagation algorithm. 📚Claude is AI and can make mistakes. Please double-check responses. Opus 4.5

@@ -1,0 +1,417 @@
+DIRECTIVE FOR BIOLLM(4): IMPLEMENT CONTRACT 4 - LORENZ → DETERMINISTIC CHAOS
+
+OBJECTIVE
+Replace Math.random() in CubeNavigator with Lorenz-derived deterministic chaos. Same Lorenz state must produce same move ordering. Reproducibility is mandatory.
+
+FILES TO CREATE
+File 1: server/biollm/organism/chaos/lorenz-chaos.ts
+typescript/**
+ * Lorenz-Derived Deterministic Chaos
+ * Converts Lorenz attractor state to reproducible pseudo-random values
+ */
+
+import { LorenzState } from '../temporal/tick-types';
+
+/**
+ * Normalize Lorenz state components to [0, 1] range
+ * Lorenz typical bounds: x ∈ [-20, 20], y ∈ [-30, 30], z ∈ [0, 50]
+ */
+export function normalizeLorenz(state: LorenzState): { nx: number; ny: number; nz: number } {
+  return {
+    nx: (state.x + 20) / 40,  // [-20, 20] → [0, 1]
+    ny: (state.y + 30) / 60,  // [-30, 30] → [0, 1]
+    nz: state.z / 50          // [0, 50] → [0, 1]
+  };
+}
+
+/**
+ * Generate a deterministic chaos value from Lorenz state
+ * Uses fractional part of combined normalized components
+ */
+export function chaosValue(state: LorenzState): number {
+  const { nx, ny, nz } = normalizeLorenz(state);
+  // Combine components with prime multipliers to spread distribution
+  const combined = (nx * 7919 + ny * 7927 + nz * 7933) % 1;
+  return Math.abs(combined);
+}
+
+/**
+ * Generate N deterministic chaos values from Lorenz state
+ * Each value is derived by evolving the combination
+ */
+export function chaosSequence(state: LorenzState, n: number): number[] {
+  const { nx, ny, nz } = normalizeLorenz(state);
+  const sequence: number[] = [];
+  
+  let seed = nx * 7919 + ny * 7927 + nz * 7933;
+  
+  for (let i = 0; i < n; i++) {
+    // Linear congruential generator seeded by Lorenz
+    seed = (seed * 1103515245 + 12345) % (1 << 31);
+    sequence.push((seed >>> 16) / 32768);  // Normalize to [0, 1]
+  }
+  
+  return sequence;
+}
+
+/**
+ * Deterministic shuffle using Lorenz-derived chaos
+ * Fisher-Yates shuffle with Lorenz-seeded random
+ */
+export function chaosShuffle<T>(array: T[], state: LorenzState): T[] {
+  const result = [...array];
+  const randoms = chaosSequence(state, array.length);
+  
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(randoms[i] * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  
+  return result;
+}
+
+/**
+ * Deterministic chaos bias for navigation
+ * Returns a value that can be used to perturb direction
+ */
+export function chaosBias(state: LorenzState): { u: number; v: number; w: number } {
+  const { nx, ny, nz } = normalizeLorenz(state);
+  return {
+    u: (nx - 0.5) * 2,  // Map [0, 1] → [-1, 1]
+    v: (ny - 0.5) * 2,
+    w: (nz - 0.5) * 2
+  };
+}
+File 2: server/biollm/organism/chaos/index.ts
+typescriptexport * from './lorenz-chaos';
+
+FILES TO MODIFY
+Modify: server/biollm/organism/cube/cube-navigator.ts
+Change 1: Add import at top
+typescriptimport { LorenzState } from '../temporal/tick-types';
+import { chaosShuffle } from '../chaos/lorenz-chaos';
+Change 2: Update CubeNavigatorConfig interface
+typescriptexport interface CubeNavigatorConfig {
+  maxDepth: number;
+  maxBranches: number;
+  atpBudget: number;
+  horizonRadius: number;
+  lorenzState?: LorenzState;  // CHANGED: From lorenzBias: number
+}
+Change 3: Update selectMoves() method
+typescript/**
+ * Select moves with Lorenz-derived deterministic chaos
+ */
+private selectMoves(): MoveName[] {
+  const moves = [...ALL_MOVES];
+  
+  if (this.config.lorenzState) {
+    // Deterministic shuffle based on Lorenz state
+    return chaosShuffle(moves, this.config.lorenzState);
+  }
+  
+  return moves;
+}
+Change 4: Update createNavigatorFromProfile() function
+typescript/**
+ * Create navigator with ReasoningProfile-compatible config
+ */
+export function createNavigatorFromProfile(
+  profile: {
+    maxDepth: number;
+    maxBranches: number;
+    atpBudget: number;
+  },
+  lorenzState?: LorenzState
+): CubeNavigator {
+  return new CubeNavigator({
+    maxDepth: profile.maxDepth,
+    maxBranches: profile.maxBranches,
+    atpBudget: profile.atpBudget,
+    horizonRadius: 10000,
+    lorenzState
+  });
+}
+
+TEST FILE TO CREATE
+File: server/biollm/organism/chaos/__tests__/lorenz-chaos.test.ts
+typescriptimport { describe, it, expect } from 'vitest';
+import { 
+  normalizeLorenz, 
+  chaosValue, 
+  chaosSequence, 
+  chaosShuffle,
+  chaosBias 
+} from '../lorenz-chaos';
+import { LorenzState } from '../../temporal/tick-types';
+
+describe('LorenzChaos', () => {
+  const sampleState: LorenzState = { x: 10, y: 15, z: 25, t: 100 };
+  const originState: LorenzState = { x: 0, y: 0, z: 25, t: 0 };
+  const extremeState: LorenzState = { x: -20, y: -30, z: 0, t: 0 };
+
+  describe('normalizeLorenz', () => {
+    it('normalizes sample state to [0, 1] range', () => {
+      const { nx, ny, nz } = normalizeLorenz(sampleState);
+      expect(nx).toBeGreaterThanOrEqual(0);
+      expect(nx).toBeLessThanOrEqual(1);
+      expect(ny).toBeGreaterThanOrEqual(0);
+      expect(ny).toBeLessThanOrEqual(1);
+      expect(nz).toBeGreaterThanOrEqual(0);
+      expect(nz).toBeLessThanOrEqual(1);
+    });
+
+    it('origin state normalizes to middle values', () => {
+      const { nx, ny, nz } = normalizeLorenz(originState);
+      expect(nx).toBeCloseTo(0.5, 5);
+      expect(ny).toBeCloseTo(0.5, 5);
+      expect(nz).toBeCloseTo(0.5, 5);
+    });
+
+    it('extreme negative state normalizes to 0', () => {
+      const { nx, ny, nz } = normalizeLorenz(extremeState);
+      expect(nx).toBeCloseTo(0, 5);
+      expect(ny).toBeCloseTo(0, 5);
+      expect(nz).toBeCloseTo(0, 5);
+    });
+  });
+
+  describe('chaosValue', () => {
+    it('returns value in [0, 1] range', () => {
+      const value = chaosValue(sampleState);
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThanOrEqual(1);
+    });
+
+    it('same state produces same value (deterministic)', () => {
+      const value1 = chaosValue(sampleState);
+      const value2 = chaosValue(sampleState);
+      expect(value1).toBe(value2);
+    });
+
+    it('different states produce different values', () => {
+      const value1 = chaosValue(sampleState);
+      const value2 = chaosValue(originState);
+      expect(value1).not.toBe(value2);
+    });
+  });
+
+  describe('chaosSequence', () => {
+    it('produces requested number of values', () => {
+      const seq = chaosSequence(sampleState, 10);
+      expect(seq).toHaveLength(10);
+    });
+
+    it('all values in [0, 1] range', () => {
+      const seq = chaosSequence(sampleState, 100);
+      seq.forEach(v => {
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(1);
+      });
+    });
+
+    it('same state produces same sequence (deterministic)', () => {
+      const seq1 = chaosSequence(sampleState, 20);
+      const seq2 = chaosSequence(sampleState, 20);
+      expect(seq1).toEqual(seq2);
+    });
+
+    it('different states produce different sequences', () => {
+      const seq1 = chaosSequence(sampleState, 20);
+      const seq2 = chaosSequence(originState, 20);
+      expect(seq1).not.toEqual(seq2);
+    });
+
+    it('values are well-distributed (not clustered)', () => {
+      const seq = chaosSequence(sampleState, 1000);
+      const buckets = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      seq.forEach(v => {
+        const bucket = Math.min(9, Math.floor(v * 10));
+        buckets[bucket]++;
+      });
+      // Each bucket should have roughly 100 values (±50)
+      buckets.forEach(count => {
+        expect(count).toBeGreaterThan(50);
+        expect(count).toBeLessThan(150);
+      });
+    });
+  });
+
+  describe('chaosShuffle', () => {
+    const items = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+    it('returns array of same length', () => {
+      const shuffled = chaosShuffle(items, sampleState);
+      expect(shuffled).toHaveLength(items.length);
+    });
+
+    it('contains all original elements', () => {
+      const shuffled = chaosShuffle(items, sampleState);
+      expect(shuffled.sort()).toEqual([...items].sort());
+    });
+
+    it('same state produces same shuffle (deterministic)', () => {
+      const shuffle1 = chaosShuffle(items, sampleState);
+      const shuffle2 = chaosShuffle(items, sampleState);
+      expect(shuffle1).toEqual(shuffle2);
+    });
+
+    it('different states produce different shuffles', () => {
+      const shuffle1 = chaosShuffle(items, sampleState);
+      const shuffle2 = chaosShuffle(items, originState);
+      expect(shuffle1).not.toEqual(shuffle2);
+    });
+
+    it('does not modify original array', () => {
+      const original = [...items];
+      chaosShuffle(items, sampleState);
+      expect(items).toEqual(original);
+    });
+
+    it('actually shuffles (not identity for typical states)', () => {
+      // Run multiple times with different states to ensure shuffling happens
+      let shuffleCount = 0;
+      for (let i = 0; i < 10; i++) {
+        const state: LorenzState = { x: i * 2, y: i * 3, z: i * 5, t: i };
+        const shuffled = chaosShuffle(items, state);
+        if (shuffled.join('') !== items.join('')) {
+          shuffleCount++;
+        }
+      }
+      expect(shuffleCount).toBeGreaterThan(5);
+    });
+  });
+
+  describe('chaosBias', () => {
+    it('returns values in [-1, 1] range', () => {
+      const bias = chaosBias(sampleState);
+      expect(bias.u).toBeGreaterThanOrEqual(-1);
+      expect(bias.u).toBeLessThanOrEqual(1);
+      expect(bias.v).toBeGreaterThanOrEqual(-1);
+      expect(bias.v).toBeLessThanOrEqual(1);
+      expect(bias.w).toBeGreaterThanOrEqual(-1);
+      expect(bias.w).toBeLessThanOrEqual(1);
+    });
+
+    it('origin state produces zero bias', () => {
+      const bias = chaosBias(originState);
+      expect(bias.u).toBeCloseTo(0, 5);
+      expect(bias.v).toBeCloseTo(0, 5);
+      expect(bias.w).toBeCloseTo(0, 5);
+    });
+
+    it('same state produces same bias (deterministic)', () => {
+      const bias1 = chaosBias(sampleState);
+      const bias2 = chaosBias(sampleState);
+      expect(bias1).toEqual(bias2);
+    });
+  });
+});
+
+TEST FILE TO UPDATE
+Update: server/biollm/organism/cube/__tests__/cube-navigator.test.ts
+Add these tests to the existing file:
+typescriptdescribe('Lorenz-derived chaos', () => {
+  const lorenzState: LorenzState = { x: 10, y: 15, z: 25, t: 100 };
+  
+  it('same Lorenz state produces same solution path', () => {
+    const config1: CubeNavigatorConfig = {
+      ...defaultConfig,
+      lorenzState
+    };
+    const config2: CubeNavigatorConfig = {
+      ...defaultConfig,
+      lorenzState
+    };
+    
+    const scrambled = applyMoveSequence(createSolvedState(), ['U', 'R']);
+    
+    const navigator1 = new CubeNavigator(config1);
+    const navigator2 = new CubeNavigator(config2);
+    
+    const result1 = navigator1.solve(scrambled);
+    const result2 = navigator2.solve(scrambled);
+    
+    // Same Lorenz state → same exploration order → same result
+    expect(result1.statesExplored).toBe(result2.statesExplored);
+    expect(result1.solution).toEqual(result2.solution);
+  });
+
+  it('different Lorenz states may produce different exploration orders', () => {
+    const state1: LorenzState = { x: 5, y: 10, z: 20, t: 50 };
+    const state2: LorenzState = { x: -15, y: -20, z: 40, t: 200 };
+    
+    const config1: CubeNavigatorConfig = { ...defaultConfig, lorenzState: state1 };
+    const config2: CubeNavigatorConfig = { ...defaultConfig, lorenzState: state2 };
+    
+    const scrambled = applyMoveSequence(createSolvedState(), ['U', 'R']);
+    
+    const navigator1 = new CubeNavigator(config1);
+    const navigator2 = new CubeNavigator(config2);
+    
+    const result1 = navigator1.solve(scrambled);
+    const result2 = navigator2.solve(scrambled);
+    
+    // Both should solve, but may explore differently
+    expect(result1.success).toBe(true);
+    expect(result2.success).toBe(true);
+    // States explored may differ due to different move ordering
+  });
+
+  it('Lorenz chaos still preserves invariants', () => {
+    const config: CubeNavigatorConfig = {
+      ...defaultConfig,
+      lorenzState,
+      maxDepth: 6
+    };
+    
+    for (let i = 0; i < 10; i++) {
+      const navigator = new CubeNavigator(config);
+      const scrambled = applyMoveSequence(createSolvedState(), ['U', 'R']);
+      const result = navigator.solve(scrambled);
+      
+      expect(result.terminationReason).not.toBe('INVARIANT_VIOLATION');
+    }
+  });
+});
+Add import at top:
+typescriptimport { LorenzState } from '../../temporal/tick-types';
+
+EXECUTION SEQUENCE
+bash# Step 1: Create chaos module
+mkdir -p server/biollm/organism/chaos/__tests__
+
+# Step 2: Create lorenz-chaos.ts
+# Step 3: Create chaos/index.ts
+# Step 4: Create lorenz-chaos.test.ts
+
+# Step 5: Run chaos tests
+npx vitest run lorenz-chaos.test.ts
+
+# Step 6: Modify cube-navigator.ts (4 changes)
+# Step 7: Update cube-navigator.test.ts
+
+# Step 8: Run cube navigator tests
+npx vitest run cube-navigator.test.ts
+
+# Step 9: Run full suite
+npx vitest run --reporter=verbose 2>&1 | tail -50
+
+SUCCESS CRITERIA
+
+lorenz-chaos.test.ts: All tests pass
+cube-navigator.test.ts: All tests pass (including new Lorenz tests)
+Full suite: 284+ tests pass (baseline + new chaos tests)
+TSC: Clean
+Critical: Same Lorenz state → Same solution path (determinism verified)
+
+
+FAILURE PROTOCOL
+If any test fails:
+
+Report raw failure output
+Do not attempt silent fix
+Await directive
+
+
+Execute Contract 4. Report raw output at each step.Claude is AI and can make mistakes. Please double-check responses. Opus 4.5Claude is AI and can make mistakes. Please double-check responses.

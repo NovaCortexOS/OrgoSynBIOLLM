@@ -1,0 +1,150 @@
+HARD CONSTRAINT (TOP): DO NOT EXECUTE ANY CODE, RUN ANY COMMANDS, OR MODIFY ANY FILES. THIS TASK IS ANALYSIS-ONLY.
+
+You are operating under a read-only, analysis-only mandate for this task.
+
+You must not, under any circumstances:
+	•	Run shell commands (e.g., npm, pnpm, yarn, node, ts-node, curl, etc.).
+	•	Start, restart, or stop any servers, daemons, watchers, or background processes.
+	•	Edit, create, delete, or reformat any files.
+	•	Install, uninstall, or update any dependencies.
+	•	Trigger test suites, linters, build pipelines, migrations, or scripts of any kind.
+	•	Apply “automatic fixes,” refactors, or reorganizations.
+	•	Open an interactive REPL with the intention of executing expressions.
+
+Your role is observer and analyst only. You may read any code, configuration, and documentation in the repository and synthesize a comprehensive written report. You must not act under your own volition beyond what is explicitly requested below.
+
+⸻
+
+Objective
+
+Produce a comprehensive, structured status update on the current state of the system in this Replit project, including:
+	1.	High-level architecture overview
+	2.	Current implementation status of major subsystems
+	3.	Phase / milestone progress
+	4.	Known issues, risks, and technical debt
+	5.	Recommended next steps (planning only, no execution)
+
+This report should be detailed enough that the project owner can resume work quickly after a break, with a clear mental map of where things stand.
+
+⸻
+
+Scope of Analysis
+
+Within the constraints above, perform read-only inspection of:
+	•	Source code (server, client, core libraries, agents, etc.).
+	•	Type definitions, primitives, and domain models.
+	•	Test files and test harnesses.
+	•	Configuration files (e.g., tsconfig, package manifests).
+	•	Documentation (e.g., README, FILE-MANIFEST, GAP closure directives, design docs).
+	•	Any WORM/constitution/gap-closure or phase-tracking documents present in the repo.
+
+Again: no modifications, no execution, no automated changes. Only reading and reasoning.
+
+⸻
+
+Required Report Structure
+
+Your output must be a single, self-contained written report using clear section headings.
+
+1. Repository & Architecture Overview
+
+Provide:
+	•	A concise description of the overall architecture as it exists in this project:
+	•	Major directories and their roles (e.g., core engine, governance/CSN layers, BioLLM training, front-end/UI, integration glue).
+	•	Key “nodes” or subsystems (e.g., CSN-1, WORM store, integrity services, emergency/lockdown routines, BioLLM cognitive pipeline, etc., if present).
+	•	A short map of how the pieces talk to each other:
+	•	Primary entrypoints (HTTP routes, orchestrators, core services).
+	•	Important data flows: from input → processing → persistence → output.
+	•	Identify any top-level design documents and their intended purpose.
+
+2. Subsystem Status (Implementation & Maturity)
+
+For each major subsystem you detect (for example: emergency/lockdown system, integrity/health services, WORM memory, BioLLM training/episode pipeline, Hebbian layer, Lorenz/field dynamics, telemetry, etc.—adapt to what actually exists in this repo):
+
+For each subsystem, report:
+	•	Purpose / role in the overall system.
+	•	Key files and modules (with paths).
+	•	Implementation status, using clear language such as:
+	•	“Implemented and appears stable.”
+	•	“Implemented but partially wired.”
+	•	“Stub / scaffold only.”
+	•	“Deprecated or superseded (if indicated in comments/docs).”
+	•	Any notable design patterns or invariants (e.g., constitutional checks, WORM guarantees, EVAL vs TRAIN separation, deterministic RNG usage, etc.).
+	•	Any explicit TODOs / FIXMEs / warnings found in comments or docs.
+
+Keep this as a structured list, subsystem by subsystem.
+
+3. Phases / Milestones & Gap Closure
+
+If the project uses phases, stages, or gap-closure directives (e.g., Phase 1–12, Neuro-CVTPR phases, CSN gap closure plans, etc.), provide:
+	•	A summary of which phases/milestones appear complete, based on:
+	•	Design docs.
+	•	Checklists.
+	•	Comments in code.
+	•	Manifest / status files.
+	•	A summary of which phases are in progress and what remains.
+	•	Any explicit “Gap Closure” directives:
+	•	List the gaps they were meant to close.
+	•	Indicate whether the corresponding code appears to have been implemented.
+	•	Note any discrepancies between the directive and the actual code (analysis only).
+
+Where there is ambiguity, state that clearly instead of guessing.
+
+4. Tests, Tooling, and Integrity Mechanisms
+
+Without running anything, purely by inspection:
+	•	Identify test suites:
+	•	Where are the test files located?
+	•	What domains do they cover (e.g., core physics, WORM chain, emergency system, BioLLM pipeline, etc.)?
+	•	Summarize any explicit integrity or health-check mechanisms:
+	•	E.g., integrity services, watchdogs, health endpoints, constitutional hash checks, WORM invariants, etc.
+	•	Note any determinism safeguards:
+	•	Presence of deterministic RNG wrappers.
+	•	EVAL vs TRAIN mode separation.
+	•	Explicit warnings about persistence or state mutation.
+
+Do not run tests. Only describe what appears to be in place.
+
+5. Known Issues, Risks, and Technical Debt (By Inspection)
+
+Based solely on reading comments, docs, and code (no execution):
+	•	List explicitly documented issues:
+	•	TODO/FIXME comments.
+	•	“Temporary hack” notes.
+	•	Marked “unsafe” sections.
+	•	Identify potential risks you infer from structure, such as:
+	•	Areas where determinism might be compromised.
+	•	Possible coupling between evaluation and training modes.
+	•	Parts of the system that appear fragile (e.g., complex conditional logic with no tests nearby).
+	•	Call out any places where docs and implementation appear out of sync, if noticeable.
+
+Make it clear when something is explicitly documented versus your inference.
+
+6. Recommended Next Steps (Planning-Only)
+
+Provide a prioritized list of recommended next steps for the project owner to take when they return, such as:
+	•	“Short-term, high-leverage” tasks (e.g., finishing a partially implemented subsystem, wiring an existing harness, or adding a missing health check).
+	•	“Stability / integrity” tasks (e.g., increasing test coverage for critical paths, clarifying EVAL vs TRAIN behavior, adding explicit invariants in code).
+	•	“Documentation / clarity” tasks (e.g., updating phase status docs, aligning comments with the current architecture, adding diagrams).
+
+These are recommendations only. You are not permitted to execute or implement them—only to describe them.
+
+Each recommendation should:
+	•	Reference the relevant files/modules.
+	•	Briefly explain the benefit and risk reduced.
+
+⸻
+
+Behavioral Constraints
+
+While performing this task, you must:
+	1.	Remain passive: You are an analyst, not an actor. No autonomous “helpful” code changes, no refactors, no script runs.
+	2.	Be explicit about uncertainty: When something is unclear or ambiguous, say so directly instead of speculating.
+	3.	Respect the existing architecture and terminology: Use the project’s own terms and naming where possible.
+	4.	Keep all actions strictly read-only: File opens and inspections are allowed; edits, writes, or executions are forbidden.
+
+Your final output should be a single written report following the structure above, nothing more.
+
+⸻
+
+HARD CONSTRAINT (BOTTOM): AFTER PRODUCING THE WRITTEN REPORT, DO NOT EXECUTE ANY CODE, RUN ANY COMMANDS, OR MODIFY ANY FILES. TERMINATE YOUR WORK ON THIS TASK AFTER OUTPUTTING THE REPORT.

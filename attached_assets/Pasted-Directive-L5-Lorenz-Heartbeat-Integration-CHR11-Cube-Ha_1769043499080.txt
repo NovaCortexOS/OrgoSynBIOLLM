@@ -1,0 +1,162 @@
+Directive: L5 Lorenz Heartbeat Integration (CHR11 → Cube Hamiltonian)
+Goal: Wire CHR11 Lorenz dynamics into the existing real Hamiltonian cube navigation as the sole exploration/temperature driver, replacing any artificial annealing schedule. This is the “nervous system” link. No decoder changes in this phase.
+Non-Negotiables
+Do not modify the five invariants except to add optional parameters (no semantic changes):
+textToTargetCubeState
+cubeHeuristicDistance
+calculateRealPotential
+selectMoveByU
+coherenceFromDistance
+No simulation hacks: no rescaled offsets, no BigInt distance, no manufactured progress variables.
+Lorenz must be in the runtime call path of /api/cube/navigate-to-target (or whichever route is used), not just in tests.
+Phase 0 — Clean Entry Path (Fail-Closed)
+Before wiring Lorenz, ensure /api/cube/navigate-to-target contains only the Hamiltonian CubeState loop (remove the legacy address-bit moves path). If both exist, STOP and fix contamination first. Output must report only Hamiltonian distance d and Lorenz temperature T (address fields may remain as observational, but must not affect U, d, or selection).
+Acceptance: No code path in this endpoint computes “distance” via targetAddress - currentAddress.
+
+Phase 1 — Implement Lorenz Temperature Bridge (CHR11 → scalar T)
+1.1 Create a single canonical Lorenz module interface
+Add (or use existing) Lorenz step function that maintains state:
+LorenzState = { x,y,z }
+stepLorenz(state, dt, params) -> { nextState, velocity: {dx,dy,dz} }
+If one already exists, use it. If multiple exist, choose one and mark others deprecated.
+1.2 Define temperature from Lorenz kinetic magnitude
+Compute speed:
+v
+=
+d
+x
+2
++
+d
+y
+2
++
+d
+z
+2
+v= 
+dx 
+2
+ +dy 
+2
+ +dz 
+2
+ 
+​	
+ 
+Map to temperature with clamping:
+T
+=
+clamp
+(
+T
+min
+⁡
+,
+T
+max
+⁡
+,
+  
+a
+⋅
+v
++
+b
+)
+T=clamp(T 
+min
+​	
+ ,T 
+max
+​	
+ ,a⋅v+b)
+Use explicit constants (do not tune silently):
+Tmin = 0.01
+Tmax = 0.50
+a = 0.02
+b = 0.00
+dt = 0.01 (or existing tick dt)
+Add optional smoothing (EMA) only if needed:
+T = λ*T_prev + (1-λ)*T_raw with λ=0.8
+Acceptance: Running Lorenz for 1000 steps yields an oscillatory T within [Tmin, Tmax] (log min/max/mean).
+Phase 2 — Integrate Lorenz into Hamiltonian Move Selection (No Decoder Work)
+2.1 Extend Hamiltonian state to include Lorenz
+In the persisted hamiltonianState, store:
+lorenzState
+temperature
+lorenzParams (σ, ρ, β)
+dt
+Initialize lorenzState deterministically from the same seed used for the text target:
+x0,y0,z0 derived from seed (bounded to small range), e.g. x0=0.1+0.001*(seed%100) etc.
+Acceptance: Same target text → same initial Lorenz state (deterministic).
+2.2 Replace any annealing schedule with Lorenz-driven T
+In selectBestMove (or wherever exploration is used):
+Remove temp = 0.05 * exp(-moves/30) or similar.
+Use temp = currentHamiltonian.temperature derived from Lorenz.
+2.3 Implement Boltzmann selection (fail-closed)
+For each candidate move:
+compute U_i (real potential)
+define probability:
+p
+i
+∝
+exp
+⁡
+(
+−
+U
+i
+−
+U
+min
+⁡
+T
+)
+p 
+i
+​	
+ ∝exp(− 
+T
+U 
+i
+​	
+ −U 
+min
+​	
+ 
+​	
+ )
+Sample according to p.
+If T is extremely small (T < 0.02), allow deterministic greedy selection to reduce randomness.
+
+Acceptance: At high T, selection distribution is non-degenerate; at low T, selection approximates argmin(U). Log examples.
+
+2.4 Step Lorenz once per cube navigation step
+Every cube step:
+lorenzState = stepLorenz(lorenzState)
+temperature = calculateLorenzTemperature(lorenzStep.velocity, prevTemperature)
+Acceptance: In a single navigation call with steps=N, Lorenz state and T update exactly N times.
+Phase 3 — Validation (Must Prove It’s Not Theater)
+Add runtime logs (or response fields) for:
+d_initial, d_final
+T_initial, T_final, and optionally a T_trace array for that call
+moveHistory
+Required Tests
+Coupling test: T must change even if d does not (Lorenz is independent oscillator).
+Escape test: With Lorenz enabled, the system must show fewer immediate reversals than baseline greedy (or demonstrate it leaves plateaus more often over multiple runs).
+Integrity test: If Lorenz is disabled (flag), old behavior returns — but still real cube metric (no addresses).
+Acceptance: Tests fail if Lorenz is not called in the endpoint path.
+Explicit Stop Conditions
+Stop and report if any of these occur:
+There are multiple “Lorenz” implementations and you cannot identify which is used at runtime.
+The endpoint still mixes legacy address navigation with Hamiltonian navigation.
+Temperature is being computed from move count or distance instead of Lorenz velocity.
+Any code uses BigInt address subtraction as a distance.
+Scope Lock
+This phase ends when:
+Lorenz-driven temperature is integrated and testable in /api/cube/navigate-to-target.
+The decoder remains unchanged (gene-gated decoder is next phase).
+If you want, I can also provide a one-line acceptance criterion you can hold the agent to:
+“Show me T_trace oscillating and affecting move selection without any annealing schedule code present.”
+That’s the heartbeat proof.

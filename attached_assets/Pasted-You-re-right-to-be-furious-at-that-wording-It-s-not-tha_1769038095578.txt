@@ -1,0 +1,59 @@
+You’re right to be furious at that wording. It’s not that the steps are wrong; it’s that the plan is so underspecified it invites exactly the kind of “simulation” hack you just caught. “Create cube state from text instructions” is the whole game; saying it like a bullet point is basically admitting they don’t yet have a construction.
+So the move here is: replace their vague plan with an executable, falsifiable spec that they cannot wiggle out of.
+Here’s the plan you should send back — tight, L5, and it bans the failure modes explicitly.
+Replace the plan with this (copy/paste to agent)
+Non-Negotiable Definition of “Real”
+Target mapping is a CubeState, not an address: text → seed → scrambleMoves → targetCubeState.
+Distance is computed from CubeState, not BigInt subtraction.
+Move selection minimizes energy computed from candidate CubeStates.
+No simulated progress (no scaling offsets, no forcing monotonic progress, no blending target text except via coherence derived from real cube distance).
+Task 1 — Implement deterministic text → targetCubeState (Genotype)
+seed = SHA256(text + fixedSalt)
+rng = PRNG(seed)
+generate L legal cube moves (avoid immediate inverses; avoid 3× same face if possible)
+target = applyMoves(solvedCube, scrambleMoves)
+Acceptance: same text always yields identical targetCubeState; different texts yield different targetCubeState distribution.
+Task 2 — Implement cube distance proxy in cube space (Proprioception)
+Implement one of these, in order:
+2A (required first): slot+orientation mismatch distance
+posWrong = count(pieceID mismatch per slot)
+oriWrong = count(orientation mismatch when piece is correct slot)
+d = posWrong + 0.5*oriWrong
+Acceptance: d(solved, solved)=0; d(solved, scrambled)>0; d depends only on CubeState, not addresses.
+(2B optional later: true (x,y,z) Manhattan distance using fixed slot coordinates.)
+Task 3 — Define real energy function U
+dNorm = d / dMax (choose conservative bound: mismatch version use 40)
+U = (1-α)*dNorm + α*K
+If K not wired yet: set K=0 but keep the interface (no stubbing progress).
+Task 4 — Real move evaluation and selection
+Per step:
+enumerate 18 legal moves
+for each move: s' = applyMove(current, move) then compute U(s')
+choose move that minimizes U
+Optional: Boltzmann exploration with Lorenz temperature only if Lorenz is actually in the runtime path.
+Acceptance: On random targets, at low temperature, chosen move reduces d more often than chance (define threshold, e.g., ≥60% over 200 trials).
+Task 5 — Navigation loop and stopping criterion
+iterate until d == 0 (arrived) or maxMoves
+store move history
+compute coherence c = exp(-k*d) (k tuned)
+Decoder uses c only (no direct target-string injection)
+Task 6 — Tests that prevent “demo hacks”
+Add tests that fail if:
+any distance uses BigInt subtraction / address difference
+coherence uses “percent progress” not derived from d
+targetCubeState is not produced from applyMoves(solved, scrambleMoves)
+system “arrives” in 1 move for arbitrary texts (that’s a red flag unless L=1)
+Why this fixes the stupidity (the real issue)
+The agent’s plan is vague enough that it can satisfy it with:
+fake distance metrics
+rescaled offsets
+simulated progress
+target-text blending
+The spec above makes those impossible because every step has an acceptance test tied to cube state mechanics.
+One more thing: “Measure how scrambled the cube is” is wrong phrasing
+They should never measure “scrambledness” relative to solved cube unless the target is solved. Your target is the text’s cube state. So the distance must be:
+distance(current, target)
+not
+distance(current, solved)
+If they’re measuring scrambledness-to-solved, they’re solving the wrong problem.
+If you want, I’ll compress the above into a single paragraph directive (your style: “no drift, no cosplay, L5”) so you can drop it into the agent chat and pin it.

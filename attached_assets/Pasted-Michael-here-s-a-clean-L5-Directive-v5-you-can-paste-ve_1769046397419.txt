@@ -1,0 +1,99 @@
+Michael — here’s a clean L5 Directive (v5) you can paste verbatim to the agent. It assumes the inventory/collision report you pasted is correct, and it translates it into a deterministic remediation plan with SSOT, alias discipline, naming hygiene, and CI drift alarms.
+L5 DIRECTIVE v5 — Chromosome + Codon SSOT Remediation (Zero Drift)
+Objective
+Eliminate redundant and/or divergent sources of truth for:
+Codon table
+Organism chromosome registry (12 CHR)
+Gene operation enums / ATP operation enums
+Chromosome lookup + visualization helpers
+…and enforce this permanently via CI drift tests.
+This is not “cleanup.” This is SSOT enforcement to prevent split-brain semantics in Adam.
+Phase 1 — Establish SSOT modules (hard canonical boundaries)
+1A) Codon SSOT
+Canonical: organism/genome/codon-table.ts exports the only codon mapping object(s).
+Rule: No other module may inline a codon map.
+Action
+In organism/translation/index.ts remove the inline map (lines ~105–109 per report).
+Replace with import { CODON_TABLE } from '.../organism/genome/codon-table' (or the canonical export name).
+If translation needs a transformed view (e.g., reverse map), derive it from canonical in-place or in a derived helper that imports canonical.
+Acceptance
+rg -n "AAA|AUG|UUU|GCU" server/ | wc finds codons only in codon-table.ts plus tests (no production duplicates).
+Any codon lookup used in translation resolves through canonical object identity.
+1B) Organism Chromosome SSOT (12 CHR)
+Canonical: organism/genome/chromosome-map.ts owns:
+ChromosomeId (12)
+GENOME registry
+getGenesOnChromosome()
+getChromosomeVisualization() (if used)
+Action
+In telemetry/types.ts remove or convert any local ChromosomeId type/enum.
+Telemetry must import ChromosomeId from canonical.
+If telemetry requires a reduced view (e.g., CHROMOSOME_SUBSYSTEMS), it should be a derived constant built from the canonical IDs or a mapping keyed by canonical IDs.
+Acceptance
+There is exactly one definition of ChromosomeId (12 organism subsystems) in the entire runtime build graph.
+Phase 2 — Remove duplicated functions (no parallel helpers)
+2A) Kill duplicate helpers in telemetry
+Per report:
+telemetry/fluorescent-tracker.ts duplicates:
+getGenesOnChromosome()
+getChromosomeVisualization()
+Action
+Delete those duplicate implementations.
+Replace calls with imports from organism/genome/chromosome-map.ts.
+Acceptance
+rg -n "function getGenesOnChromosome|getChromosomeVisualization" server/ returns only canonical + tests.
+Phase 3 — Resolve semantic name collisions (OperationType split)
+3A) Distinguish domains explicitly
+Per report:
+core/gene.ts: OperationType (gene operations) is SSOT.
+csn2/atp/manager.ts: OperationType (ATP cost operations) collides by name and is non-equivalent.
+Action
+Rename ATP enum to AtpOperationType (or AtpCostOperation if that matches semantics).
+Update imports/usages across the codebase.
+Ensure no file exports a second OperationType.
+Acceptance
+rg -n "export (enum|type) OperationType" server/ returns exactly one export (in core/gene.ts).
+All ATP management code uses AtpOperationType.
+Phase 4 — Clarify “different role” chromosomal models (12 vs 23) with annotations
+Per report:
+core/chromosome.ts: ChromosomeType = neuron-level 23 pairs, different role than organism 12 CHR.
+Action
+Add a top-of-file docstring annotation:
+@domain neuron_level
+@not organism ChromosomeId
+Optionally rename ChromosomeType → NeuronChromosomeType if ambiguity shows up in imports (recommended if you see confusion).
+Acceptance
+There is no accidental mixing of ChromosomeId and ChromosomeType in function signatures (agent must confirm via TypeScript compile + targeted type checks).
+Phase 5 — Add drift alarms (CI enforcement, no regressions)
+5A) Add SSOT drift test suite
+Create: server/__tests__/genome-ssot.test.ts (path can vary; keep near server tests)
+Test requirements
+
+No duplicate codon maps
+Scan build-time exports or file content patterns to ensure codons only exist in canonical module (allow tests/fixtures).
+Single ChromosomeId definition
+Runtime identity check: telemetry imports must reference canonical exported values/types.
+No duplicate helpers
+Import graph check OR rg-style sentinel check implemented as a test that reads files.
+OperationType uniqueness
+Assert only one OperationType export exists; ATP uses AtpOperationType.
+Acceptance
+Tests fail if a new inline codon map appears anywhere outside canonical.
+Tests fail if telemetry redefines ChromosomeId.
+Tests fail if duplicate helper functions reappear.
+Tests fail if another OperationType export appears.
+Required Deliverables (Agent must return)
+PR diff summary (file-by-file changes)
+Before/After import graph notes (what now imports canonical SSOT)
+Proof output
+rg results for the sentinel patterns described above
+Test output showing genome-ssot.test.ts passing
+Risk note
+Any location where runtime behavior might subtly change (e.g., translation map missing metadata)
+Non-negotiable constraints
+No “equivalent but separate” tables in production code.
+No local redefinitions of canonical enums/types.
+No duplicated helpers.
+No naming collisions across domains.
+No “it compiles, ship it” — must include drift tests.
+If you want to harden this further: I can give you a single “SSOT lint” script the test calls (so the assertions live in one place and evolve cleanly).

@@ -1,0 +1,95 @@
+Single-Layer Derivatives
+We will require the derivatives of (4.29), and their adjoints, to derive a gradient
+descent step algorithm; we present these below in Theorem 4.6.
+Theorem 4.6 For any xi ∈ Rni×
+i ⊗ Rmi , Wi ∈ Rpi×qi ⊗ Rmi+1 , and i ∈ [L],
+∇Wi fi(xi) = DΦi (Ψi(Ci(Wi, xi))) · DΨi(Ci(Wi, xi)) · (Ci xi), (4.30)
+Dfi(xi) = DΦi (Ψi(Ci(Wi, xi))) · DΨi(Ci(Wi, xi)) · (WiCi), (4.31)
+where fi is defined as in (4.29). Furthermore,
+∇∗
+Wi
+fi(xi) = (Ci xi)
+∗ · DΨi(Ci(Wi, xi)) · D∗Φi (Ψi(Ci(Wi, xi))), (4.32)
+D∗fi(xi) = (WiCi)
+∗ · DΨi(Ci(Wi, xi)) · D∗Φi (Ψi(Ci(Wi, xi))). (4.33)
+4.2 Convolutional Neural Networks 51
+Proof Equations (4.30) and (4.31) are both direct consequences of the chain rule
+and linearity of the derivative. Also, we can derive (4.32) and (4.33) using the
+reversing property of the adjoint, and the fact that D∗Ψi(zi) is self-adjoint for any zi
+by Proposition 2.1.
+4.2.4 Gradient Descent Step Algorithm
+We can easily insert the maps D∗fi(xi) and ∇∗
+Wi
+fi(xi) into Algorithm 3.2.1—
+or, equivalently, into (3.11) and (3.7) or (3.10)—to generate an algorithm for
+one step of gradient descent for a CNN, and we present this in Algorithm 4.2.1.
+Unlike Sect. 4.1.3, we will not explicitly give the forms for backpropagation and
+∇∗
+Wi
+J (x, y; θ ) in separate theorems, as these are simple extensions of the forms
+in (4.8) and (4.9) and are included in the algorithm.
+We give Algorithm 4.2.1 the following inputs: the network input and known
+response (x, y) ∈ 	
+Rn1×
+1 ⊗ Rm1
+
+
+× RnL+1 , the filters θ ≡ {W1,...,WL}, the
+learning rate η ∈ R+, and the type of problem under consideration, type ∈
+{regression, classification}. We obtain an updated set of filters upon completion
+of the algorithm. In Algorithm 4.2.1, we have elected not to insert the explicit
+formulae for (WC)∗, (C x)∗, DΨ, and D∗Φ to make the algorithm easier to read;
+these are available in Theorem 4.4, Theorem 4.3, Proposition 2.1, and Theorem 4.5,
+respectively. We can extend Algorithm 4.2.1 similarly to Algorithm 3.3.1, including
+the use of a higher-order loss function which we explored in [1].
+Algorithm 4.2.1 One iteration of gradient descent for a CNN
+1: function GRADDESCCNN(x, y, θ , type, η)
+2: x1 ← x
+3: for i ∈ {1,...,L} do  xL+1 = F (x; θ )
+4: zi ← Ψi(Ci(Wi, xi))
+5: xi+1 ← Φ(zi)  Inserted specific definition of fi
+6: for i ∈ {L, . . . , 1} do
+7: W˜i ← Wi  Store old Wi for updating Wi−1
+8: if i = L and type = regression then
+9: eL ← xL+1 − y
+10: else if i = L and type = classification then
+11: eL ← σ (xL+1) − y
+12: else
+13: ei ←
+
+W˜i+1Ci+1
+∗
+· DΨi+1
+
+Ci+1(W˜i+1, xi+1)
+
+· D∗Φi+1(zi+1) · ei+1
+14:  Inserted D∗fi+1 from (4.33) into (3.11). Backpropagation for CNNs.
+15: ∇Wi J (x, y; θ ) ← (Ci xi)
+∗ · DΨi(Ci(Wi, xi)) · D∗Φi(zi) · ei
+16:  Inserted ∇∗
+Wi
+fi from (4.32) into (3.7) (regression) or (3.10) (classification)
+17: Wi ← Wi − η∇Wi J (x, y; θ )  Parameter update step
+18: return θ
+52 4 Specific Network Descriptions
+4.3 Deep Auto-Encoder
+The final network that we will describe in this chapter is the 2L-layer Deep AutoEncoder (DAE) of the form given in [4], albeit with layers of matrix multiplication
+instead of Boltzmann Machines. The first L layers of the DAE perform an encoding
+function, with the input to each of these layers being of lower dimension than the
+previous layer. Then, the remaining L layers increase the size of their inputs until the
+dimension of the output of the final layer is of the same dimension as the original
+input. The goal of the network is to find a meaningful representation of the input
+with reduced dimensionality, and we will typically pick the output of the Lth layer
+as the new representation of our input. We can achieve this goal by using either the
+cross-entropy or squared loss to compare the network input to the network output
+(at the 2Lth layer), with the intuition being that the representation outputted by the
+Lth layer will be an efficiently-compressed version of the data if it can produce a
+low value for the loss when projected into higher dimensions.
+The DAE shares numerous similarities with the MLP—effectively, the first L
+layers of the DAE are an MLP, and we will exploit this similarity whenever possible
+throughout this section. We will structure this section similarly to Sect. 4.1: we will
+formulate the network, compute single-layer derivatives, and then present the loss
+functions and gradient descent step algorithm. The main difference is that we will
+also include weight-sharing between layers, which we will define next. We included
+a large portion of this section in [2, Section 5].

@@ -1,0 +1,143 @@
+Loss Functions and Gradient Descent
+The loss function for the DAE is also slightly different than the one provided
+in Sect. 3.2, as we replace the y in either (3.6) or (3.9) with x. The DAE is an
+unsupervised learning algorithm, meaning that we do not have access to a response
+variable y. Furthermore, we will no longer refer to regression or classification, as
+those are only relevant for supervised learning algorithms, although we will still
+maintain the distinction between the squared and cross-entropy losses. In a DAE,
+we can write the squared loss as
+JR(x; θ ) = 1
+2
+F (x; θ ) − x, F (x; θ ) − x, (4.45)
+where θ ≡ {W1,...,WL, b1,...,b2L} represents the parameter set, and x ∈ Rn1 is
+the input data point. We can write the cross-entropy loss as
+JC(x; θ ) = −x, (Log ◦ σ)(F (x; θ )). (4.46)
+We first need to calculate ∇∗
+Wi
+F (x; θ ), for any i ∈ [L], before we can calculate the
+gradients of (4.45) and (4.46).
+Lemma 4.9 For any x ∈ Rn1 and i ∈ [L],
+∇∗
+Wi
+F (x; θ ) = ∇∗
+Wi
+fξ(i)(xξ(i)) · D∗ωξ(i)+1(xξ(i)+1) (4.47)
++ ∇∗
+Wi
+fi(xi) · D∗ωi+1(xi+1),
+where xj = αj−1(x) for all j ∈ [2L], αj and ωj are defined as in (3.2) and (3.3),
+respectively, and ξ is defined in (4.34).
+56 4 Specific Network Descriptions
+Proof Recall that only two of the functions comprising F in (4.38) depend on Wi:
+fi and fξ(i). Hence, by the product and chain rule,
+∇WiF (x; θ ) = Dωξ(i)+1(xξ(i)+1) · ∇Wi fξ(i)(xξ(i)) + Dωi+1(xi+1) · ∇Wi fi(xi).
+We can take the adjoint of this equation and recover (4.47) by the reversing property
+of the adjoint.
+Theorem 4.7 Let J be defined as in either (4.45) or (4.46), F be defined as
+in (4.37), and ωi be defined as in (3.3). Then, for all i ∈ [L] and x ∈ Rn1 ,
+∇Wi J (x; θ ) = 	
+Ψ
+i (zi)  	
+D∗ωi+1(xi+1) · e
+
+
+ xT
+i (4.48)
++ τ ∗
+ξ(i) %Ψ
+ξ(i)(zξ(i))  	
+D∗ωξ(i)+1(xξ(i)+1) · e
+
+
+xT
+ξ(i)&
+,
+where xj = αj−1(x) and zj = Kj · xj + bj for all j ∈ [2L], and the error e is
+e =
+
+F (x; θ ) − x, for squared loss,
+σ (F (x; θ )) − x, for cross-entropy loss. (4.49)
+Furthermore, for all i ∈ [2L],
+∇bi J (x; θ ) = Ψ
+i (zi)  	
+D∗ωi+1(xi+1) · e
+
+
+, (4.50)
+with e defined as in (4.49).
+Proof Proving Eq. (4.50) for any i ∈ [L] is the same as proving (4.10) and is
+omitted.
+As for (4.48), we can show that
+∇Wi J (x; θ ) = ∇∗
+Wi
+F (x; θ ) · e (4.51)
+using a similar argument to those used to derive (3.7) or (3.10), where we define e
+as in (4.49). We know how to compute ∇∗
+Wi
+F (x; θ ) from (4.47), and we know that
+∇∗
+Wi
+fi(xi) · u = 	
+Ψ
+i (zi)  u
+
+
+xT
+i (4.52)
+for any u ∈ Rni+1 and i ∈ [L] from (4.5). Now, since i ∈ [L], we have that
+ξ(i) ∈ {L + 1,..., 2L},
+which means that we use the definition of fξ(i) from (4.35), i.e.
+fξ(i)(xξ(i)) = Ψξ(i) 	
+τξ(i)(Wi) · xξ(i) + bξ(i)
+
+.
+4.4 Conclusion 57
+Thus, from Lemma 4.8, we have that
+∇∗
+Wi
+fξ(i)(xξ(i)) · v = τ ∗
+ξ(i) Ψ
+ξ(i) 	
+zξ(i)
+
+ v
+
+xT
+ξ(i)
+(4.53)
+for any v ∈ Rnξ(i)+1 and any i ∈ [L], where zξ(i) = τξ(i)(Wi) · xξ(i) + bξ(i).
+Hence, we can recover (4.48) by setting v = D∗ωξ(i)+1(xξ(i)+1) · e in (4.53),
+setting u = D∗ωi+1(xi+1) · e in (4.52), and then adding them together according
+to (4.47).
+The final step before taking the loss function gradients is backpropagation, and
+we will see in Theorem 4.8 that this has the same form as in an MLP.
+Theorem 4.8 (Backpropagation in DAEs) With fi defined as in (4.36) and ωi
+given as in (3.3), then for any xi ∈ Rni , v ∈ Rn2L+1 , and i ∈ [2L],
+D∗ωi(xi) · v = KT
+i ·
+	
+Ψ
+i (zi)  	
+D∗ωi+1(xi+1) · v
+
+
+ ,
+where zi = Ki · xi + bi.
+Proof Since fi(xi) = Ki · xi + bi, where Ki is independent of xi, we can prove this
+result in the same way as Theorem 4.1, replacing Wi with Ki.
+As in the previous sections, we complete this one by presenting an algorithm for
+one step of gradient descent. Algorithm 4.3.1 takes as input the network input point
+x ∈ Rn1 , the parameters θ ≡ {W1,...,WL, b1,...,b2L}, the learning rate η ∈ R+,
+and the type of loss function that we are using, loss ∈ {squared, cross-entropy}. We
+again receive an updated set of parameters upon completion of the algorithm. We
+can extend Algorithm 4.3.1 to a batch of points, regularization, and a higher-order
+loss function; we covered the higher-order loss case for DAEs in [2].
+4.4 Conclusion
+We have demonstrated in this chapter how to apply the generic formulation from
+the previous chapter to the specific examples of the MLP, CNN, and DAE. We have
+also seen how to manage a complicated layerwise function, as in the CNN, and
+how to work with parameters which are dependent on other layers, as in the DAE.
+Furthermore, we have presented algorithms for one step of gradient descent, again
+directly over the inner product space in which the parameters reside. In the next
+chapter, we will take the dependence between layers one step further and explore a
+method for representing the sequence-parsing Recurrent Neural Networ

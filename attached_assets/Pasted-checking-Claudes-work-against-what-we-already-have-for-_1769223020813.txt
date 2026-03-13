@@ -1,0 +1,106 @@
+checking Claudes work against what we already have. for fidelity
+9:46 PM
+Good call. Let me check what's in these files against what's actually implemented.
+
+Check the uploaded motor-handler-integrated.ts to understand the proposed integration
+Show working file
+Now let me check what's actually in the current codebase:
+
+Find uploaded files
+
+Check the README to understand what these files are for
+Show working file
+Now I understand. These are patch files prepared for integration. Let me check if semantic-tower-grid.ts actually exists and has the required methods:
+
+1 step
+
+Check what methods exist in semantic-tower-grid.ts
+
+Check if loadBasinsFromManifold exists
+Found the issue. Let me check what the file I created actually exports:
+
+Check exports from semantic-tower-grid.ts
+Now let me see the full picture. The motor-handler-integrated.ts imports:
+typescript
+import { 
+  SemanticTowerGrid,
+  getGlobalGrid,           // ❌ DOESN'T EXIST
+  type QueryResult,
+} from '../organism/cube/semantic-tower-grid';
+And calls:
+typescript
+await semanticGrid.loadBasinsFromManifold();  // ❌ DOESN'T EXIST
+Fidelity Check Results
+Required by Integration	Exists in semantic-tower-grid.ts	Status
+SemanticTowerGrid class	✅ Line 390	OK
+processQuery() method	✅ Line 603	OK
+getGlobalGrid() export	❌ Not found	MISSING
+loadBasinsFromManifold()	❌ Not found	MISSING
+QueryResult type	Need to check	Check
+
+Check if QueryResult type exists
+Good, QueryResult exists. Now let me check what methods the class actually has:
+
+Check the SemanticTowerGrid class methods
+Show working file
+
+Check other key methods
+Now I have the full picture. Here's the Fidelity Report:
+Fidelity Report: Integration Files vs Actual Implementation
+What Exists in /home/claude/semantic-tower-grid.ts
+Feature	Method	Status
+Class	SemanticTowerGrid	✅ Exists
+Initialize	initialize()	✅ Exists
+Query	processQuery(query)	✅ Exists
+Get towers	getAllTowers()	✅ Exists
+Get basins	getAllBasins()	✅ Exists
+Get stats	getGridStats()	✅ Exists
+Form basin	formBasin(coord, label)	✅ Exists
+Embed constitution	embedConstitution(articles)	✅ Exists
+Tower count	DEFAULT_GRID_CONFIG.totalTowers	✅ 2048
+SNR minimum	DEFAULT_GRID_CONFIG.snrMinimum	✅ 3.0
+Phase-lock threshold	DEFAULT_GRID_CONFIG.phaseLockThreshold	✅ 0.9
+Kondo coupling	DEFAULT_GRID_CONFIG.kondoCouplingStrength	✅ 0.3
+Damping factor	DEFAULT_GRID_CONFIG.dampingFactor	✅ 0.1
+What's MISSING (Required by Integration Files)
+Required	Used In	Status
+getGlobalGrid()	motor-handler-integrated.ts line 34	❌ NOT IMPLEMENTED
+loadBasinsFromManifold()	motor-handler-integrated.ts line 81	❌ NOT IMPLEMENTED
+The Gap
+The integration file (motor-handler-integrated.ts) assumes two methods exist that don't:
+typescript
+// Line 34 - imports a function that doesn't exist
+import { 
+  SemanticTowerGrid,
+  getGlobalGrid,           // ← DOESN'T EXIST
+  type QueryResult,
+} from '../organism/cube/semantic-tower-grid';
+
+// Line 81 - calls a method that doesn't exist
+const result = await semanticGrid.loadBasinsFromManifold();  // ← DOESN'T EXIST
+What Needs to Happen
+To make the integration work, we need to add these to semantic-tower-grid.ts:
+1. Add getGlobalGrid() function
+typescript
+let globalGrid: SemanticTowerGrid | null = null;
+
+export function getGlobalGrid(): SemanticTowerGrid | null {
+  return globalGrid;
+}
+
+export function setGlobalGrid(grid: SemanticTowerGrid): void {
+  globalGrid = grid;
+}
+2. Add loadBasinsFromManifold() method
+typescript
+async loadBasinsFromManifold(): Promise<{ basinsLoaded: number; wells: string[] }> {
+  // Read from existing manifold gravity wells
+  // Scale 0-1 coordinates to 0-255 Babel
+  // Create basins with constitutional text
+  // Return count
+}
+Summary
+The integration files are well-designed but assume methods that haven't been implemented yet. The core SemanticTowerGrid class is solid — it just needs:
+❌ loadBasinsFromManifold() — to wire basins to manifold
+❌ getGlobalGrid() — singleton accessor
+Do you want me to implement these missing methods so the integration can proceed?

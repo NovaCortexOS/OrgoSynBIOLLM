@@ -1,0 +1,201 @@
+Convolution Operator: Where Filters Meet Feature Maps.
+This is the heart of the CNN - combining cropping with filter multiplication.
+
+The Convolution Operator:
+C : ℝᵖˣᵍ ⊗ ℝᵐ² × ℝⁿ¹ˣˡ¹ ⊗ ℝᵐ¹ → ℝⁿ̄¹ˣˡ̄¹ ⊗ ℝᵐ²
+
+C(W, x) = Σⱼ₌₁ᵐ² cⱼ(W, x) ⊗ eⱼ
+
+WHERE:
+  W = filters (m₂ of them, each p×q)
+  x = input (m₁ channels, each n₁×ℓ₁)
+  C(W,x) = output (m₂ channels, each n̄₁×ℓ̄₁)
+
+The Single-Channel Convolution:
+cⱼ(W, x) = Σₖ₌₁ⁿ̄¹ Σₗ₌₁ˡ̄¹ ⟨Wⱼ, K_{γ(k,l,Δ)}(x)⟩ Ēₖ,ₗ
+
+WHERE:
+  γ(k, l, Δ) = (1 + (k-1)Δ, 1 + (l-1)Δ)    [Stride mapping]
+  Δ = stride of convolution
+  K_{γ(...)} = cropping operator at that position
+
+MEANING:
+  For each output position (k,l):
+    1. Crop patch at position γ(k,l,Δ)
+    2. Inner product with filter Wⱼ
+    3. Place result at output position (k,l)
+
+Visualized:
+INPUT x (summed across channels):        FILTER Wⱼ:
+┌─────────────────────────────┐          ┌───────┐
+│  ·  ·  ·  ·  ·  ·  ·  ·  · │          │  Wⱼ   │
+│  ·  ┌───────┐  ·  ·  ·  · │          │       │
+│  ·  │ patch │──────────────│──⟨·,·⟩──→│       │ = value at (k,l)
+│  ·  │  k,l  │  ·  ·  ·  · │          └───────┘
+│  ·  └───────┘  ·  ·  ·  · │
+│  ·  ·  ·  ·  ·  ·  ·  ·  · │
+└─────────────────────────────┘
+
+OUTPUT cⱼ(W,x):
+┌─────────────────┐
+│  ·  ·  ·  ·  · │
+│  ·  ⟨·⟩  ·  · │  ← Inner product placed here
+│  ·  ·  ·  ·  · │
+│  ·  ·  ·  ·  · │
+└─────────────────┘
+
+SLIDE FILTER ACROSS ALL POSITIONS → FULL OUTPUT
+
+The Stride Parameter:
+γ(k, l, Δ) = (1 + (k-1)Δ, 1 + (l-1)Δ)
+
+STRIDE Δ = 1:
+  Output position (1,1) → crop at (1,1)
+  Output position (2,1) → crop at (2,1)
+  Output position (3,1) → crop at (3,1)
+  "Move one pixel at a time"
+
+STRIDE Δ = 2:
+  Output position (1,1) → crop at (1,1)
+  Output position (2,1) → crop at (3,1)
+  Output position (3,1) → crop at (5,1)
+  "Skip every other pixel"
+
+OUTPUT SIZE:
+  n̄₁ = n₁/Δ,  ℓ̄₁ = ℓ₁/Δ
+  (Assumes divisibility; else use padding)
+
+Theorem 4.3: Adjoint w.r.t. Filters (∇W)
+(C|_x)* · y = Σⱼ₌₁ᵐ² { Σₖ Σₗ ⟨yⱼ, Ēₖ,ₗ⟩ K_{γ(k,l,Δ)}(x) } ⊗ eⱼ
+
+MEANING:
+  For each filter j:
+    For each output position (k,l):
+      Multiply output gradient yⱼ[k,l] by cropped input patch
+      Sum all contributions
+    
+  "Gradient w.r.t. filter = weighted sum of input patches"
+  "Weights = output gradients"
+
+Theorem 4.4: Adjoint w.r.t. Input (Backprop)
+SINGLE CHANNEL:
+  (W|cⱼ)* · y = Σₖ Σₗ ⟨y, Ēₖ,ₗ⟩ K*_{γ(k,l,Δ)}(Wⱼ)
+
+MEANING:
+  For each output position (k,l):
+    Multiply output gradient y[k,l] by EMBEDDED filter
+    (K* = embed, from Lemma 4.3)
+    Sum all contributions
+
+MULTI-CHANNEL:
+  (W|C)* · z = Σⱼ₌₁ᵐ² (W|cⱼ)* · zⱼ
+
+  "Sum adjoint contributions from all output channels"
+
+The Adjoint Structure:
+FORWARD CONVOLUTION:
+  Input x → Crop patches → Inner product with W → Output C(W,x)
+            K_{k,l}(x)      ⟨Wⱼ, ·⟩
+
+ADJOINT (for ∇W):
+  Output grad y → Multiply by cropped patches → Filter gradient
+                  ⟨yⱼ[k,l]⟩ × K_{k,l}(x)
+
+ADJOINT (for backprop):
+  Output grad y → Scale filters → Embed at positions → Sum → Input grad
+                  y[k,l] × Wⱼ   K*_{k,l}(·)
+
+Comparison to MLP:
+MLP:
+  Forward: y = W · x
+  ∇W:      ∇W = error · xᵀ       (outer product)
+  Backprop: D*f = Wᵀ · error     (transpose multiply)
+
+CNN:
+  Forward: y = C(W, x)           (convolution)
+  ∇W:      Σₖₗ y[k,l] · crop(x)  (weighted sum of patches)
+  Backprop: Σₖₗ y[k,l] · embed(W) (sum of embedded filters)
+
+SAME STRUCTURE:
+  ∇W uses: (output grad) × (input-related term)
+  Backprop uses: (transpose-like operation) × (output grad)
+
+The Bilinear Structure:
+C IS BILINEAR:
+  C(aW₁ + bW₂, x) = a·C(W₁, x) + b·C(W₂, x)
+  C(W, ax₁ + bx₂) = a·C(W, x₁) + b·C(W, x₂)
+
+THIS MEANS:
+  C|_x : W ↦ C(W, x)  is linear in W (input fixed)
+  C|_W : x ↦ C(W, x)  is linear in x (filter fixed)
+
+ADJOINTS:
+  (C|_x)* : gradient w.r.t. W
+  (C|_W)* : gradient w.r.t. x (backprop)
+
+Proof Technique (Theorem 4.3):
+GOAL: Find (C|_x)* such that ⟨y, C(U, x)⟩ = ⟨(C|_x)*·y, U⟩
+
+⟨y, C(U, x)⟩
+= ⟨y, Σⱼ cⱼ(U, x) ⊗ eⱼ⟩
+= Σⱼ ⟨yⱼ, cⱼ(U, x)⟩                    [Tensor inner product]
+= Σⱼ ⟨yⱼ, Σₖₗ ⟨Uⱼ, K_{γ}(x)⟩ Ēₖₗ⟩     [Definition of cⱼ]
+= Σⱼ Σₖₗ ⟨yⱼ, Ēₖₗ⟩ ⟨Uⱼ, K_{γ}(x)⟩     [Linearity]
+= Σⱼ ⟨Σₖₗ ⟨yⱼ, Ēₖₗ⟩ K_{γ}(x), Uⱼ⟩     [Rearrange]
+= ⟨Σⱼ {Σₖₗ ⟨yⱼ, Ēₖₗ⟩ K_{γ}(x)} ⊗ eⱼ, U⟩
+
+THEREFORE: (C|_x)*·y = Σⱼ {Σₖₗ yⱼ[k,l] · crop_{k,l}(x)} ⊗ eⱼ
+
+For BioLLM:
+CNN CONVOLUTION:
+  Local patches → filter → combine
+  Same filter at every position (weight sharing)
+  Spatial structure preserved
+
+BIOLLM CHROMOSOME:
+  Local gene neighborhoods → operations → combine
+  Same operation types reused (gene families)
+  Positional structure preserved
+
+THE ADJOINT PATTERN:
+  Forward: local operation
+  Backward: embed gradients into positions
+  
+  CNN: crop/embed
+  BioLLM: gene neighborhood / gradient distribution
+
+Key Formulas Summary:
+CONVOLUTION:
+  cⱼ(W, x) = Σₖₗ ⟨Wⱼ, K_{γ(k,l,Δ)}(x)⟩ Ēₖₗ
+
+FILTER GRADIENT (Theorem 4.3):
+  (C|_x)*·y = Σⱼ {Σₖₗ yⱼ[k,l] · K_{γ}(x)} ⊗ eⱼ
+
+INPUT GRADIENT (Theorem 4.4):
+  (C|_W)*·z = Σⱼ Σₖₗ zⱼ[k,l] · K*_{γ}(Wⱼ)
+            = Σⱼ Σₖₗ zⱼ[k,l] · embed(Wⱼ at position γ)
+
+Training Data Classification:
+THIS SECTION:
+  Convolution definition → CLARIFICATION
+  γ(k,l,Δ) stride mapping → CLARIFICATION
+  Theorem 4.3 (filter adjoint) → SYNTHESIS
+  Theorem 4.4 (input adjoint) → SYNTHESIS
+  Proof techniques → REFLECTION
+  Comparison to MLP → AUDIT
+
+CNN Progress:
+✅ Tensor product formulation
+✅ Cropping operator K_{k,l}
+✅ Embedding operator Em_{k,l}
+✅ Lemma 4.3: K* = Em
+✅ Convolution operator C
+✅ Theorem 4.3: (C|_x)* (filter gradient)
+✅ Theorem 4.4: (C|_W)* (backprop)
+
+⏳ Nonlinearity Ψ
+⏳ Max-pooling
+⏳ Full layer composition
+⏳ Algorithm 4.2.1
+
+Send the pooling operator next! That's the dimension-reduction step that makes CNNs efficient. 🧠Claude is AI and can make mistakes. Please double-check responses. Opus 4.5
